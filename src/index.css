@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@theme {
+  /* Typography tokens (2+1 rule: Display + Body + Mono) */
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* UVORA 60-30-10 Design Tokens (Cool-Neutral Daylight Palette) */
+  --color-uvora-canvas: #f8fafc;
+  --color-uvora-surface: #ffffff;
+  --color-uvora-subtle: #f1f5f9;
+  --color-uvora-border: #e2e8f0;
+  --color-uvora-border-strong: #cbd5e1;
+
+  --color-uvora-ink: #0f172a;
+  --color-uvora-ink-secondary: #475569;
+  --color-uvora-ink-muted: #64748b;
+
+  /* 10% Focused Cobalt Accent */
+  --color-uvora-accent: #1d4ed8;
+  --color-uvora-accent-hover: #1e40af;
+  --color-uvora-accent-soft: #eff6ff;
+
+  /* Semantic State Tokens (always paired with explicit labels/icons) */
+  --color-uvora-ready: #047857;
+  --color-uvora-ready-soft: #ecfdf5;
+  --color-uvora-error: #dc2626;
+  --color-uvora-error-soft: #fef2f2;
+  --color-uvora-warning: #b45309;
+  --color-uvora-warning-soft: #fffbeb;
+
+  /* Consistent Radius Scale */
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
+  --radius-sheet: 1.5rem;
+
+  /* Motion Curves */
+  --ease-uvora: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  color-scheme: light;
+  font-family: var(--font-sans);
+  background-color: var(--color-uvora-canvas);
+  color: var(--color-uvora-ink);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-sans {
+  font-family: var(--font-sans);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Mobile safe-area helper for fixed thumb navigation */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Subtle horizontal scrollbar hiding for touch-scrollable tab strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
