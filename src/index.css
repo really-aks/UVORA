@@ -1,54 +1,196 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Typography tokens (2+1 rule: Display + Body + Mono) */
+  /* Typography tokens (2+1 discipline: Display + Body + Mono) */
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* UVORA 60-30-10 Design Tokens (Cool-Neutral Daylight Palette) */
-  --color-uvora-canvas: #f8fafc;
-  --color-uvora-surface: #ffffff;
-  --color-uvora-subtle: #f1f5f9;
-  --color-uvora-border: #e2e8f0;
-  --color-uvora-border-strong: #cbd5e1;
+  /* Aurora Spectrum */
+  --color-aurora-violet: #8b5cf6;
+  --color-aurora-indigo: #4f46e5;
+  --color-aurora-blue: #2563eb;
+  --color-aurora-cyan: #06b6d4;
+  --color-aurora-ice: #38bdf8;
 
-  --color-uvora-ink: #0f172a;
-  --color-uvora-ink-secondary: #475569;
-  --color-uvora-ink-muted: #64748b;
+  /* Material 3 + Liquid Glass Radii */
+  --radius-control: 0.875rem;
+  --radius-card: 1.375rem;
+  --radius-dock: 1.5rem;
+  --radius-sheet: 1.75rem;
 
-  /* 10% Focused Cobalt Accent */
-  --color-uvora-accent: #1d4ed8;
-  --color-uvora-accent-hover: #1e40af;
-  --color-uvora-accent-soft: #eff6ff;
-
-  /* Semantic State Tokens (always paired with explicit labels/icons) */
-  --color-uvora-ready: #047857;
-  --color-uvora-ready-soft: #ecfdf5;
-  --color-uvora-error: #dc2626;
-  --color-uvora-error-soft: #fef2f2;
-  --color-uvora-warning: #b45309;
-  --color-uvora-warning-soft: #fffbeb;
-
-  /* Consistent Radius Scale */
-  --radius-card: 1rem;
-  --radius-control: 0.75rem;
-  --radius-sheet: 1.5rem;
-
-  /* Motion Curves */
+  /* Curves */
   --ease-uvora: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* ==========================================================================
+   UVORA 5-TIER LIQUID GLASS MATERIAL SYSTEM
+   A. Crystal Glass  — Hero search, marquee showcases, prominent focus panels
+   B. Frosted Glass  — Category cards, navigation shells, content panels
+   C. Tinted Glass   — Active states, contextual controls, tinted surfaces
+   D. Deep Glass     — Modals, drawers, floating mobile dock, search overlay
+   E. Ambient Glass  — Subtle atmospheric section framing & spatial backing
+   ========================================================================== */
 
 :root {
   color-scheme: light;
   font-family: var(--font-sans);
-  background-color: var(--color-uvora-canvas);
-  color: var(--color-uvora-ink);
+
+  --uvora-canvas: #eef3fb;
+  --uvora-canvas-alt: #f7f9fe;
+  --uvora-ink: #091020;
+  --uvora-ink-secondary: #2e3b52;
+  --uvora-ink-muted: #52627d;
+
+  /* A. Crystal Glass (Light) — bright optical clarity + specular top bevel */
+  --glass-crystal-bg: linear-gradient(
+    140deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(243, 248, 255, 0.82) 52%,
+    rgba(235, 249, 255, 0.8) 100%
+  );
+  --glass-crystal-border: rgba(37, 99, 235, 0.2);
+  --glass-crystal-shadow:
+    0 22px 48px -26px rgba(15, 23, 42, 0.22),
+    0 6px 16px -6px rgba(37, 99, 235, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(37, 99, 235, 0.06);
+
+  /* B. Frosted Glass (Light) — refined satin translucency */
+  --glass-frosted-bg: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(247, 250, 255, 0.68) 100%
+  );
+  --glass-frosted-bg-hover: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(243, 248, 255, 0.86) 100%
+  );
+  --glass-frosted-border: rgba(15, 23, 42, 0.085);
+  --glass-frosted-border-hover: rgba(37, 99, 235, 0.3);
+  --glass-frosted-shadow:
+    0 12px 30px -22px rgba(15, 23, 42, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --glass-frosted-shadow-hover:
+    0 20px 38px -22px rgba(37, 99, 235, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+
+  /* C. Tinted Glass (Light) — dynamic aurora chroma wash for active/contextual surfaces */
+  --glass-tinted-bg: linear-gradient(
+    135deg,
+    rgba(238, 242, 255, 0.88) 0%,
+    rgba(224, 242, 254, 0.82) 100%
+  );
+  --glass-tinted-border: rgba(59, 130, 246, 0.24);
+  --glass-tinted-shadow:
+    0 10px 24px -18px rgba(37, 99, 235, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+
+  /* D. Deep Glass (Light) — high-density optical surface for overlays & floating docks */
+  --glass-deep-bg: rgba(250, 252, 255, 0.92);
+  --glass-deep-border: rgba(15, 23, 42, 0.11);
+  --glass-deep-shadow:
+    0 28px 68px -20px rgba(15, 23, 42, 0.26),
+    0 4px 16px -4px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+
+  /* E. Ambient Glass (Light) — airy atmospheric structural veil */
+  --glass-ambient-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.48) 0%,
+    rgba(241, 246, 255, 0.34) 100%
+  );
+  --glass-ambient-border: rgba(15, 23, 42, 0.065);
+  --glass-ambient-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --uvora-canvas: #050814;
+  --uvora-canvas-alt: #080e20;
+  --uvora-ink: #f8fafc;
+  --uvora-ink-secondary: #cbd5e1;
+  --uvora-ink-muted: #94a3b8;
+
+  /* A. Crystal Glass (Dark) — luminous refracted midnight glass */
+  --glass-crystal-bg: linear-gradient(
+    140deg,
+    rgba(24, 36, 68, 0.76) 0%,
+    rgba(13, 21, 44, 0.72) 48%,
+    rgba(11, 30, 54, 0.74) 100%
+  );
+  --glass-crystal-border: rgba(147, 197, 253, 0.24);
+  --glass-crystal-shadow:
+    0 28px 64px -26px rgba(2, 6, 23, 0.92),
+    0 0 0 1px rgba(56, 189, 248, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 0 36px -22px rgba(56, 189, 248, 0.34);
+
+  /* B. Frosted Glass (Dark) — deep satin navy translucency */
+  --glass-frosted-bg: linear-gradient(
+    165deg,
+    rgba(19, 28, 52, 0.62) 0%,
+    rgba(10, 16, 34, 0.56) 100%
+  );
+  --glass-frosted-bg-hover: linear-gradient(
+    165deg,
+    rgba(28, 42, 74, 0.76) 0%,
+    rgba(15, 25, 49, 0.7) 100%
+  );
+  --glass-frosted-border: rgba(255, 255, 255, 0.11);
+  --glass-frosted-border-hover: rgba(125, 211, 252, 0.34);
+  --glass-frosted-shadow:
+    0 18px 40px -24px rgba(2, 6, 23, 0.86),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  --glass-frosted-shadow-hover:
+    0 24px 48px -22px rgba(2, 6, 23, 0.92),
+    0 0 24px -14px rgba(56, 189, 248, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+
+  /* C. Tinted Glass (Dark) — chromatic violet-blue-cyan infusion */
+  --glass-tinted-bg: linear-gradient(
+    135deg,
+    rgba(67, 56, 202, 0.24) 0%,
+    rgba(29, 78, 216, 0.22) 52%,
+    rgba(8, 145, 178, 0.22) 100%
+  );
+  --glass-tinted-border: rgba(125, 211, 252, 0.26);
+  --glass-tinted-shadow:
+    0 14px 32px -20px rgba(2, 6, 23, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+
+  /* D. Deep Glass (Dark) — smoked midnight optical sheet */
+  --glass-deep-bg: rgba(8, 13, 27, 0.9);
+  --glass-deep-border: rgba(255, 255, 255, 0.14);
+  --glass-deep-shadow:
+    0 32px 80px -18px rgba(0, 0, 0, 0.92),
+    0 0 0 1px rgba(148, 163, 184, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+
+  /* E. Ambient Glass (Dark) — whisper-thin spatial layer */
+  --glass-ambient-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.045) 0%,
+    rgba(15, 23, 42, 0.24) 100%
+  );
+  --glass-ambient-border: rgba(255, 255, 255, 0.07);
+  --glass-ambient-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 html {
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
+  background-color: var(--uvora-canvas);
+  color: var(--uvora-ink);
+}
+
+/* Subtle dark-mode optical tracking compensation for crisp light-on-dark reading */
+.dark body {
+  letter-spacing: 0.006em;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -62,6 +204,135 @@ html {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   5 DISTINCT MATERIAL CLASSES (GPU-Budgeted for Mid-Range Android)
+   ========================================================================== */
+
+/* A. Crystal Glass */
+.glass-crystal {
+  background: var(--glass-crystal-bg);
+  border: 1px solid var(--glass-crystal-border);
+  box-shadow: var(--glass-crystal-shadow);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+}
+
+/* B. Frosted Glass */
+.glass-frosted {
+  background: var(--glass-frosted-bg);
+  border: 1px solid var(--glass-frosted-border);
+  box-shadow: var(--glass-frosted-shadow);
+  backdrop-filter: blur(11px) saturate(135%);
+  -webkit-backdrop-filter: blur(11px) saturate(135%);
+}
+
+/* C. Tinted Glass */
+.glass-tinted {
+  background: var(--glass-tinted-bg);
+  border: 1px solid var(--glass-tinted-border);
+  box-shadow: var(--glass-tinted-shadow);
+  backdrop-filter: blur(10px) saturate(150%);
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+}
+
+/* D. Deep Glass */
+.glass-deep {
+  background: var(--glass-deep-bg);
+  border: 1px solid var(--glass-deep-border);
+  box-shadow: var(--glass-deep-shadow);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+}
+
+/* E. Ambient Glass — pure translucent atmospheric veil (zero nested backdrop-filter cost on Android) */
+.glass-ambient {
+  background: var(--glass-ambient-bg);
+  border: 1px solid var(--glass-ambient-border);
+  box-shadow: var(--glass-ambient-shadow);
+}
+
+/* Interactive surface depth response (compositor-friendly transitions) */
+.glass-interactive {
+  transition:
+    transform 180ms var(--ease-uvora),
+    border-color 180ms var(--ease-uvora),
+    box-shadow 180ms var(--ease-uvora),
+    background 180ms var(--ease-uvora);
+}
+
+.glass-interactive:hover {
+  transform: translateY(-2px);
+}
+
+.glass-frosted.glass-interactive:hover {
+  background: var(--glass-frosted-bg-hover);
+  border-color: var(--glass-frosted-border-hover);
+  box-shadow: var(--glass-frosted-shadow-hover);
+}
+
+.glass-interactive:active {
+  transform: translateY(0px) scale(0.992);
+}
+
+/* Signature Aurora Primary Action Surface */
+.aurora-cta {
+  background: linear-gradient(135deg, #6d28d9 0%, #2563eb 52%, #0891b2 100%);
+  box-shadow:
+    0 12px 26px -10px rgba(37, 99, 235, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  transition:
+    transform 150ms var(--ease-uvora),
+    box-shadow 180ms var(--ease-uvora),
+    filter 180ms var(--ease-uvora);
+}
+
+.aurora-cta:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    0 16px 32px -10px rgba(6, 182, 212, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.44);
+}
+
+.aurora-cta:active {
+  transform: scale(0.98);
+}
+
+/* Diagonal specular glass reflection sheen (pure CSS gradient, zero GPU blur cost) */
+.glass-specular-sheen {
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.03) 28%,
+    transparent 52%
+  );
+}
+
+.dark .glass-specular-sheen {
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(125, 211, 252, 0.03) 26%,
+    transparent 50%
+  );
+}
+
+/* Desktop-only gentle ambient atmosphere pulse (opacity only, never blur/layout) */
+@keyframes auroraAtmosphere {
+  0%,
+  100% {
+    opacity: 0.86;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .aurora-ambient-breath {
+    animation: auroraAtmosphere 16s ease-in-out infinite;
   }
 }
 
@@ -81,12 +352,10 @@ html {
   text-wrap: balance;
 }
 
-/* Mobile safe-area helper for fixed thumb navigation */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Subtle horizontal scrollbar hiding for touch-scrollable tab strips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

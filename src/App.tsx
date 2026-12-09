@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useState } from 'react';
 import { PageShell } from './components/layout/PageShell';
 import { UniversalSearchModal } from './components/search/UniversalSearchModal';
@@ -10,10 +11,12 @@ import { EntryDetailSheet } from './components/sections/EntryDetailSheet';
 import { HomeView } from './components/sections/HomeView';
 import { SectionView } from './components/sections/SectionView';
 import { useNavigation } from './hooks/useNavigation';
+import { useTheme } from './hooks/useTheme';
 import type { PlatformEntry, RouteView, SectionId } from './types/platform';
 
 export default function App() {
   const { activeView, navigateTo } = useNavigation();
+  const { theme, toggleTheme, selectTheme } = useTheme();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchSeedQuery, setSearchSeedQuery] = useState('');
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
@@ -59,9 +62,12 @@ export default function App() {
   }, []);
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <PageShell
         activeView={activeView}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onSelectTheme={selectTheme}
         isSearchOpen={isSearchOpen}
         isDrawerOpen={isMobileDrawerOpen}
         onNavigate={handleNavigate}
@@ -70,6 +76,9 @@ export default function App() {
       >
         {activeView === 'home' ? (
           <HomeView
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onSelectTheme={selectTheme}
             onNavigate={handleNavigate}
             onOpenSearch={openSearch}
             onSelectEntry={setSelectedEntry}
@@ -96,6 +105,6 @@ export default function App() {
         onClose={() => setSelectedEntry(null)}
         onNavigateSection={handleSelectSection}
       />
-    </>
+    </MotionConfig>
   );
 }

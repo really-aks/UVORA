@@ -25,16 +25,16 @@ export function LoadingState({
         {Array.from({ length: count }).map((_, index) => (
           <div
             key={index}
-            className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 animate-pulse"
+            className="rounded-[22px] glass-frosted p-5 sm:p-6 animate-pulse"
           >
             <div className="flex items-center gap-2 mb-4">
-              <div className="h-3 w-20 rounded bg-slate-200" />
-              <div className="h-3 w-14 rounded bg-slate-100" />
+              <div className="h-3 w-20 rounded-md bg-slate-300/75 dark:bg-white/14" />
+              <div className="h-3 w-14 rounded-md bg-slate-200/75 dark:bg-white/8" />
             </div>
-            <div className="h-5 w-3/4 rounded bg-slate-200 mb-3" />
+            <div className="h-5 w-3/4 rounded-md bg-slate-300/80 dark:bg-white/16 mb-3" />
             <div className="space-y-2">
-              <div className="h-3.5 w-full rounded bg-slate-100" />
-              <div className="h-3.5 w-5/6 rounded bg-slate-100" />
+              <div className="h-3.5 w-full rounded-md bg-slate-200/75 dark:bg-white/8" />
+              <div className="h-3.5 w-5/6 rounded-md bg-slate-200/75 dark:bg-white/8" />
             </div>
           </div>
         ))}
@@ -59,19 +59,19 @@ export function EmptyState({
   return (
     <div
       role="status"
-      className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center flex flex-col items-center justify-center"
+      className="rounded-[22px] glass-frosted px-6 py-12 text-center flex flex-col items-center justify-center"
     >
-      <div className="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center mb-4 text-slate-500">
+      <div className="w-12 h-12 rounded-[14px] glass-tinted flex items-center justify-center mb-4 text-[#1D4ED8] dark:text-cyan-200">
         <Inbox className="w-5 h-5" aria-hidden="true" />
       </div>
-      <h3 className="font-display text-lg font-semibold text-[#0F172A] mb-1.5">
+      <h3 className="font-display text-lg font-semibold text-[#091020] dark:text-white mb-1.5">
         {title}
       </h3>
-      <p className="text-sm text-slate-600 max-w-md leading-relaxed mb-6">
+      <p className="text-sm text-slate-600 dark:text-slate-300 max-w-md leading-relaxed mb-6">
         {description}
       </p>
       {actionLabel && onAction && (
-        <Button variant="secondary" size="sm" onClick={onAction}>
+        <Button variant="tinted" size="sm" onClick={onAction}>
           {actionLabel}
         </Button>
       )}
@@ -95,18 +95,18 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="rounded-2xl border border-red-200 bg-red-50/40 px-6 py-10 text-center flex flex-col items-center justify-center"
+      className="rounded-[22px] border border-red-500/28 dark:border-red-400/28 bg-red-50/75 dark:bg-red-950/32 backdrop-blur-md px-6 py-10 text-center flex flex-col items-center justify-center"
     >
-      <div className="w-11 h-11 rounded-xl bg-red-100/80 flex items-center justify-center mb-4 text-red-700">
+      <div className="w-12 h-12 rounded-[14px] border border-red-500/25 bg-red-100/90 dark:bg-red-500/18 flex items-center justify-center mb-4 text-red-700 dark:text-red-300">
         <AlertCircle className="w-5 h-5" aria-hidden="true" />
       </div>
-      <p className="text-xs font-medium text-red-700 mb-1">
+      <p className="text-xs font-semibold text-red-700 dark:text-red-300 mb-1">
         Error · Action required
       </p>
-      <h3 className="font-display text-lg font-semibold text-[#0F172A] mb-1.5">
+      <h3 className="font-display text-lg font-semibold text-[#091020] dark:text-white mb-1.5">
         {title}
       </h3>
-      <p className="text-sm text-slate-700 max-w-md leading-relaxed mb-6">
+      <p className="text-sm text-slate-700 dark:text-slate-300 max-w-md leading-relaxed mb-6">
         {description}
       </p>
       {onRetry && (
