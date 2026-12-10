@@ -1,0 +1,86 @@
+import type { TechArticleEntry } from '../../types/content';
+
+export const TECHNOLOGY_ENTRIES: TechArticleEntry[] = [
+  {
+    id: 'tech-uvora-architecture',
+    slug: 'inside-uvora-modular-frontend-architecture',
+    spaceId: 'technology',
+    sectionId: 'technology',
+    contentType: 'tech-article',
+    difficulty: 'intermediate',
+    title: 'Inside UVORA’s Modular Frontend Architecture',
+    summary:
+      'How UVORA separates design tokens, typed domain data, navigation hooks, and reusable page shells.',
+    category: 'Architecture',
+    tags: ['architecture', 'typescript', 'react', 'modular'],
+    availability: 'Available in Foundation',
+    availabilityStatus: 'available',
+    readingTime: '4 min read',
+    updatedLabel: 'Foundation Architecture',
+    body: [
+      'A multi-section digital platform becomes hard to maintain if layout logic, content records, and styling rules are mixed inside a single file. UVORA separates responsibilities cleanly from day one.',
+      'Design tokens live in one CSS theme layer mirrored by a TypeScript registry. Navigation and universal search run through dedicated hooks, while all six sections share a consistent layout foundation and typed content contract.',
+      'Because every section shares the same typed contract, adding a new interactive tool or article module in future milestones requires zero structural rewrites.',
+    ],
+    keyPoints: [
+      'Centralized tokens in src/index.css and src/theme/tokens.ts.',
+      'Single-source typed catalog powering both Space pages and Universal Search.',
+      'Reusable Loading, Empty, and Error UI states built for every data surface.',
+    ],
+    relatedIds: ['tech-resilient-ui-states', 'answer-why-modular-tokens'],
+  },
+  {
+    id: 'tech-mobile-first-ergonomics',
+    slug: 'mobile-first-ergonomics-touch-target-standards',
+    spaceId: 'technology',
+    sectionId: 'technology',
+    contentType: 'tech-article',
+    difficulty: 'beginner',
+    title: 'Mobile-First Ergonomics & Touch Target Standards',
+    summary:
+      'Why minimum 44px hitboxes, thumb-zone navigation, and controlled sticky heights matter on handheld devices.',
+    category: 'Mobile Craft',
+    tags: ['mobile', 'accessibility', 'ergonomics', 'touch-targets'],
+    availability: 'Available in Foundation',
+    availabilityStatus: 'available',
+    readingTime: '3 min read',
+    updatedLabel: 'Engineering Note',
+    body: [
+      'Designing mobile-first does not mean shrinking a desktop layout or locking desktop visitors inside a narrow mobile column. It means establishing effortless thumb navigation on 375px screens and expanding cleanly into balanced multi-column grids on larger displays.',
+      'On phones, UVORA keeps primary controls at least 44px tall and places frequent navigation in a compact bottom bar well within the 15% sticky height ceiling, preserving generous reading space.',
+    ],
+    keyPoints: [
+      'Every tappable control respects a minimum 44x44px touch area.',
+      'Compact mobile bottom bar keeps navigation in natural thumb reach.',
+      'Desktop expands into a spacious adaptive sidebar and editorial layout.',
+    ],
+    relatedIds: ['explore-mobile-builder-track', 'resource-foundation-checklist'],
+  },
+  {
+    id: 'tech-resilient-ui-states',
+    slug: 'designing-honest-loading-empty-error-states',
+    spaceId: 'technology',
+    sectionId: 'technology',
+    contentType: 'tech-article',
+    difficulty: 'intermediate',
+    title: 'Designing Honest Loading, Empty, and Error States',
+    summary:
+      'Why treating non-ideal states as first-class components prevents confusing dead ends in real apps.',
+    category: 'Web Standards',
+    tags: ['ux', 'states', 'resilience', 'accessibility'],
+    availability: 'Available in Foundation',
+    availabilityStatus: 'available',
+    readingTime: '3 min read',
+    updatedLabel: 'Engineering Note',
+    body: [
+      'Most interfaces are designed only for the happy path where data loads instantaneously. On real mobile connections, users regularly encounter slow responses, empty search queries, or transient errors.',
+      'UVORA ships reusable Skeleton Loading, Empty, and Error components in Milestone 1 so every future feature inherits calm, actionable recovery flows automatically.',
+    ],
+    keyPoints: [
+      'Skeleton placeholders match final card geometry to minimize layout shift.',
+      'Empty states explain why nothing matched and offer a one-tap reset.',
+      'Error states combine clear icon/text cues with a direct Retry button.',
+    ],
+    relatedIds: ['tech-uvora-architecture', 'resource-foundation-checklist'],
+  },
+];

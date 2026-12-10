@@ -1,0 +1,98 @@
+import { MotionConfig } from 'motion/react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { UniversalSearchModal } from '../../components/search/UniversalSearchModal';
+import { getEntryPath, getSpacePath } from '../../data/platformData';
+import { useTheme } from '../../hooks/useTheme';
+import type { ContentEntry, CoreSpaceId } from '../../types/platform';
+import { AppUIContext, type AppUIContextValue } from './AppUIContext';
+
+interface AppProvidersProps {
+  children: ReactNode;
+}
+
+export function AppProviders({ children }: AppProvidersProps) {
+  const navigate = useNavigate();
+  const { theme, isDark, toggleTheme, selectTheme } = useTheme();
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchSeedQuery, setSearchSeedQuery] = useState('');
+  const [isDrawerOpen, setDrawerOpen] = useState(false);
+
+  const openSearch = useCallback((initialQuery = '') => {
+    setDrawerOpen(false);
+    setSearchSeedQuery(initialQuery);
+    setIsSearchOpen(true);
+  }, []);
+
+  const closeSearch = useCallback(() => {
+    setIsSearchOpen(false);
+    setSearchSeedQuery('');
+  }, []);
+
+  // Global keyboard shortcut: Cmd/Ctrl + K toggles Universal Search from any route
+  useEffect(() => {
+    const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setDrawerOpen(false);
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, []);
+
+  const handleSelectSection = useCallback(
+    (sectionId: CoreSpaceId) => {
+      navigate(getSpacePath(sectionId));
+    },
+    [navigate]
+  );
+
+  const handleSelectEntry = useCallback(
+    (entry: ContentEntry) => {
+      navigate(getEntryPath(entry));
+    },
+    [navigate]
+  );
+
+  const contextValue = useMemo<AppUIContextValue>(
+    () => ({
+      theme,
+      isDark,
+      toggleTheme,
+      selectTheme,
+      isSearchOpen,
+      openSearch,
+      closeSearch,
+      isDrawerOpen,
+      setDrawerOpen,
+    }),
+    [
+      theme,
+      isDark,
+      toggleTheme,
+      selectTheme,
+      isSearchOpen,
+      openSearch,
+      closeSearch,
+      isDrawerOpen,
+    ]
+  );
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <AppUIContext.Provider value={contextValue}>
+        {children}
+
+        <UniversalSearchModal
+          isOpen={isSearchOpen}
+          initialQuery={searchSeedQuery}
+          onClose={closeSearch}
+          onSelectSection={handleSelectSection}
+          onSelectEntry={handleSelectEntry}
+        />
+      </AppUIContext.Provider>
+    </MotionConfig>
+  );
+}

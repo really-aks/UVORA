@@ -7,178 +7,199 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Aurora Spectrum */
+  /* UVORA Aurora Palette */
   --color-aurora-violet: #8b5cf6;
   --color-aurora-indigo: #4f46e5;
   --color-aurora-blue: #2563eb;
   --color-aurora-cyan: #06b6d4;
   --color-aurora-ice: #38bdf8;
 
-  /* Material 3 + Liquid Glass Radii */
-  --radius-control: 0.875rem;
-  --radius-card: 1.375rem;
-  --radius-dock: 1.5rem;
-  --radius-sheet: 1.75rem;
+  /* Expressive Material 3 + Liquid Glass Radii */
+  --radius-control: 0.9375rem;
+  --radius-card: 1.625rem;
+  --radius-dock: 9999px;
+  --radius-sheet: 2rem;
 
-  /* Curves */
+  /* Fluid Motion Curves */
   --ease-uvora: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ==========================================================================
-   UVORA 5-TIER LIQUID GLASS MATERIAL SYSTEM
-   A. Crystal Glass  — Hero search, marquee showcases, prominent focus panels
-   B. Frosted Glass  — Category cards, navigation shells, content panels
-   C. Tinted Glass   — Active states, contextual controls, tinted surfaces
-   D. Deep Glass     — Modals, drawers, floating mobile dock, search overlay
-   E. Ambient Glass  — Subtle atmospheric section framing & spatial backing
+   UVORA — BITCHORD-INSPIRED LIQUID GLASS MATERIAL SYSTEM
+   Calm, velvety atmospheric depth with tactile refractive glass surfaces.
+   GPU-budgeted for smooth 60fps scrolling on mid-range Android devices.
    ========================================================================== */
 
 :root {
   color-scheme: light;
   font-family: var(--font-sans);
 
-  --uvora-canvas: #eef3fb;
-  --uvora-canvas-alt: #f7f9fe;
-  --uvora-ink: #091020;
-  --uvora-ink-secondary: #2e3b52;
-  --uvora-ink-muted: #52627d;
+  --uvora-canvas: #f1f5fb;
+  --uvora-ink: #0a1124;
+  --uvora-ink-secondary: #334155;
+  --uvora-ink-muted: #5b6b84;
 
-  /* A. Crystal Glass (Light) — bright optical clarity + specular top bevel */
+  /* Editorial Matte / Solid Reading Surfaces (Light) */
+  --uvora-surface-solid: #ffffff;
+  --uvora-surface-subtle: #f7fafe;
+  --uvora-surface-border: rgba(15, 23, 42, 0.09);
+  --uvora-surface-border-hover: rgba(37, 99, 235, 0.28);
+  --uvora-surface-shadow:
+    0 10px 26px -20px rgba(15, 23, 42, 0.14),
+    0 1px 2px rgba(15, 23, 42, 0.04);
+
+  /* Future Settings-ready Semantic Foundations (Light) */
+  --uvora-accent: #2563eb;
+  --uvora-accent-soft: rgba(37, 99, 235, 0.12);
+  --uvora-accent-ring: #3b82f6;
+  --uvora-density-pad: 1.25rem;
+  --uvora-text-scale: 1;
+
+  /* A. Crystal Glass (Light) — clear refractive showcase glass */
   --glass-crystal-bg: linear-gradient(
-    140deg,
-    rgba(255, 255, 255, 0.92) 0%,
-    rgba(243, 248, 255, 0.82) 52%,
-    rgba(235, 249, 255, 0.8) 100%
+    145deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(244, 248, 255, 0.72) 100%
   );
-  --glass-crystal-border: rgba(37, 99, 235, 0.2);
+  --glass-crystal-border: rgba(255, 255, 255, 0.92);
   --glass-crystal-shadow:
-    0 22px 48px -26px rgba(15, 23, 42, 0.22),
-    0 6px 16px -6px rgba(37, 99, 235, 0.1),
+    0 20px 44px -24px rgba(15, 23, 42, 0.16),
+    0 4px 14px -4px rgba(37, 99, 235, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(37, 99, 235, 0.06);
+    inset 0 0 0 1px rgba(15, 23, 42, 0.05);
 
-  /* B. Frosted Glass (Light) — refined satin translucency */
-  --glass-frosted-bg: linear-gradient(
-    165deg,
-    rgba(255, 255, 255, 0.8) 0%,
-    rgba(247, 250, 255, 0.68) 100%
-  );
-  --glass-frosted-bg-hover: linear-gradient(
-    165deg,
-    rgba(255, 255, 255, 0.94) 0%,
-    rgba(243, 248, 255, 0.86) 100%
-  );
-  --glass-frosted-border: rgba(15, 23, 42, 0.085);
-  --glass-frosted-border-hover: rgba(37, 99, 235, 0.3);
+  /* B. Frosted Glass (Light) — airy milky glass tiles & bars */
+  --glass-frosted-bg: rgba(255, 255, 255, 0.68);
+  --glass-frosted-bg-hover: rgba(255, 255, 255, 0.86);
+  --glass-frosted-border: rgba(15, 23, 42, 0.075);
+  --glass-frosted-border-hover: rgba(37, 99, 235, 0.25);
   --glass-frosted-shadow:
-    0 12px 30px -22px rgba(15, 23, 42, 0.18),
+    0 12px 28px -20px rgba(15, 23, 42, 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --glass-frosted-shadow-hover:
-    0 20px 38px -22px rgba(37, 99, 235, 0.22),
+    0 18px 36px -20px rgba(37, 99, 235, 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 1);
 
-  /* C. Tinted Glass (Light) — dynamic aurora chroma wash for active/contextual surfaces */
+  /* C. Tinted Glass (Light) — luminous chromatic active glass */
   --glass-tinted-bg: linear-gradient(
     135deg,
-    rgba(238, 242, 255, 0.88) 0%,
-    rgba(224, 242, 254, 0.82) 100%
+    rgba(232, 239, 255, 0.9) 0%,
+    rgba(224, 242, 254, 0.86) 100%
   );
-  --glass-tinted-border: rgba(59, 130, 246, 0.24);
+  --glass-tinted-border: rgba(59, 130, 246, 0.28);
   --glass-tinted-shadow:
-    0 10px 24px -18px rgba(37, 99, 235, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
-
-  /* D. Deep Glass (Light) — high-density optical surface for overlays & floating docks */
-  --glass-deep-bg: rgba(250, 252, 255, 0.92);
-  --glass-deep-border: rgba(15, 23, 42, 0.11);
-  --glass-deep-shadow:
-    0 28px 68px -20px rgba(15, 23, 42, 0.26),
-    0 4px 16px -4px rgba(15, 23, 42, 0.08),
+    0 8px 20px -12px rgba(37, 99, 235, 0.24),
     inset 0 1px 0 rgba(255, 255, 255, 0.98);
 
-  /* E. Ambient Glass (Light) — airy atmospheric structural veil */
-  --glass-ambient-bg: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.48) 0%,
-    rgba(241, 246, 255, 0.34) 100%
-  );
+  /* D. Deep Glass (Light) — floating pill docks, slide menu, modals */
+  --glass-deep-bg: rgba(250, 252, 255, 0.88);
+  --glass-deep-border: rgba(15, 23, 42, 0.1);
+  --glass-deep-shadow:
+    0 24px 60px -18px rgba(15, 23, 42, 0.22),
+    0 4px 14px -4px rgba(15, 23, 42, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+
+  /* E. Ambient Glass (Light) — zero-blur inner framing */
+  --glass-ambient-bg: rgba(255, 255, 255, 0.52);
   --glass-ambient-border: rgba(15, 23, 42, 0.065);
-  --glass-ambient-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --glass-ambient-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+
+  /* Liquid Glass Sliding Lens (Light) */
+  --glass-lens-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(233, 242, 255, 0.88) 100%
+  );
+  --glass-lens-border: rgba(37, 99, 235, 0.22);
+  --glass-lens-shadow:
+    0 6px 16px -6px rgba(37, 99, 235, 0.24),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(37, 99, 235, 0.08);
 }
 
 .dark {
   color-scheme: dark;
 
-  --uvora-canvas: #050814;
-  --uvora-canvas-alt: #080e20;
+  --uvora-canvas: #060811;
   --uvora-ink: #f8fafc;
   --uvora-ink-secondary: #cbd5e1;
   --uvora-ink-muted: #94a3b8;
 
-  /* A. Crystal Glass (Dark) — luminous refracted midnight glass */
-  --glass-crystal-bg: linear-gradient(
-    140deg,
-    rgba(24, 36, 68, 0.76) 0%,
-    rgba(13, 21, 44, 0.72) 48%,
-    rgba(11, 30, 54, 0.74) 100%
-  );
-  --glass-crystal-border: rgba(147, 197, 253, 0.24);
-  --glass-crystal-shadow:
-    0 28px 64px -26px rgba(2, 6, 23, 0.92),
-    0 0 0 1px rgba(56, 189, 248, 0.09),
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    inset 0 0 36px -22px rgba(56, 189, 248, 0.34);
+  /* Editorial Matte / Solid Reading Surfaces (Dark) */
+  --uvora-surface-solid: #0d1324;
+  --uvora-surface-subtle: #11182d;
+  --uvora-surface-border: rgba(255, 255, 255, 0.1);
+  --uvora-surface-border-hover: rgba(56, 189, 248, 0.32);
+  --uvora-surface-shadow:
+    0 16px 36px -24px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
-  /* B. Frosted Glass (Dark) — deep satin navy translucency */
-  --glass-frosted-bg: linear-gradient(
-    165deg,
-    rgba(19, 28, 52, 0.62) 0%,
-    rgba(10, 16, 34, 0.56) 100%
+  /* Future Settings-ready Semantic Foundations (Dark) */
+  --uvora-accent: #38bdf8;
+  --uvora-accent-soft: rgba(56, 189, 248, 0.14);
+  --uvora-accent-ring: #38bdf8;
+
+  /* A. Crystal Glass (Dark) — silky translucent glass over dreamy aurora */
+  --glass-crystal-bg: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.095) 0%,
+    rgba(255, 255, 255, 0.04) 100%
   );
-  --glass-frosted-bg-hover: linear-gradient(
-    165deg,
-    rgba(28, 42, 74, 0.76) 0%,
-    rgba(15, 25, 49, 0.7) 100%
-  );
+  --glass-crystal-border: rgba(255, 255, 255, 0.16);
+  --glass-crystal-shadow:
+    0 24px 56px -24px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 0 32px -18px rgba(125, 211, 252, 0.22);
+
+  /* B. Frosted Glass (Dark) — BitChord calm smoked glass */
+  --glass-frosted-bg: rgba(255, 255, 255, 0.055);
+  --glass-frosted-bg-hover: rgba(255, 255, 255, 0.095);
   --glass-frosted-border: rgba(255, 255, 255, 0.11);
-  --glass-frosted-border-hover: rgba(125, 211, 252, 0.34);
+  --glass-frosted-border-hover: rgba(255, 255, 255, 0.22);
   --glass-frosted-shadow:
-    0 18px 40px -24px rgba(2, 6, 23, 0.86),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    0 16px 36px -22px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
   --glass-frosted-shadow-hover:
-    0 24px 48px -22px rgba(2, 6, 23, 0.92),
-    0 0 24px -14px rgba(56, 189, 248, 0.25),
+    0 22px 44px -20px rgba(0, 0, 0, 0.84),
     inset 0 1px 0 rgba(255, 255, 255, 0.24);
 
-  /* C. Tinted Glass (Dark) — chromatic violet-blue-cyan infusion */
+  /* C. Tinted Glass (Dark) — delicate indigo-cyan active highlight */
   --glass-tinted-bg: linear-gradient(
     135deg,
-    rgba(67, 56, 202, 0.24) 0%,
-    rgba(29, 78, 216, 0.22) 52%,
-    rgba(8, 145, 178, 0.22) 100%
+    rgba(139, 92, 246, 0.24) 0%,
+    rgba(37, 99, 235, 0.22) 55%,
+    rgba(6, 182, 212, 0.22) 100%
   );
-  --glass-tinted-border: rgba(125, 211, 252, 0.26);
+  --glass-tinted-border: rgba(147, 197, 253, 0.28);
   --glass-tinted-shadow:
-    0 14px 32px -20px rgba(2, 6, 23, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    0 12px 28px -16px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
 
-  /* D. Deep Glass (Dark) — smoked midnight optical sheet */
-  --glass-deep-bg: rgba(8, 13, 27, 0.9);
-  --glass-deep-border: rgba(255, 255, 255, 0.14);
+  /* D. Deep Glass (Dark) — floating docks, slide drawer, spotlight modals */
+  --glass-deep-bg: rgba(11, 15, 28, 0.82);
+  --glass-deep-border: rgba(255, 255, 255, 0.15);
   --glass-deep-shadow:
-    0 32px 80px -18px rgba(0, 0, 0, 0.92),
-    0 0 0 1px rgba(148, 163, 184, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    0 28px 72px -16px rgba(0, 0, 0, 0.88),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
 
-  /* E. Ambient Glass (Dark) — whisper-thin spatial layer */
-  --glass-ambient-bg: linear-gradient(
+  /* E. Ambient Glass (Dark) — zero-blur inner framing */
+  --glass-ambient-bg: rgba(255, 255, 255, 0.04);
+  --glass-ambient-border: rgba(255, 255, 255, 0.08);
+  --glass-ambient-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+
+  /* Liquid Glass Sliding Lens (Dark) */
+  --glass-lens-bg: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.045) 0%,
-    rgba(15, 23, 42, 0.24) 100%
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(147, 197, 253, 0.14) 55%,
+    rgba(139, 92, 246, 0.16) 100%
   );
-  --glass-ambient-border: rgba(255, 255, 255, 0.07);
-  --glass-ambient-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --glass-lens-border: rgba(255, 255, 255, 0.28);
+  --glass-lens-shadow:
+    0 8px 22px -8px rgba(37, 99, 235, 0.45),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.22);
 }
 
 html {
@@ -188,7 +209,6 @@ html {
   color: var(--uvora-ink);
 }
 
-/* Subtle dark-mode optical tracking compensation for crisp light-on-dark reading */
 .dark body {
   letter-spacing: 0.006em;
 }
@@ -208,53 +228,265 @@ html {
 }
 
 /* ==========================================================================
-   5 DISTINCT MATERIAL CLASSES (GPU-Budgeted for Mid-Range Android)
+   LIQUID GLASS SURFACE CLASSES
    ========================================================================== */
 
-/* A. Crystal Glass */
 .glass-crystal {
   background: var(--glass-crystal-bg);
   border: 1px solid var(--glass-crystal-border);
   box-shadow: var(--glass-crystal-shadow);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
 }
 
-/* B. Frosted Glass */
 .glass-frosted {
   background: var(--glass-frosted-bg);
   border: 1px solid var(--glass-frosted-border);
   box-shadow: var(--glass-frosted-shadow);
-  backdrop-filter: blur(11px) saturate(135%);
-  -webkit-backdrop-filter: blur(11px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
 }
 
-/* C. Tinted Glass */
 .glass-tinted {
   background: var(--glass-tinted-bg);
   border: 1px solid var(--glass-tinted-border);
   box-shadow: var(--glass-tinted-shadow);
-  backdrop-filter: blur(10px) saturate(150%);
-  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(165%);
+  -webkit-backdrop-filter: blur(12px) saturate(165%);
 }
 
-/* D. Deep Glass */
 .glass-deep {
   background: var(--glass-deep-bg);
   border: 1px solid var(--glass-deep-border);
   box-shadow: var(--glass-deep-shadow);
-  backdrop-filter: blur(22px) saturate(145%);
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
 }
 
-/* E. Ambient Glass — pure translucent atmospheric veil (zero nested backdrop-filter cost on Android) */
+/* Zero-blur inner framing for smooth Android scrolling */
 .glass-ambient {
   background: var(--glass-ambient-bg);
   border: 1px solid var(--glass-ambient-border);
   box-shadow: var(--glass-ambient-shadow);
 }
 
-/* Interactive surface depth response (compositor-friendly transitions) */
+/* Refractive Liquid Glass Sliding Capsule Lens */
+.glass-lens {
+  background: var(--glass-lens-bg);
+  border: 1px solid var(--glass-lens-border);
+  box-shadow: var(--glass-lens-shadow);
+}
+
+/* Editorial Matte / Solid Surfaces (0px backdrop blur for dense reading) */
+.surface-solid {
+  background-color: var(--uvora-surface-solid);
+  border: 1px solid var(--uvora-surface-border);
+  box-shadow: var(--uvora-surface-shadow);
+}
+
+.surface-subtle {
+  background-color: var(--uvora-surface-subtle);
+  border: 1px solid var(--uvora-surface-border);
+}
+
+.surface-interactive {
+  transition:
+    transform 160ms var(--ease-uvora),
+    border-color 160ms var(--ease-uvora),
+    box-shadow 160ms var(--ease-uvora);
+}
+
+.surface-interactive:hover {
+  transform: translateY(-1px);
+  border-color: var(--uvora-surface-border-hover);
+}
+
+.surface-interactive:active {
+  transform: translateY(0px) scale(0.99);
+}
+
+/* ==========================================================================
+   FUTURE SETTINGS RUNTIME HOOKS (Phase 5 SettingsContext will drive these)
+   ========================================================================== */
+
+:root[data-accent="violet"] {
+  --uvora-accent: #7c3aed;
+  --uvora-accent-soft: rgba(124, 58, 237, 0.14);
+  --uvora-accent-ring: #8b5cf6;
+}
+.dark[data-accent="violet"] {
+  --uvora-accent: #a78bfa;
+  --uvora-accent-ring: #a78bfa;
+}
+
+:root[data-accent="cyan"] {
+  --uvora-accent: #0891b2;
+  --uvora-accent-soft: rgba(6, 182, 212, 0.14);
+  --uvora-accent-ring: #06b6d4;
+}
+.dark[data-accent="cyan"] {
+  --uvora-accent: #22d3ee;
+  --uvora-accent-ring: #22d3ee;
+}
+
+:root[data-accent="indigo"] {
+  --uvora-accent: #4f46e5;
+  --uvora-accent-soft: rgba(79, 70, 229, 0.14);
+  --uvora-accent-ring: #6366f1;
+}
+.dark[data-accent="indigo"] {
+  --uvora-accent: #818cf8;
+  --uvora-accent-ring: #818cf8;
+}
+
+:root[data-density="compact"] {
+  --uvora-density-pad: 0.9rem;
+}
+
+:root[data-text-scale="112"] {
+  --uvora-text-scale: 1.12;
+  font-size: 112%;
+}
+
+:root[data-text-scale="125"] {
+  --uvora-text-scale: 1.25;
+  font-size: 125%;
+}
+
+/* Reduced Blur Mode for battery saving & older mid-range Android GPUs */
+:root[data-glass="reduced"] .glass-crystal,
+:root[data-glass="reduced"] .glass-frosted,
+:root[data-glass="reduced"] .glass-tinted,
+:root[data-glass="reduced"] .glass-deep {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--uvora-surface-solid);
+  border-color: var(--uvora-surface-border);
+}
+
+/* High Contrast Mode */
+:root[data-contrast="high"] {
+  --uvora-surface-border: rgba(15, 23, 42, 0.28);
+  --glass-frosted-border: rgba(15, 23, 42, 0.26);
+  --glass-deep-bg: #ffffff;
+}
+
+.dark[data-contrast="high"] {
+  --uvora-surface-border: rgba(255, 255, 255, 0.3);
+  --glass-frosted-border: rgba(255, 255, 255, 0.28);
+  --glass-deep-bg: #070b18;
+}
+
+:root[data-focus="enhanced"] *:focus-visible {
+  outline: 3px solid var(--uvora-accent-ring) !important;
+  outline-offset: 2px !important;
+}
+
+/* Editorial Matte / Solid Surfaces (0px backdrop blur for dense reading) */
+.surface-solid {
+  background-color: var(--uvora-surface-solid);
+  border: 1px solid var(--uvora-surface-border);
+  box-shadow: var(--uvora-surface-shadow);
+}
+
+.surface-subtle {
+  background-color: var(--uvora-surface-subtle);
+  border: 1px solid var(--uvora-surface-border);
+}
+
+.surface-interactive {
+  transition:
+    transform 160ms var(--ease-uvora),
+    border-color 160ms var(--ease-uvora),
+    box-shadow 160ms var(--ease-uvora);
+}
+
+.surface-interactive:hover {
+  transform: translateY(-1px);
+  border-color: var(--uvora-surface-border-hover);
+}
+
+.surface-interactive:active {
+  transform: translateY(0px) scale(0.99);
+}
+
+/* ==========================================================================
+   FUTURE SETTINGS RUNTIME HOOKS (Phase 5 SettingsContext will drive these)
+   ========================================================================== */
+
+:root[data-accent="violet"] {
+  --uvora-accent: #7c3aed;
+  --uvora-accent-soft: rgba(124, 58, 237, 0.14);
+  --uvora-accent-ring: #8b5cf6;
+}
+.dark[data-accent="violet"] {
+  --uvora-accent: #a78bfa;
+  --uvora-accent-ring: #a78bfa;
+}
+
+:root[data-accent="cyan"] {
+  --uvora-accent: #0891b2;
+  --uvora-accent-soft: rgba(6, 182, 212, 0.14);
+  --uvora-accent-ring: #06b6d4;
+}
+.dark[data-accent="cyan"] {
+  --uvora-accent: #22d3ee;
+  --uvora-accent-ring: #22d3ee;
+}
+
+:root[data-accent="indigo"] {
+  --uvora-accent: #4f46e5;
+  --uvora-accent-soft: rgba(79, 70, 229, 0.14);
+  --uvora-accent-ring: #6366f1;
+}
+.dark[data-accent="indigo"] {
+  --uvora-accent: #818cf8;
+  --uvora-accent-ring: #818cf8;
+}
+
+:root[data-density="compact"] {
+  --uvora-density-pad: 0.9rem;
+}
+
+:root[data-text-scale="112"] {
+  --uvora-text-scale: 1.12;
+  font-size: 112%;
+}
+
+:root[data-text-scale="125"] {
+  --uvora-text-scale: 1.25;
+  font-size: 125%;
+}
+
+/* Reduced Blur Mode for battery saving & older mid-range Android GPUs */
+:root[data-glass="reduced"] .glass-crystal,
+:root[data-glass="reduced"] .glass-frosted,
+:root[data-glass="reduced"] .glass-tinted,
+:root[data-glass="reduced"] .glass-deep {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--uvora-surface-solid);
+  border-color: var(--uvora-surface-border);
+}
+
+/* High Contrast Mode */
+:root[data-contrast="high"] {
+  --uvora-surface-border: rgba(15, 23, 42, 0.28);
+  --glass-frosted-border: rgba(15, 23, 42, 0.26);
+  --glass-deep-bg: #ffffff;
+}
+
+.dark[data-contrast="high"] {
+  --uvora-surface-border: rgba(255, 255, 255, 0.3);
+  --glass-frosted-border: rgba(255, 255, 255, 0.28);
+  --glass-deep-bg: #070b18;
+}
+
+:root[data-focus="enhanced"] *:focus-visible {
+  outline: 3px solid var(--uvora-accent-ring) !important;
+  outline-offset: 2px !important;
+}
+
 .glass-interactive {
   transition:
     transform 180ms var(--ease-uvora),
@@ -274,15 +506,14 @@ html {
 }
 
 .glass-interactive:active {
-  transform: translateY(0px) scale(0.992);
+  transform: translateY(0px) scale(0.985);
 }
 
-/* Signature Aurora Primary Action Surface */
 .aurora-cta {
-  background: linear-gradient(135deg, #6d28d9 0%, #2563eb 52%, #0891b2 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #2563eb 52%, #0891b2 100%);
   box-shadow:
     0 12px 26px -10px rgba(37, 99, 235, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
   transition:
     transform 150ms var(--ease-uvora),
     box-shadow 180ms var(--ease-uvora),
@@ -292,48 +523,30 @@ html {
 .aurora-cta:hover {
   filter: brightness(1.06);
   box-shadow:
-    0 16px 32px -10px rgba(6, 182, 212, 0.56),
-    inset 0 1px 0 rgba(255, 255, 255, 0.44);
+    0 16px 32px -10px rgba(6, 182, 212, 0.54),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48);
 }
 
 .aurora-cta:active {
-  transform: scale(0.98);
+  transform: scale(0.975);
 }
 
-/* Diagonal specular glass reflection sheen (pure CSS gradient, zero GPU blur cost) */
 .glass-specular-sheen {
   background: linear-gradient(
     125deg,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(255, 255, 255, 0.03) 28%,
-    transparent 52%
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.03) 26%,
+    transparent 48%
   );
 }
 
 .dark .glass-specular-sheen {
   background: linear-gradient(
     125deg,
-    rgba(255, 255, 255, 0.09) 0%,
-    rgba(125, 211, 252, 0.03) 26%,
-    transparent 50%
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(125, 211, 252, 0.03) 24%,
+    transparent 46%
   );
-}
-
-/* Desktop-only gentle ambient atmosphere pulse (opacity only, never blur/layout) */
-@keyframes auroraAtmosphere {
-  0%,
-  100% {
-    opacity: 0.86;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  .aurora-ambient-breath {
-    animation: auroraAtmosphere 16s ease-in-out infinite;
-  }
 }
 
 .font-display {

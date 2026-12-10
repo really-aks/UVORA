@@ -1,8 +1,14 @@
-import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Copy,
+  Maximize2,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  PLATFORM_SECTIONS,
   getEntriesBySection,
   getSectionById,
 } from '../../data/platformData';
@@ -12,9 +18,12 @@ import type {
   RouteView,
   SectionId,
 } from '../../types/platform';
-import { type GlassAccentEdge, GlassCard } from '../ui/GlassCard';
+import { Button } from '../ui/Button';
+import { GlassCard } from '../ui/GlassCard';
 import { SafeImage } from '../ui/SafeImage';
 import { EmptyState, ErrorState, LoadingState } from '../ui/StateDisplay';
+import { SurfaceCard } from '../ui/SurfaceCard';
+import { SECTION_VISUALS } from '../ui/UvoraBrand';
 
 interface SectionViewProps {
   sectionId: SectionId;
@@ -29,23 +38,16 @@ const PREVIEW_STATES: { id: AsyncViewState; label: string }[] = [
   { id: 'error', label: 'Error' },
 ];
 
-const SECTION_EDGE: Record<SectionId, GlassAccentEdge> = {
-  tools: 'blue',
-  education: 'cyan',
-  technology: 'violet',
-  explore: 'aurora',
-  answers: 'violet',
-  resources: 'cyan',
-};
-
 const TAB_SPRING = { type: 'spring', stiffness: 440, damping: 34 } as const;
 
 export function SectionView({
   sectionId,
-  onNavigate,
   onSelectEntry,
 }: SectionViewProps) {
   const section = getSectionById(sectionId);
+  const visual = SECTION_VISUALS[sectionId];
+  const SectionIcon = visual.icon;
+
   const allSectionEntries = useMemo(
     () => getEntriesBySection(sectionId),
     [sectionId]
@@ -54,12 +56,20 @@ export function SectionView({
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [localFilter, setLocalFilter] = useState('');
   const [previewState, setPreviewState] = useState<AsyncViewState>('ready');
+  const [showStateControls, setShowStateControls] = useState(false);
+  const [activeDesktopEntryId, setActiveDesktopEntryId] = useState<string>(
+    allSectionEntries[0]?.id ?? ''
+  );
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     setSelectedCategory('All');
     setLocalFilter('');
     setPreviewState('ready');
-  }, [sectionId]);
+    setShowStateControls(false);
+    setActiveDesktopEntryId(allSectionEntries[0]?.id ?? '');
+    setCopiedId(null);
+  }, [sectionId, allSectionEntries]);
 
   const filteredEntries = useMemo(() => {
     const query = localFilter.trim().toLowerCase();
@@ -72,6 +82,14 @@ export function SectionView({
       return haystack.includes(query);
     });
   }, [allSectionEntries, selectedCategory, localFilter]);
+
+  const inspectedEntry = useMemo(() => {
+    return (
+      filteredEntries.find((entry) => entry.id === activeDesktopEntryId) ??
+      filteredEntries[0] ??
+      null
+    );
+  }, [filteredEntries, activeDesktopEntryId]);
 
   const effectiveState: AsyncViewState =
     previewState !== 'ready'
@@ -86,167 +104,122 @@ export function SectionView({
     setPreviewState('ready');
   };
 
-  return (
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-8">
-      {/* Top Breadcrumb + Horizontal 6-Section Switcher */}
-      <div className="flex flex-col gap-4 pb-6 border-b border-slate-900/10 dark:border-white/10">
-        <div className="flex items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={() => onNavigate('home')}
-            className="inline-flex items-center gap-2 min-h-[44px] -ml-2 px-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-[#091020] dark:hover:text-white rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/6 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Back to Home</span>
-          </button>
+  const handleEntryClick = (entry: PlatformEntry) => {
+    setActiveDesktopEntryId(entry.id);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      onSelectEntry(entry);
+    }
+  };
 
-          <div className="text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
-            Section {section.index.replace('.', '')} / 06
+  const handleCopyTemplate = async (entry: PlatformEntry) => {
+    if (!entry.copyableTemplate) return;
+    try {
+      await navigator.clipboard.writeText(entry.copyableTemplate);
+      setCopiedId(entry.id);
+      window.setTimeout(() => {
+        setCopiedId((prev) => (prev === entry.id ? null : prev));
+      }, 2000);
+    } catch {
+      onSelectEntry(entry);
+    }
+  };
+
+  return (
+    <div className="w-full space-y-5 sm:space-y-6">
+      {/* 1. BitChord Atmospheric Blurred-Backdrop Section Header */}
+      <GlassCard
+        material="crystal"
+        accentEdge={visual.edge}
+        ambientGlow={visual.orbGlow}
+        className="rounded-[28px] overflow-hidden"
+      >
+        <div className="relative p-5 sm:p-7">
+          {section.featuredImage && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-[0.14] dark:opacity-[0.18]"
+            >
+              <SafeImage
+                src={section.featuredImage}
+                alt=""
+                containerClassName="relative w-full h-full"
+                className="w-full h-full object-cover scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#F1F5FB] via-[#F1F5FB]/85 to-transparent dark:from-[#060811] dark:via-[#060811]/85 dark:to-transparent" />
+            </div>
+          )}
+
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="max-w-xl">
+              <div className="flex items-center gap-3">
+                <span
+                  className={`w-11 h-11 rounded-[15px] border flex items-center justify-center shrink-0 ${visual.iconBg}`}
+                >
+                  <SectionIcon className="w-5 h-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                    {visual.shortLabel} · {allSectionEntries.length}{' '}
+                    {allSectionEntries.length === 1 ? 'item' : 'items'}
+                  </p>
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0A1124] dark:text-white leading-tight">
+                    {section.title}
+                  </h1>
+                </div>
+              </div>
+
+              <p className="mt-3 text-sm sm:text-[15px] text-slate-700 dark:text-slate-200 leading-relaxed">
+                {section.tagline}
+              </p>
+              <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                {section.purposeNote}
+              </p>
+            </div>
           </div>
         </div>
+      </GlassCard>
 
+      {/* 2. Clean Category Filter Pills + Inline Filter Input */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div
-          role="navigation"
-          aria-label="All UVORA sections"
-          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"
+          role="tablist"
+          aria-label={`Filter ${section.title} by category`}
+          className="flex items-center gap-1 p-1 rounded-full glass-frosted overflow-x-auto no-scrollbar"
         >
-          {PLATFORM_SECTIONS.map((item) => {
-            const isCurrent = item.id === sectionId;
+          {section.categories.map((category) => {
+            const isSelected = selectedCategory === category;
             return (
               <button
-                key={item.id}
+                key={category}
                 type="button"
-                onClick={() => onNavigate(item.id)}
-                aria-current={isCurrent ? 'page' : undefined}
-                className={`relative min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium rounded-[14px] whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
-                  isCurrent
-                    ? 'text-[#091020] dark:text-white font-semibold'
-                    : 'glass-ambient text-slate-700 dark:text-slate-300 hover:text-[#091020] dark:hover:text-white'
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => {
+                  setSelectedCategory(category);
+                  setPreviewState('ready');
+                }}
+                className={`relative min-h-[40px] sm:min-h-[34px] px-3.5 py-1 text-xs font-medium rounded-full whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                  isSelected
+                    ? 'text-[#0A1124] dark:text-white font-semibold'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0A1124] dark:hover:text-white'
                 }`}
               >
-                {isCurrent && (
+                {isSelected && (
                   <motion.span
-                    layoutId="section-rail-active"
+                    layoutId={`section-cat-${sectionId}`}
                     transition={TAB_SPRING}
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-[14px] glass-tinted -z-10"
+                    className="absolute inset-0 rounded-full glass-lens -z-10"
                   />
                 )}
-                <span className="font-mono text-[11px] opacity-75 mr-1.5 tabular-nums">
-                  {item.index}
-                </span>
-                {item.title}
+                {category}
               </button>
             );
           })}
         </div>
-      </div>
 
-      {/* Section Hero Split */}
-      <section className="py-8 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-        <div className="lg:col-span-7 flex flex-col justify-center">
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
-            <span className="font-mono font-semibold text-[#2563EB] dark:text-cyan-300 tabular-nums">
-              {section.index}
-            </span>
-            <span>UVORA Section</span>
-            <span aria-hidden="true">·</span>
-            <span className="tabular-nums">
-              {allSectionEntries.length} prepared{' '}
-              {allSectionEntries.length === 1 ? 'entry' : 'entries'}
-            </span>
-          </div>
-
-          <h1 className="mt-3 font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#091020] dark:text-white text-balance">
-            {section.title}
-          </h1>
-
-          <p className="mt-3 text-lg text-slate-800 dark:text-slate-100 font-medium leading-snug max-w-2xl">
-            {section.tagline}
-          </p>
-
-          <p className="mt-3 text-base text-slate-700 dark:text-slate-300 leading-relaxed max-w-2xl">
-            {section.description}
-          </p>
-
-          <GlassCard
-            material="ambient"
-            className="mt-6 px-4 py-3.5 rounded-[16px] text-sm text-slate-700 dark:text-slate-300 leading-relaxed max-w-2xl"
-          >
-            <span className="font-semibold text-[#091020] dark:text-white">
-              Current Scope:{' '}
-            </span>
-            {section.purposeNote}
-          </GlassCard>
-        </div>
-
-        {section.featuredImage && (
-          <div className="lg:col-span-5">
-            <GlassCard
-              material="crystal"
-              accentEdge={SECTION_EDGE[sectionId]}
-              sheen
-              className="p-2.5 h-full"
-            >
-              <SafeImage
-                src={section.featuredImage}
-                alt={section.featuredImageAlt ?? section.title}
-                fallbackTitle={section.title}
-                subtleDarkScrim
-                containerClassName="relative aspect-[4/3] lg:aspect-auto lg:h-full w-full rounded-[15px] overflow-hidden border border-slate-900/10 dark:border-white/12 bg-slate-200 dark:bg-slate-900"
-                className="w-full h-full object-cover"
-              />
-            </GlassCard>
-          </div>
-        )}
-      </section>
-
-      {/* Filter & State Verification Toolbar (Frosted Glass Dock) */}
-      <GlassCard
-        material="frosted"
-        className="p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
-          {/* Category Filter Tabs */}
-          <div
-            role="tablist"
-            aria-label={`Filter ${section.title} by category`}
-            className="flex items-center gap-1 p-1 rounded-[14px] glass-ambient overflow-x-auto no-scrollbar"
-          >
-            {section.categories.map((category) => {
-              const isSelected = selectedCategory === category;
-              return (
-                <button
-                  key={category}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => {
-                    setSelectedCategory(category);
-                    setPreviewState('ready');
-                  }}
-                  className={`relative min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-[10px] whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
-                    isSelected
-                      ? 'text-[#091020] dark:text-white font-semibold'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-[#091020] dark:hover:text-white'
-                  }`}
-                >
-                  {isSelected && (
-                    <motion.span
-                      layoutId={`section-cat-${sectionId}`}
-                      transition={TAB_SPRING}
-                      aria-hidden="true"
-                      className="absolute inset-0 rounded-[10px] glass-tinted -z-10"
-                    />
-                  )}
-                  {category}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Inline Section Search */}
-          <div className="relative flex-1 max-w-xs">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 sm:w-56">
             <Search
               className="w-4 h-4 text-blue-600 dark:text-cyan-300 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
@@ -260,17 +233,34 @@ export function SectionView({
               }}
               placeholder={`Filter ${section.title.toLowerCase()}…`}
               aria-label={`Filter entries inside ${section.title}`}
-              className="w-full min-h-[44px] pl-10 pr-3 py-2 text-sm rounded-[14px] bg-white/80 dark:bg-slate-950/55 border border-slate-900/10 dark:border-white/12 text-[#091020] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-blue-500/70 dark:focus:border-cyan-400/70 focus:ring-2 focus:ring-blue-500/20"
+              className="w-full min-h-[44px] sm:min-h-[40px] pl-10 pr-3.5 py-1.5 text-sm rounded-full glass-frosted text-[#0A1124] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
             />
           </div>
-        </div>
 
-        {/* Reusable UI State Preview Selector */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap shrink-0">
-            View state:
+          <button
+            type="button"
+            onClick={() => setShowStateControls((prev) => !prev)}
+            aria-label="Toggle UI state preview"
+            aria-expanded={showStateControls}
+            title="Preview loading, empty, and error states"
+            className={`min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+              showStateControls || previewState !== 'ready'
+                ? 'glass-tinted text-[#1D4ED8] dark:text-cyan-200'
+                : 'glass-frosted text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* Discreet Collapsible UI State Tester (Hidden by default for clean UX) */}
+      {showStateControls && (
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-[18px] glass-frosted flex-wrap">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            Preview view state:
           </span>
-          <div className="inline-flex items-center gap-1 p-1 rounded-[14px] glass-ambient">
+          <div className="inline-flex items-center gap-1 p-1 rounded-full glass-ambient">
             {PREVIEW_STATES.map((stateItem) => {
               const isSelected = previewState === stateItem.id;
               return (
@@ -278,10 +268,10 @@ export function SectionView({
                   key={stateItem.id}
                   type="button"
                   onClick={() => setPreviewState(stateItem.id)}
-                  className={`min-h-[44px] sm:min-h-[38px] px-2.5 py-1 text-xs font-medium rounded-[10px] whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                  className={`min-h-[38px] sm:min-h-[32px] px-3 py-1 text-xs font-medium rounded-full whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     isSelected
-                      ? 'glass-tinted text-[#091020] dark:text-white font-semibold'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-[#091020] dark:hover:text-white'
+                      ? 'glass-lens text-[#0A1124] dark:text-white font-semibold'
+                      : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   {stateItem.label}
@@ -290,10 +280,10 @@ export function SectionView({
             })}
           </div>
         </div>
-      </GlassCard>
+      )}
 
-      {/* Section Content Body */}
-      <section className="pt-8">
+      {/* 3. Dedicated Section Entries */}
+      <section aria-label={`${section.title} entries`}>
         {effectiveState === 'loading' && (
           <LoadingState count={3} label={`Loading ${section.title} entries…`} />
         )}
@@ -301,18 +291,18 @@ export function SectionView({
         {effectiveState === 'error' && (
           <ErrorState
             title={`Could not load ${section.title}`}
-            description="This demonstrates UVORA’s recoverable error surface for section content. Tap Try Again to return to the loaded view."
+            description="Tap Try Again to restore this section."
             onRetry={() => setPreviewState('ready')}
           />
         )}
 
         {effectiveState === 'empty' && (
           <EmptyState
-            title={`No matching items in ${section.title}`}
+            title={`No matches in ${section.title}`}
             description={
               localFilter
-                ? `Nothing in ${section.title} matched “${localFilter}”. Clear the filter to see all prepared entries.`
-                : 'No entries are currently visible for this filter state.'
+                ? `Nothing matched “${localFilter}”. Clear the filter to view all entries.`
+                : 'No entries are visible for this filter.'
             }
             actionLabel="Reset Filters"
             onAction={handleResetFilters}
@@ -320,56 +310,163 @@ export function SectionView({
         )}
 
         {effectiveState === 'ready' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filteredEntries.map((entry) => (
-              <GlassCard
-                key={entry.id}
-                material="frosted"
-                accentEdge={SECTION_EDGE[sectionId]}
-                interactive
-                className="group flex flex-col"
-              >
-                <button
-                  type="button"
-                  onClick={() => onSelectEntry(entry)}
-                  className="p-6 text-left flex-1 flex flex-col justify-between gap-6 w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6] rounded-[22px]"
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div className="lg:col-span-5 space-y-3">
+              {filteredEntries.map((entry) => {
+                const isSelected = inspectedEntry?.id === entry.id;
+                return (
+                  <GlassCard
+                    key={entry.id}
+                    material={isSelected ? 'tinted' : 'frosted'}
+                    accentEdge={isSelected ? visual.edge : 'none'}
+                    interactive
+                    className="rounded-[24px] group"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleEntryClick(entry)}
+                      className="p-5 text-left w-full flex flex-col justify-between gap-3.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6] rounded-[24px]"
+                    >
+                      <div>
+                        <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+                          <span className={`font-semibold ${visual.accentText}`}>
+                            {entry.category}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{entry.readingTime}</span>
+                        </div>
+                        <h2 className="mt-1.5 font-display text-lg font-bold text-[#0A1124] dark:text-white leading-snug">
+                          {entry.title}
+                        </h2>
+                        <p className="mt-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed line-clamp-2">
+                          {entry.summary}
+                        </p>
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-900/8 dark:border-white/10 flex items-center justify-between gap-2 text-xs">
+                        <span
+                          className={
+                            entry.availability === 'Available in Foundation'
+                              ? 'font-medium text-emerald-700 dark:text-emerald-400'
+                              : 'font-medium text-slate-600 dark:text-slate-400'
+                          }
+                        >
+                          {entry.availability}
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#0A1124] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-cyan-300 transition-colors shrink-0">
+                          <span className="lg:hidden">Open</span>
+                          <span className="hidden lg:inline">
+                            {isSelected ? 'Reading' : 'Open'}
+                          </span>
+                          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        </span>
+                      </div>
+                    </button>
+                  </GlassCard>
+                );
+              })}
+            </div>
+
+            {/* Calm Desktop Side Reader Pane (Matte Reading Surface) */}
+            {inspectedEntry && (
+              <div className="hidden lg:block lg:col-span-7 sticky top-20">
+                <SurfaceCard
+                  variant="solid"
+                  accentEdge={visual.edge}
+                  className="rounded-[26px] p-6 space-y-5"
                 >
-                  <div>
-                    <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 flex-wrap">
-                      <span className="font-semibold text-[#2563EB] dark:text-cyan-300">
-                        {entry.category}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{entry.readingTime}</span>
+                  <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-900/8 dark:border-white/10">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+                        <span className={`font-semibold ${visual.accentText}`}>
+                          {section.title}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{inspectedEntry.category}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{inspectedEntry.readingTime}</span>
+                      </div>
+                      <h2 className="mt-1.5 font-display text-2xl font-bold text-[#0A1124] dark:text-white leading-tight text-balance">
+                        {inspectedEntry.title}
+                      </h2>
                     </div>
 
-                    <h2 className="mt-2.5 font-display text-xl font-semibold text-[#091020] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-cyan-200 transition-colors leading-snug">
-                      {entry.title}
-                    </h2>
-
-                    <p className="mt-2.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                      {entry.summary}
-                    </p>
-                  </div>
-
-                  <div className="pt-4 border-t border-slate-900/8 dark:border-white/10 flex items-center justify-between gap-3 text-xs">
-                    <span
-                      className={
-                        entry.availability === 'Available in Foundation'
-                          ? 'font-medium text-emerald-700 dark:text-emerald-400'
-                          : 'font-medium text-slate-600 dark:text-slate-400'
-                      }
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="rounded-full"
+                      onClick={() => onSelectEntry(inspectedEntry)}
                     >
-                      {entry.availability}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-semibold text-[#091020] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-cyan-300 transition-colors whitespace-nowrap shrink-0">
-                      <span>Read</span>
-                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </span>
+                      <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Expand</span>
+                    </Button>
                   </div>
-                </button>
-              </GlassCard>
-            ))}
+
+                  <p className="text-[15px] font-medium text-slate-800 dark:text-slate-100 leading-relaxed">
+                    {inspectedEntry.summary}
+                  </p>
+
+                  <div className="space-y-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {inspectedEntry.body.map((paragraph, idx) => (
+                      <p key={idx}>{paragraph}</p>
+                    ))}
+                  </div>
+
+                  <div className="pt-4 border-t border-slate-900/8 dark:border-white/10">
+                    <h3 className="font-display text-sm font-semibold text-[#0A1124] dark:text-white mb-2.5">
+                      Key Points
+                    </h3>
+                    <ul className="space-y-2 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                      {inspectedEntry.keyPoints.map((point, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5">
+                          <span
+                            className={`font-mono text-xs mt-0.5 tabular-nums shrink-0 ${visual.accentText}`}
+                            aria-hidden="true"
+                          >
+                            0{idx + 1}.
+                          </span>
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {inspectedEntry.copyableTemplate && (
+                    <div className="pt-4 border-t border-slate-900/8 dark:border-white/10">
+                      <div className="flex items-center justify-between gap-3 mb-2.5">
+                        <h3 className="font-display text-sm font-semibold text-[#0A1124] dark:text-white">
+                          Ready-to-Copy Reference
+                        </h3>
+                        <Button
+                          variant="tinted"
+                          size="sm"
+                          className="rounded-full"
+                          onClick={() => handleCopyTemplate(inspectedEntry)}
+                        >
+                          {copiedId === inspectedEntry.id ? (
+                            <>
+                              <Check
+                                className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
+                                aria-hidden="true"
+                              />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                      <pre className="p-4 rounded-[18px] glass-ambient font-mono text-xs text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed overflow-x-auto">
+                        {inspectedEntry.copyableTemplate}
+                      </pre>
+                    </div>
+                  )}
+                </SurfaceCard>
+              </div>
+            )}
           </div>
         )}
       </section>

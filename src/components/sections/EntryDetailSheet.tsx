@@ -4,6 +4,7 @@ import { getSectionById } from '../../data/platformData';
 import type { PlatformEntry, SectionId } from '../../types/platform';
 import { Button } from '../ui/Button';
 import { GlassModal } from '../ui/GlassModal';
+import { SECTION_VISUALS } from '../ui/UvoraBrand';
 
 interface EntryDetailSheetProps {
   entry: PlatformEntry | null;
@@ -23,6 +24,8 @@ export function EntryDetailSheet({
   }, [entry?.id]);
 
   const section = entry ? getSectionById(entry.sectionId) : null;
+  const visual = entry ? SECTION_VISUALS[entry.sectionId] : null;
+  const SectionIcon = visual?.icon;
   const isPlanned = entry?.availability === 'Planned Blueprint';
 
   const handleCopyTemplate = async () => {
@@ -44,43 +47,50 @@ export function EntryDetailSheet({
       placement="drawer"
       maxWidthClass="sm:max-w-xl"
     >
-      {entry && section && (
+      {entry && section && visual && SectionIcon && (
         <>
-          {/* Header */}
+          {/* Spatial Reader Header */}
           <div className="px-5 sm:px-7 py-4 border-b border-slate-900/10 dark:border-white/10 flex items-start justify-between gap-4 shrink-0">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 flex-wrap">
-                <span className="font-semibold text-[#2563EB] dark:text-cyan-300">
-                  {section.title}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>{entry.category}</span>
-                <span aria-hidden="true">·</span>
-                <span>{entry.readingTime}</span>
-              </div>
-              <h2
-                id="entry-detail-title"
-                className="mt-1.5 font-display text-xl sm:text-2xl font-bold text-[#091020] dark:text-white leading-tight text-balance"
+            <div className="flex items-start gap-3 min-w-0">
+              <span
+                className={`w-10 h-10 rounded-[13px] border flex items-center justify-center shrink-0 mt-0.5 ${visual.iconBg}`}
               >
-                {entry.title}
-              </h2>
+                <SectionIcon className="w-4 h-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 flex-wrap">
+                  <span className={`font-semibold ${visual.accentText}`}>
+                    {section.title}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{entry.category}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{entry.readingTime}</span>
+                </div>
+                <h2
+                  id="entry-detail-title"
+                  className="mt-1 font-display text-xl sm:text-2xl font-bold text-[#081022] dark:text-white leading-tight text-balance"
+                >
+                  {entry.title}
+                </h2>
+              </div>
             </div>
 
             <button
               type="button"
               onClick={onClose}
               aria-label="Close detail view"
-              className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-900/6 dark:hover:bg-white/10 hover:text-[#091020] dark:hover:text-white cursor-pointer shrink-0"
+              className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-900/6 dark:hover:bg-white/10 hover:text-[#081022] dark:hover:text-white cursor-pointer shrink-0"
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
 
-          {/* Scrollable Content */}
+          {/* Scrollable Reader Body */}
           <div className="flex-1 overflow-y-auto px-5 sm:px-7 py-6 space-y-6">
             {/* Honest Availability Note */}
             <div className="rounded-[16px] glass-ambient px-4 py-3 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-              <span className="font-semibold text-[#091020] dark:text-white">
+              <span className="font-semibold text-[#081022] dark:text-white">
                 {entry.availability}
               </span>
               <span
@@ -108,14 +118,14 @@ export function EntryDetailSheet({
 
             {/* Key Takeaways */}
             <div className="pt-4 border-t border-slate-900/10 dark:border-white/10">
-              <h3 className="font-display text-sm font-semibold text-[#091020] dark:text-white mb-3">
+              <h3 className="font-display text-sm font-semibold text-[#081022] dark:text-white mb-3">
                 Key Points
               </h3>
               <ul className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                 {entry.keyPoints.map((point, idx) => (
                   <li key={idx} className="flex items-start gap-2.5">
                     <span
-                      className="font-mono text-xs text-[#2563EB] dark:text-cyan-300 mt-0.5 tabular-nums shrink-0"
+                      className={`font-mono text-xs mt-0.5 tabular-nums shrink-0 ${visual.accentText}`}
                       aria-hidden="true"
                     >
                       0{idx + 1}.
@@ -130,7 +140,7 @@ export function EntryDetailSheet({
             {entry.copyableTemplate && (
               <div className="pt-4 border-t border-slate-900/10 dark:border-white/10">
                 <div className="flex items-center justify-between gap-3 mb-2.5">
-                  <h3 className="font-display text-sm font-semibold text-[#091020] dark:text-white">
+                  <h3 className="font-display text-sm font-semibold text-[#081022] dark:text-white">
                     Ready-to-Copy Reference
                   </h3>
                   <Button
@@ -161,8 +171,8 @@ export function EntryDetailSheet({
             )}
           </div>
 
-          {/* Footer Actions */}
-          <div className="px-5 sm:px-7 py-4 border-t border-slate-900/10 dark:border-white/10 bg-slate-100/55 dark:bg-slate-950/55 flex items-center justify-between gap-3 pb-safe shrink-0">
+          {/* Sticky Bottom Actions */}
+          <div className="px-5 sm:px-7 py-4 border-t border-slate-900/10 dark:border-white/10 bg-slate-100/60 dark:bg-slate-950/60 flex items-center justify-between gap-3 pb-safe shrink-0">
             <Button
               variant="ghost"
               size="sm"

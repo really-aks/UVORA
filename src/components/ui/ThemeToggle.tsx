@@ -25,7 +25,7 @@ export function ThemeToggle({
         onClick={onToggle}
         aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
         title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-        className={`min-h-[44px] min-w-[44px] md:min-h-[40px] md:min-w-[40px] inline-flex items-center justify-center rounded-[12px] glass-frosted glass-interactive text-slate-700 dark:text-slate-100 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EEF3FB] dark:focus-visible:ring-offset-[#050814] ${className}`}
+        className={`min-h-[44px] min-w-[44px] lg:min-h-[40px] lg:min-w-[40px] inline-flex items-center justify-center rounded-[13px] glass-frosted glass-interactive text-slate-700 dark:text-slate-100 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#ECF2FA] dark:focus-visible:ring-offset-[#03050D] ${className}`}
       >
         {isDark ? (
           <Sun className="w-4 h-4 text-cyan-300" aria-hidden="true" />
@@ -54,7 +54,7 @@ export function ThemeToggle({
         type="button"
         onClick={() => handleChoose('dark')}
         aria-pressed={isDark}
-        className={`min-h-[44px] sm:min-h-[38px] px-3.5 sm:px-3 py-1.5 rounded-[10px] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+        className={`flex-1 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-[10px] text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
           isDark
             ? 'glass-tinted text-white font-semibold'
             : 'text-slate-600 hover:text-slate-950 border border-transparent'
@@ -68,9 +68,9 @@ export function ThemeToggle({
         type="button"
         onClick={() => handleChoose('light')}
         aria-pressed={!isDark}
-        className={`min-h-[44px] sm:min-h-[38px] px-3.5 sm:px-3 py-1.5 rounded-[10px] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+        className={`flex-1 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-[10px] text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
           !isDark
-            ? 'glass-tinted text-[#091020] font-semibold'
+            ? 'glass-tinted text-[#081022] font-semibold'
             : 'text-slate-400 hover:text-slate-100 border border-transparent'
         }`}
       >

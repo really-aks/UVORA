@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, Search, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Clock, Search, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { SEARCH_SCOPES, getSectionById } from '../../data/platformData';
@@ -6,6 +6,7 @@ import { useUniversalSearch } from '../../hooks/useUniversalSearch';
 import type { PlatformEntry, SectionId } from '../../types/platform';
 import { GlassModal } from '../ui/GlassModal';
 import { EmptyState, ErrorState, LoadingState } from '../ui/StateDisplay';
+import { SECTION_VISUALS } from '../ui/UvoraBrand';
 
 interface UniversalSearchModalProps {
   isOpen: boolean;
@@ -39,6 +40,7 @@ export function UniversalSearchModal({
     recordSearch,
     clearRecentSearches,
     resetSearch,
+    triggerErrorTest,
     retrySearch,
   } = useUniversalSearch('all');
 
@@ -119,8 +121,9 @@ export function UniversalSearchModal({
       ariaLabel="Universal Search"
       placement="center"
       maxWidthClass="sm:max-w-2xl"
+      initialFocusRef={inputRef}
     >
-      {/* Crystal Search Header */}
+      {/* Crystal Spotlight Command Header */}
       <div className="px-4 sm:px-5 pt-3 sm:pt-4 pb-3.5 border-b border-slate-900/10 dark:border-white/10">
         <div className="flex items-center gap-3 rounded-[16px] px-3.5 glass-crystal focus-within:ring-2 focus-within:ring-blue-500/35 transition-shadow">
           <Search
@@ -137,7 +140,7 @@ export function UniversalSearchModal({
             }}
             placeholder="Search tools, guides, answers, or resources…"
             aria-label="Search UVORA platform"
-            className="w-full min-h-[48px] bg-transparent text-base text-[#091020] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none"
+            className="w-full min-h-[48px] bg-transparent text-base text-[#081022] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none"
           />
           {query && (
             <button
@@ -147,7 +150,7 @@ export function UniversalSearchModal({
                 inputRef.current?.focus();
               }}
               aria-label="Clear search text"
-              className="min-h-[44px] px-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#091020] dark:hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[44px] px-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#081022] dark:hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
             >
               Clear
             </button>
@@ -156,13 +159,13 @@ export function UniversalSearchModal({
             type="button"
             onClick={onClose}
             aria-label="Close universal search"
-            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-900/6 dark:hover:bg-white/10 hover:text-[#091020] dark:hover:text-white cursor-pointer"
+            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-900/6 dark:hover:bg-white/10 hover:text-[#081022] dark:hover:text-white cursor-pointer"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Interactive Scope Filter Controls with Tinted Glass Active Pill */}
+        {/* Scope Filter Rail */}
         <div
           role="tablist"
           aria-label="Filter search by section"
@@ -170,6 +173,8 @@ export function UniversalSearchModal({
         >
           {SEARCH_SCOPES.map((item) => {
             const isSelected = scope === item.id;
+            const visual = item.id !== 'all' ? SECTION_VISUALS[item.id] : null;
+            const ScopeIcon = visual?.icon;
             return (
               <button
                 key={item.id}
@@ -180,10 +185,10 @@ export function UniversalSearchModal({
                   setScope(item.id);
                   setHighlightedIndex(0);
                 }}
-                className={`relative min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-[10px] whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                className={`relative min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-[11px] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
                   isSelected
-                    ? 'text-[#091020] dark:text-white font-semibold'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#091020] dark:hover:text-white hover:bg-slate-900/5 dark:hover:bg-white/6'
+                    ? 'text-[#081022] dark:text-white font-semibold'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#081022] dark:hover:text-white hover:bg-slate-900/5 dark:hover:bg-white/6'
                 }`}
               >
                 {isSelected && (
@@ -191,10 +196,20 @@ export function UniversalSearchModal({
                     layoutId="search-scope-active"
                     transition={SCOPE_SPRING}
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-[10px] glass-tinted -z-10"
+                    className="absolute inset-0 rounded-[11px] glass-tinted -z-10"
                   />
                 )}
-                {item.label}
+                {ScopeIcon && (
+                  <ScopeIcon
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isSelected
+                        ? visual?.accentText
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{item.label}</span>
               </button>
             );
           })}
@@ -202,7 +217,7 @@ export function UniversalSearchModal({
       </div>
 
       {/* Results Body */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-6">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-5">
         {viewState === 'loading' && (
           <LoadingState count={3} compact label="Searching UVORA index…" />
         )}
@@ -235,7 +250,7 @@ export function UniversalSearchModal({
                   <button
                     type="button"
                     onClick={clearRecentSearches}
-                    className="min-h-[44px] sm:min-h-[36px] text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-[#091020] dark:hover:text-white px-2 cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[34px] text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-[#081022] dark:hover:text-white px-2 cursor-pointer"
                   >
                     Clear history
                   </button>
@@ -268,33 +283,41 @@ export function UniversalSearchModal({
             {results.sections.length > 0 && (
               <div>
                 <h3 className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-                  {debouncedQuery ? 'Matching Sections' : 'Jump to a Section'}
+                  {debouncedQuery ? 'Matching Pillars' : 'Jump to a Pillar'}
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {results.sections.map((section) => (
-                    <button
-                      key={section.id}
-                      type="button"
-                      onClick={() => handleOpenSection(section.id)}
-                      className="min-h-[58px] p-3.5 rounded-[14px] glass-frosted glass-interactive text-left flex items-center justify-between gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-[#091020] dark:text-white truncate">
-                          <span className="font-mono text-xs text-slate-400 dark:text-cyan-300/80 mr-1.5 tabular-nums">
-                            {section.index}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {results.sections.map((section) => {
+                    const visual = SECTION_VISUALS[section.id];
+                    const Icon = visual.icon;
+                    return (
+                      <button
+                        key={section.id}
+                        type="button"
+                        onClick={() => handleOpenSection(section.id)}
+                        className="min-h-[58px] p-3 rounded-[15px] glass-frosted glass-interactive text-left flex items-center justify-between gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`w-8 h-8 rounded-[10px] border flex items-center justify-center shrink-0 ${visual.iconBg}`}
+                          >
+                            <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                           </span>
-                          {section.title}
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-[#081022] dark:text-white truncate">
+                              {section.title}
+                            </div>
+                            <div className="text-xs text-slate-600 dark:text-slate-400 truncate mt-0.5">
+                              {section.tagline}
+                            </div>
+                          </div>
                         </div>
-                        <div className="text-xs text-slate-600 dark:text-slate-400 truncate mt-0.5">
-                          {section.tagline}
-                        </div>
-                      </div>
-                      <ArrowRight
-                        className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0"
-                        aria-hidden="true"
-                      />
-                    </button>
-                  ))}
+                        <ArrowRight
+                          className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -311,6 +334,7 @@ export function UniversalSearchModal({
                 <div className="space-y-1.5">
                   {results.entries.map((entry, idx) => {
                     const section = getSectionById(entry.sectionId);
+                    const visual = SECTION_VISUALS[entry.sectionId];
                     const isHighlighted =
                       idx === highlightedIndex && Boolean(debouncedQuery);
                     return (
@@ -319,21 +343,21 @@ export function UniversalSearchModal({
                         type="button"
                         onMouseEnter={() => setHighlightedIndex(idx)}
                         onClick={() => handleOpenEntry(entry)}
-                        className={`w-full min-h-[64px] px-3.5 py-3 text-left flex items-start justify-between gap-4 transition-colors rounded-[14px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                        className={`w-full min-h-[64px] px-3.5 py-3 text-left flex items-start justify-between gap-4 transition-colors rounded-[15px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
                           isHighlighted
                             ? 'glass-tinted'
                             : 'hover:bg-slate-900/5 dark:hover:bg-white/6 border border-transparent'
                         }`}
                       >
                         <div className="min-w-0">
-                          <div className="text-sm font-semibold text-[#091020] dark:text-white leading-snug">
+                          <div className="text-sm font-semibold text-[#081022] dark:text-white leading-snug">
                             {entry.title}
                           </div>
                           <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-1 mt-1">
                             {entry.summary}
                           </p>
                           <div className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
-                            <span className="font-medium text-[#2563EB] dark:text-cyan-300">
+                            <span className={`font-semibold ${visual.accentText}`}>
                               {section.title}
                             </span>
                             <span aria-hidden="true">·</span>
@@ -356,9 +380,9 @@ export function UniversalSearchModal({
         )}
       </div>
 
-      {/* Keyboard Hint Footer */}
-      <div className="hidden sm:flex items-center justify-between px-5 py-3 border-t border-slate-900/10 dark:border-white/10 bg-slate-100/55 dark:bg-slate-950/50 text-xs text-slate-600 dark:text-slate-400">
-        <div className="flex items-center gap-4">
+      {/* Spotlight Footer Hints & Error-State Verification Trigger */}
+      <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-t border-slate-900/10 dark:border-white/10 bg-slate-100/60 dark:bg-slate-950/60 text-xs text-slate-600 dark:text-slate-400 pb-safe">
+        <div className="hidden sm:flex items-center gap-4">
           <span>
             <kbd className="font-mono text-[11px] text-slate-800 dark:text-slate-200">
               ↑↓
@@ -378,10 +402,22 @@ export function UniversalSearchModal({
             Close
           </span>
         </div>
-        <span className="tabular-nums">
-          {results.entries.length} indexed{' '}
-          {results.entries.length === 1 ? 'item' : 'items'}
-        </span>
+
+        <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={viewState === 'error' ? retrySearch : triggerErrorTest}
+            className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-900/5 dark:hover:bg-white/8 transition-colors cursor-pointer"
+          >
+            <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{viewState === 'error' ? 'Restore Search' : 'Test Error State'}</span>
+          </button>
+
+          <span className="tabular-nums shrink-0">
+            {results.entries.length}{' '}
+            {results.entries.length === 1 ? 'item' : 'items'}
+          </span>
+        </div>
       </div>
     </GlassModal>
   );

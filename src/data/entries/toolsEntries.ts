@@ -1,0 +1,85 @@
+import type { ToolEntry } from '../../types/content';
+
+export const TOOLS_ENTRIES: ToolEntry[] = [
+  {
+    id: 'tool-text-formatter-spec',
+    slug: 'clean-text-case-formatter',
+    spaceId: 'tools',
+    sectionId: 'tools',
+    contentType: 'tool',
+    toolOrigin: 'planned',
+    title: 'Clean Text & Case Formatter',
+    summary:
+      'Planned client-side utility for trimming whitespace, converting casing, counting words, and cleaning pasted drafts.',
+    category: 'Text & Writing',
+    tags: ['text', 'writing', 'formatting', 'client-side'],
+    availability: 'Planned Blueprint',
+    availabilityStatus: 'planned',
+    readingTime: '2 min spec',
+    updatedLabel: 'Milestone 2 Queue',
+    body: [
+      'The Clean Text & Case Formatter is scheduled for the first Tools expansion milestone. It will run entirely inside your browser without sending pasted text to any external server.',
+      'To keep this first milestone honest and dependable, only the module specification and route architecture are included today rather than a half-finished interface.',
+    ],
+    keyPoints: [
+      'Offline-ready client-side transformations (sentence case, title case, trim lines).',
+      'Live character, word, and reading-time counters with tabular figures.',
+      'One-tap copy and reset actions sized for comfortable thumb reach.',
+    ],
+    relatedIds: ['tool-unit-converter-spec', 'tool-json-inspector-spec'],
+  },
+  {
+    id: 'tool-unit-converter-spec',
+    slug: 'everyday-unit-measurement-converter',
+    spaceId: 'tools',
+    sectionId: 'tools',
+    contentType: 'tool',
+    toolOrigin: 'planned',
+    title: 'Everyday Unit & Measurement Converter',
+    summary:
+      'Planned fast converter covering length, mass, temperature, digital storage, and responsive CSS units.',
+    category: 'Calculation',
+    tags: ['units', 'conversion', 'calculation', 'css'],
+    availability: 'Planned Blueprint',
+    availabilityStatus: 'planned',
+    readingTime: '2 min spec',
+    updatedLabel: 'Milestone 2 Queue',
+    body: [
+      'Designed around single-handed mobile input, the Everyday Unit Converter will pair a numeric keypad layout with instant two-way conversion across metric, imperial, and digital measurements.',
+      'All conversion constants will live in a typed, tested TypeScript module so formulas remain verifiable and deterministic.',
+    ],
+    keyPoints: [
+      'Instant bidirectional conversion with zero submit clicks.',
+      'Swap button and recent conversion memory stored locally.',
+      'Covers everyday measurements plus px, rem, and viewport units.',
+    ],
+    relatedIds: ['tool-text-formatter-spec', 'tool-json-inspector-spec'],
+  },
+  {
+    id: 'tool-json-inspector-spec',
+    slug: 'structured-data-json-formatter',
+    spaceId: 'tools',
+    sectionId: 'tools',
+    contentType: 'tool',
+    toolOrigin: 'planned',
+    title: 'Structured Data & JSON Formatter',
+    summary:
+      'Planned lightweight validator and pretty-printer for inspecting JSON payloads cleanly on mobile or desktop.',
+    category: 'Formatting',
+    tags: ['json', 'formatting', 'validation', 'developer'],
+    availability: 'Planned Blueprint',
+    availabilityStatus: 'planned',
+    readingTime: '2 min spec',
+    updatedLabel: 'Milestone 3 Queue',
+    body: [
+      'Developers often need to validate a configuration block or API response quickly without opening a heavy editor. This planned module formats, minifies, and highlights syntax errors with line numbers.',
+      'Like all UVORA base utilities, processing will stay local to the device for privacy and zero latency.',
+    ],
+    keyPoints: [
+      'Clear syntax error reporting with line and column hints.',
+      'Toggle between 2-space indented view and minified output.',
+      'One-tap clipboard copy with clear confirmation.',
+    ],
+    relatedIds: ['tool-text-formatter-spec', 'tech-uvora-architecture'],
+  },
+];

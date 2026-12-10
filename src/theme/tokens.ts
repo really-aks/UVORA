@@ -1,9 +1,17 @@
 /**
- * UVORA 5-Tier Aurora Liquid Glass Design Token Registry
- * Single source of truth for Dark (Midnight Aurora) and Light (Daylight Crystal) themes.
+ * UVORA — Aurora Liquid Glass + Editorial Surface Token Registry
+ * Single source of truth for Midnight Aurora (Dark), Daylight Crystal (Light),
+ * matte reading surfaces, and future Settings token presets.
  */
 
 export type ThemeMode = 'dark' | 'light';
+export type ThemePreference = ThemeMode | 'system';
+
+export type AccentPreset = 'aurora-blue' | 'violet' | 'cyan' | 'indigo';
+export type InterfaceDensity = 'comfortable' | 'compact';
+export type GlassSurfaceMode = 'standard' | 'reduced';
+export type ContrastMode = 'normal' | 'high';
+export type TextScaleOption = '100' | '112' | '125';
 
 export type GlassMaterialTier =
   | 'crystal'
@@ -25,53 +33,55 @@ export const GLASS_MATERIALS: GlassMaterialSpec[] = [
   {
     id: 'crystal',
     name: 'Crystal Glass',
-    blur: '16px · sat 160%',
-    usage: 'Hero search dock & marquee showcases',
-    darkOpacity: '72–76% navy-cyan',
-    lightOpacity: '80–92% luminous white',
+    blur: '18px · sat 175%',
+    usage: 'Command search capsule & primary focal containers',
+    darkOpacity: '54–58% refracted indigo',
+    lightOpacity: '76–88% prism porcelain',
   },
   {
     id: 'frosted',
     name: 'Frosted Glass',
-    blur: '11px · sat 135%',
-    usage: 'Six pillar cards, desktop dock & entry panels',
-    darkOpacity: '56–62% deep satin',
-    lightOpacity: '68–80% frosted alabaster',
+    blur: '12px · sat 145%',
+    usage: 'Desktop sidebar, Space tiles & filter pill bars',
+    darkOpacity: '48–52% smoked obsidian',
+    lightOpacity: '64–76% satin alabaster',
   },
   {
     id: 'tinted',
     name: 'Tinted Glass',
-    blur: '10px · sat 150%',
-    usage: 'Active indicators, contextual tracks & controls',
-    darkOpacity: '22–24% aurora chroma',
-    lightOpacity: '82–88% ice-violet tint',
+    blur: '10px · sat 165%',
+    usage: 'Active indicators, copy actions & selected nav highlights',
+    darkOpacity: '24–28% aurora chroma',
+    lightOpacity: '82–86% ice-violet tint',
   },
   {
     id: 'deep',
     name: 'Deep Glass',
-    blur: '22px · sat 145%',
-    usage: 'Universal search, modals, drawers & mobile dock',
-    darkOpacity: '90% obsidian sheet',
-    lightOpacity: '92% optical sheet',
+    blur: '22px · sat 155%',
+    usage: 'Spotlight search, slide drawer & floating mobile dock',
+    darkOpacity: '82% optical obsidian',
+    lightOpacity: '88% porcelain sheet',
   },
   {
     id: 'ambient',
     name: 'Ambient Glass',
     blur: '0px · pure veil',
-    usage: 'Background architectural layers & framing veils',
-    darkOpacity: '4.5–24% subtle veil',
-    lightOpacity: '34–48% soft mist',
+    usage: 'Nested inner frames & copyable code blocks',
+    darkOpacity: '4% zero-blur veil',
+    lightOpacity: '52% translucent mist',
   },
 ];
 
 export const uvoraTokens = {
   brand: {
     name: 'UVORA',
+    pronunciation: 'Yoo-VOR-ah',
     tagline: 'One place. Endless possibilities.',
-    milestone: 'V1.0 · Aurora Liquid Glass',
+    milestone: 'V1.0 · Phase 1–2 Foundation & AppShell',
   },
   aurora: {
     violet: '#8B5CF6',
+    orchid: '#A855F7',
     indigo: '#4F46E5',
     electricBlue: '#2563EB',
     cyan: '#06B6D4',
@@ -80,8 +90,10 @@ export const uvoraTokens = {
   themes: {
     dark: {
       label: 'Midnight Aurora',
-      canvas: '#050814',
-      canvasAlt: '#080E20',
+      canvas: '#060811',
+      canvasAlt: '#0B0F1C',
+      surfaceSolid: '#0D1324',
+      surfaceSubtle: '#11182D',
       ink: '#F8FAFC',
       inkSecondary: '#CBD5E1',
       inkMuted: '#94A3B8',
@@ -89,11 +101,13 @@ export const uvoraTokens = {
     },
     light: {
       label: 'Daylight Crystal',
-      canvas: '#EEF3FB',
-      canvasAlt: '#F7F9FE',
-      ink: '#091020',
-      inkSecondary: '#2E3B52',
-      inkMuted: '#52627D',
+      canvas: '#F1F5FB',
+      canvasAlt: '#F8FAFE',
+      surfaceSolid: '#FFFFFF',
+      surfaceSubtle: '#F7FAFE',
+      ink: '#0A1124',
+      inkSecondary: '#334155',
+      inkMuted: '#5B6B84',
       accent: '#2563EB',
     },
   },
@@ -103,13 +117,14 @@ export const uvoraTokens = {
     mono: 'JetBrains Mono',
   },
   spacing: {
-    containerMax: '1200px',
+    sidebarWidth: '248px',
+    workspaceMax: '1180px',
     touchTargetMin: '44px',
   },
   radii: {
     control: '14px',
     card: '22px',
-    dock: '24px',
+    dock: '9999px',
     sheet: '28px',
   },
 } as const;

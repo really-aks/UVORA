@@ -1,0 +1,245 @@
+import { ArrowLeft, ChevronRight, Menu, Search } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import {
+  getEntryBySpaceAndSlug,
+  getSectionById,
+  isValidSpaceId,
+} from '../../data/platformData';
+import type { ThemeMode } from '../../theme/tokens';
+import { ThemeToggle } from '../ui/ThemeToggle';
+import { UvoraEmblem } from '../ui/UvoraBrand';
+
+interface TopContextBarProps {
+  theme: ThemeMode;
+  onToggleTheme: () => void;
+  onOpenSearch: () => void;
+  isDrawerOpen: boolean;
+  onOpenDrawer: () => void;
+}
+
+interface RouteMeta {
+  title: string;
+  parentPath?: string;
+  crumbs: { label: string; to?: string }[];
+}
+
+function getRouteMeta(pathname: string): RouteMeta {
+  if (pathname === '/') {
+    return { title: 'UVORA', crumbs: [{ label: 'Home' }] };
+  }
+  if (pathname === '/discover') {
+    return {
+      title: 'Discover',
+      parentPath: '/',
+      crumbs: [{ label: 'Home', to: '/' }, { label: 'Discover' }],
+    };
+  }
+  if (pathname === '/spaces') {
+    return {
+      title: 'Spaces',
+      parentPath: '/',
+      crumbs: [{ label: 'Home', to: '/' }, { label: 'Spaces' }],
+    };
+  }
+  if (pathname.startsWith('/spaces/')) {
+    const parts = pathname.split('/').filter(Boolean);
+    const spaceId = parts[1];
+    const slug = parts[2];
+    if (isValidSpaceId(spaceId)) {
+      const space = getSectionById(spaceId);
+      if (slug) {
+        const entry = getEntryBySpaceAndSlug(spaceId, slug);
+        return {
+          title: entry?.title ?? space.title,
+          parentPath: `/spaces/${spaceId}`,
+          crumbs: [
+            { label: 'Spaces', to: '/spaces' },
+            { label: space.title, to: `/spaces/${spaceId}` },
+            { label: entry?.title ?? 'Entry' },
+          ],
+        };
+      }
+      return {
+        title: space.title,
+        parentPath: '/spaces',
+        crumbs: [{ label: 'Spaces', to: '/spaces' }, { label: space.title }],
+      };
+    }
+  }
+  if (pathname === '/library') {
+    return {
+      title: 'Library',
+      parentPath: '/',
+      crumbs: [{ label: 'Home', to: '/' }, { label: 'Library' }],
+    };
+  }
+  if (pathname === '/more') {
+    return {
+      title: 'More',
+      parentPath: '/',
+      crumbs: [{ label: 'Home', to: '/' }, { label: 'More' }],
+    };
+  }
+  if (pathname.startsWith('/settings')) {
+    return {
+      title: 'Settings',
+      parentPath: '/more',
+      crumbs: [{ label: 'More', to: '/more' }, { label: 'Settings' }],
+    };
+  }
+
+  const staticTitles: Record<string, string> = {
+    '/help': 'Help Centre',
+    '/feedback': 'Feedback',
+    '/whats-new': "What's New",
+    '/about': 'About UVORA',
+    '/legal/privacy': 'Privacy Policy',
+    '/legal/terms': 'Terms of Use',
+  };
+
+  if (staticTitles[pathname]) {
+    return {
+      title: staticTitles[pathname],
+      parentPath: '/more',
+      crumbs: [{ label: 'More', to: '/more' }, { label: staticTitles[pathname] }],
+    };
+  }
+
+  return {
+    title: 'Page Not Found',
+    parentPath: '/',
+    crumbs: [{ label: 'Home', to: '/' }, { label: 'Not Found' }],
+  };
+}
+
+export function TopContextBar({
+  theme,
+  onToggleTheme,
+  onOpenSearch,
+  isDrawerOpen,
+  onOpenDrawer,
+}: TopContextBarProps) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const meta = getRouteMeta(pathname);
+  const isHome = pathname === '/';
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else if (meta.parentPath) {
+      navigate(meta.parentPath);
+    } else {
+      navigate('/');
+    }
+  };
+
+  return (
+    <header className="relative lg:sticky lg:top-0 z-20 pt-3 lg:pt-3.5 pb-1">
+      <div className="w-full max-w-[1140px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
+        {/* Left: Mobile Drawer/Back + Brand/Title; Desktop Contextual Breadcrumbs */}
+        <div className="flex items-center gap-2 min-w-0">
+          {/* Mobile Slide Drawer Trigger */}
+          <button
+            type="button"
+            onClick={onOpenDrawer}
+            aria-label="Open navigation drawer"
+            aria-expanded={isDrawerOpen}
+            className="lg:hidden min-h-[44px] min-w-[44px] rounded-full glass-frosted glass-interactive flex items-center justify-center text-[#0A1124] dark:text-slate-100 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+          >
+            <Menu className="w-[18px] h-[18px]" aria-hidden="true" />
+          </button>
+
+          {/* Mobile Title or Brand */}
+          <div className="lg:hidden flex items-center gap-1.5 min-w-0">
+            {isHome ? (
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+              >
+                <UvoraEmblem size={28} />
+                <span className="font-display text-lg font-bold tracking-tight text-[#0A1124] dark:text-white whitespace-nowrap">
+                  UVORA
+                </span>
+              </Link>
+            ) : (
+              <>
+                {meta.parentPath && (
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    aria-label="Go back"
+                    className="min-h-[44px] min-w-[44px] rounded-full glass-frosted flex items-center justify-center text-[#0A1124] dark:text-slate-100 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+                  >
+                    <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
+                  </button>
+                )}
+                <span className="font-display text-base sm:text-lg font-bold tracking-tight text-[#0A1124] dark:text-white truncate pl-0.5">
+                  {meta.title}
+                </span>
+              </>
+            )}
+          </div>
+
+          {/* Desktop Contextual Breadcrumb Bar */}
+          <nav
+            aria-label="Breadcrumb"
+            className="hidden lg:flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 min-w-0 px-3.5 py-2 rounded-full glass-frosted"
+          >
+            {meta.crumbs.map((crumb, idx) => {
+              const isLast = idx === meta.crumbs.length - 1;
+              return (
+                <span key={`${crumb.label}-${idx}`} className="flex items-center gap-1.5 min-w-0">
+                  {idx > 0 && (
+                    <ChevronRight
+                      className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {crumb.to && !isLast ? (
+                    <Link
+                      to={crumb.to}
+                      className="hover:text-[#0A1124] dark:hover:text-white transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:underline"
+                    >
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold text-[#0A1124] dark:text-white truncate max-w-[320px]">
+                      {crumb.label}
+                    </span>
+                  )}
+                </span>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Right: Global Search + Theme Icon Controls */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            aria-label="Open universal search"
+            className="min-h-[44px] min-w-[44px] lg:min-h-[40px] lg:px-3.5 rounded-full glass-frosted glass-interactive inline-flex items-center justify-center gap-2 text-xs font-medium text-[#0A1124] dark:text-slate-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+          >
+            <Search
+              className="w-4 h-4 text-blue-600 dark:text-cyan-300 shrink-0"
+              aria-hidden="true"
+            />
+            <span className="hidden lg:inline whitespace-nowrap">Search</span>
+            <kbd className="hidden xl:inline font-mono text-[10px] text-slate-500 dark:text-slate-400">
+              ⌘K
+            </kbd>
+          </button>
+
+          <ThemeToggle
+            theme={theme}
+            onToggle={onToggleTheme}
+            variant="icon"
+            className="rounded-full"
+          />
+        </div>
+      </div>
+    </header>
+  );
+}

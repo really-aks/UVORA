@@ -1,0 +1,86 @@
+import type { LessonEntry } from '../../types/content';
+
+export const EDUCATION_ENTRIES: LessonEntry[] = [
+  {
+    id: 'edu-structured-learning',
+    slug: 'weekly-self-study-system',
+    spaceId: 'education',
+    sectionId: 'education',
+    contentType: 'lesson',
+    difficulty: 'beginner',
+    title: 'How to Build a Weekly Self-Study System',
+    summary:
+      'A practical method for breaking complex subjects into small, repeatable 25-minute sessions that stick.',
+    category: 'Study Methods',
+    tags: ['study', 'habits', 'learning', 'focus'],
+    availability: 'Available in Foundation',
+    availabilityStatus: 'available',
+    readingTime: '4 min read',
+    updatedLabel: 'Foundation Guide',
+    body: [
+      'Consistent learning rarely comes from marathon weekend study blocks. Shorter, scheduled sessions reduce friction and give your memory time to consolidate concepts between sittings.',
+      'Start by dividing any topic into three layers: core vocabulary, worked examples, and one small output you can explain in your own words without looking at notes.',
+      'At the end of each week, spend ten minutes pruning what no longer helps and picking just one concrete objective for the next seven days.',
+    ],
+    keyPoints: [
+      'Limit active goals to two subjects per week to avoid context switching.',
+      'Close each session by writing a three-sentence summary from memory.',
+      'Review weak areas 48 hours later instead of rereading highlighted lines.',
+    ],
+    relatedIds: ['edu-reading-technical-docs', 'edu-digital-note-hygiene'],
+  },
+  {
+    id: 'edu-reading-technical-docs',
+    slug: 'reading-technical-documentation-effectively',
+    spaceId: 'education',
+    sectionId: 'education',
+    contentType: 'lesson',
+    difficulty: 'beginner',
+    title: 'Reading Technical Documentation Effectively',
+    summary:
+      'How to scan official docs, separate reference pages from tutorials, and find answers without getting lost.',
+    category: 'Foundations',
+    tags: ['documentation', 'reading', 'foundations', 'technical'],
+    availability: 'Available in Foundation',
+    availabilityStatus: 'available',
+    readingTime: '3 min read',
+    updatedLabel: 'Foundation Guide',
+    body: [
+      'Most modern documentation is split into four distinct genres: tutorials for learning, how-to guides for specific tasks, reference tables for exact syntax, and conceptual explanations for deeper understanding.',
+      'When you feel stuck, check whether you are reading a reference manual when you actually need a conceptual overview. Matching the document type to your current question saves hours of frustration.',
+    ],
+    keyPoints: [
+      'Read the overview and mental model page before copying code snippets.',
+      'Use page search to jump directly to parameter tables and constraints.',
+      'Keep a short personal log of recurring patterns you solve.',
+    ],
+    relatedIds: ['edu-structured-learning', 'tech-uvora-architecture'],
+  },
+  {
+    id: 'edu-digital-note-hygiene',
+    slug: 'organizing-personal-knowledge-without-folder-sprawl',
+    spaceId: 'education',
+    sectionId: 'education',
+    contentType: 'lesson',
+    difficulty: 'beginner',
+    title: 'Organizing Personal Knowledge Without Folder Sprawl',
+    summary:
+      'Simple naming and tagging habits that keep notes, bookmarks, and study references easy to retrieve.',
+    category: 'Digital Literacy',
+    tags: ['notes', 'organization', 'knowledge', 'information-architecture'],
+    availability: 'Available in Foundation',
+    availabilityStatus: 'available',
+    readingTime: '3 min read',
+    updatedLabel: 'Foundation Guide',
+    body: [
+      'Deep folder trees break down quickly because useful ideas rarely belong to a single category. A flat set of five or six durable domains paired with clear titles scales far better over years.',
+      'Write titles as searchable phrases you would actually type six months later. That same principle guides how UVORA structures its six top-level sections and universal search index.',
+    ],
+    keyPoints: [
+      'Prefer 5 to 6 broad top-level pillars over dozens of fragile subfolders.',
+      'Title entries with concrete nouns rather than vague dates.',
+      'Archive completed drafts quarterly so active views stay calm.',
+    ],
+    relatedIds: ['edu-structured-learning', 'explore-platform-map'],
+  },
+];

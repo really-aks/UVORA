@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, type RefObject, useRef } from 'react';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 type ModalPlacement = 'center' | 'drawer' | 'bottom';
 
@@ -11,6 +12,7 @@ interface GlassModalProps {
   placement?: ModalPlacement;
   maxWidthClass?: string;
   showMobileHandle?: boolean;
+  initialFocusRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }
 
@@ -24,35 +26,36 @@ export function GlassModal({
   placement = 'center',
   maxWidthClass = 'sm:max-w-2xl',
   showMobileHandle = true,
+  initialFocusRef,
   children,
 }: GlassModalProps) {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useFocusTrap({
+    isOpen,
+    containerRef: panelRef,
+    onEscape: onClose,
+    initialFocusRef,
+  });
 
   const containerAlignment =
     placement === 'drawer'
-      ? 'items-end sm:items-stretch sm:justify-end'
+      ? 'items-end sm:items-stretch sm:justify-end sm:p-4'
       : placement === 'bottom'
         ? 'items-end justify-center'
-        : 'items-end sm:items-start sm:justify-center sm:pt-16 sm:px-4';
+        : 'items-end sm:items-start sm:justify-center sm:pt-14 sm:px-4';
 
   const panelShape =
     placement === 'drawer'
-      ? `w-full ${maxWidthClass} rounded-t-[28px] sm:rounded-none sm:border-y-0 sm:border-r-0 max-h-[90vh] sm:max-h-screen`
+      ? `w-full ${maxWidthClass} rounded-t-[30px] sm:rounded-[26px] max-h-[92vh] sm:max-h-[calc(100vh-2rem)]`
       : placement === 'bottom'
-        ? 'w-full rounded-t-[28px] border-b-0 max-h-[86vh]'
-        : `w-full ${maxWidthClass} rounded-t-[28px] sm:rounded-[24px] max-h-[88vh] sm:max-h-[80vh]`;
+        ? 'w-full rounded-t-[30px] border-b-0 max-h-[88vh]'
+        : `w-full ${maxWidthClass} rounded-t-[30px] sm:rounded-[26px] max-h-[90vh] sm:max-h-[82vh]`;
 
   const motionInitial =
     placement === 'drawer'
-      ? { opacity: 0, y: 20 }
-      : { opacity: 0, y: 18, scale: 0.985 };
+      ? { opacity: 0, x: 18, y: 12 }
+      : { opacity: 0, y: 20, scale: 0.985 };
 
   return (
     <AnimatePresence>
@@ -62,7 +65,7 @@ export function GlassModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16, ease: EASE_OUT }}
-          className={`fixed inset-0 z-50 flex ${containerAlignment} bg-slate-950/55 dark:bg-[#02040C]/76 backdrop-blur-[4px]`}
+          className={`fixed inset-0 z-50 flex ${containerAlignment} bg-slate-950/55 dark:bg-[#01030A]/78 backdrop-blur-[5px]`}
           role="dialog"
           aria-modal="true"
           aria-label={ariaLabel}
@@ -70,27 +73,29 @@ export function GlassModal({
           onClick={onClose}
         >
           <motion.div
+            ref={panelRef}
+            tabIndex={-1}
             initial={motionInitial}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+            animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
             exit={motionInitial}
             transition={{ duration: 0.22, ease: EASE_OUT }}
-            className={`relative glass-deep ${panelShape} flex flex-col overflow-hidden`}
+            className={`relative glass-deep ${panelShape} flex flex-col overflow-hidden focus:outline-none`}
             onClick={(event) => event.stopPropagation()}
           >
             {/* Top aurora specular reflection hairline */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-85"
+              className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-90"
               style={{
                 background:
-                  'linear-gradient(90deg, transparent 6%, rgba(139, 92, 246, 0.65) 30%, rgba(59, 130, 246, 0.78) 54%, rgba(34, 211, 238, 0.65) 78%, transparent 94%)',
+                  'linear-gradient(90deg, transparent 5%, rgba(168, 85, 247, 0.7) 28%, rgba(59, 130, 246, 0.85) 54%, rgba(34, 211, 238, 0.72) 80%, transparent 95%)',
               }}
             />
 
             {showMobileHandle && (
               <div className="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
                 <div
-                  className="w-10 h-1.5 rounded-full bg-slate-400/50 dark:bg-white/25"
+                  className="w-11 h-1.5 rounded-full bg-slate-400/55 dark:bg-white/25"
                   aria-hidden="true"
                 />
               </div>

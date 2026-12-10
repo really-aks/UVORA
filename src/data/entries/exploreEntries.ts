@@ -1,0 +1,85 @@
+import type { ExploreTrackEntry } from '../../types/content';
+
+export const EXPLORE_ENTRIES: ExploreTrackEntry[] = [
+  {
+    id: 'explore-platform-map',
+    slug: 'six-pillars-of-uvora-explained',
+    spaceId: 'explore',
+    sectionId: 'explore',
+    contentType: 'explore-track',
+    linkedSpaces: ['tools', 'education', 'technology', 'explore', 'answers', 'resources'],
+    title: 'The Six Pillars of UVORA Explained',
+    summary:
+      'A guided orientation showing how Tools, Education, Technology, Explore, Answers, and Resources fit together.',
+    category: 'Platform Map',
+    tags: ['orientation', 'spaces', 'ecosystem', 'map'],
+    availability: 'Available in Foundation',
+    availabilityStatus: 'available',
+    readingTime: '3 min read',
+    updatedLabel: 'Curated Orientation',
+    body: [
+      'UVORA is organized around six durable pillars so you never have to guess where a capability belongs. Tools handle action, Education supports structured growth, and Technology explains how systems work.',
+      'Explore connects themes across pillars, Answers resolves focused questions directly, and Resources stores reusable checklists and templates you can take with you.',
+    ],
+    keyPoints: [
+      'Tools & Technology cover building, calculating, and understanding systems.',
+      'Education & Resources pair structured reading with reusable templates.',
+      'Explore & Answers unify discovery through one universal search bar.',
+    ],
+    relatedIds: ['answer-what-is-uvora', 'edu-digital-note-hygiene'],
+  },
+  {
+    id: 'explore-mobile-builder-track',
+    slug: 'building-digital-projects-on-mobile',
+    spaceId: 'explore',
+    sectionId: 'explore',
+    contentType: 'explore-track',
+    linkedSpaces: ['technology', 'education', 'resources'],
+    title: 'Curated Track: Building Digital Projects on Mobile',
+    summary:
+      'A cross-section pathway combining mobile ergonomics, study habits, and launch checklists.',
+    category: 'Starting Paths',
+    tags: ['mobile', 'track', 'ergonomics', 'checklist'],
+    availability: 'Available in Foundation',
+    availabilityStatus: 'available',
+    readingTime: '3 min read',
+    updatedLabel: 'Curated Collection',
+    body: [
+      'Building and reviewing web products directly from a smartphone requires crisp typography, uncluttered controls, and reliable verification loops.',
+      'Start with the Mobile-First Ergonomics guide in Technology, review the Foundation Quality Checklist in Resources, and inspect how UVORA keeps touch targets comfortable across compact mobile viewports.',
+    ],
+    keyPoints: [
+      'Cross-references Technology, Education, and Resources in one track.',
+      'Focused on small-screen legibility and single-handed inspection.',
+      'Designed to expand as interactive tools arrive in upcoming milestones.',
+    ],
+    relatedIds: ['tech-mobile-first-ergonomics', 'resource-foundation-checklist'],
+  },
+  {
+    id: 'explore-design-tokens-tour',
+    slug: 'visual-language-design-token-tour',
+    spaceId: 'explore',
+    sectionId: 'explore',
+    contentType: 'explore-track',
+    linkedSpaces: ['technology', 'resources', 'answers'],
+    title: 'Visual Language & Design Token Tour',
+    summary:
+      'An overview of UVORA’s Aurora Liquid Glass palette, dual dark and light themes, matte reading surfaces, and 2+1 typography pairing.',
+    category: 'Collections',
+    tags: ['design-tokens', 'typography', 'aurora', 'themes'],
+    availability: 'Available in Foundation',
+    availabilityStatus: 'available',
+    readingTime: '2 min read',
+    updatedLabel: 'Design Collection',
+    body: [
+      'UVORA pairs Midnight Aurora dark mode (#060811 canvas, #0D1324 matte reading surface, #F8FAFC primary ink) with Daylight Crystal light mode (#F1F5FB canvas, #FFFFFF matte surface, #0A1124 primary ink), accented by electric blue (#2563EB), violet (#8B5CF6), and cyan (#06B6D4).',
+      'Translucent glass tiers are reserved for navigation, floating controls, and overlays, while matte solid surfaces keep dense reading comfortable. Bricolage Grotesque handles display headings, Plus Jakarta Sans keeps body copy effortless to scan, and JetBrains Mono handles indices and shortcuts.',
+    ],
+    keyPoints: [
+      'Dual-theme system: Midnight Aurora (#060811) and Daylight Crystal (#F1F5FB).',
+      'Selective glass for chrome and overlays paired with crisp matte reading surfaces.',
+      '2+1 typography pairing: Bricolage Grotesque, Plus Jakarta Sans, and JetBrains Mono.',
+    ],
+    relatedIds: ['resource-token-reference', 'answer-why-modular-tokens'],
+  },
+];
