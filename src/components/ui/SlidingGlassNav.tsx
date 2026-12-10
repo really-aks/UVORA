@@ -45,11 +45,9 @@ export function SlidingGlassNav({
   const [isSliding, setIsSliding] = useState(false);
   const [slideIndex, setSlideIndex] = useState<number | null>(null);
 
-  const activeIdx = Math.max(
-    0,
-    items.findIndex((item) => item.active)
-  );
+  const activeIdx = items.findIndex((item) => item.active);
   const visualIndex = isSliding && slideIndex !== null ? slideIndex : activeIdx;
+  const hasActiveLens = visualIndex >= 0 && visualIndex < items.length;
   const count = items.length;
 
   const getIndexFromClientX = (clientX: number): number => {
@@ -149,17 +147,19 @@ export function SlidingGlassNav({
         className="relative grid h-full w-full items-center"
         style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
       >
-        {/* Refractive Sliding Liquid Glass Lens */}
-        <motion.div
-          aria-hidden="true"
-          animate={{
-            x: `${visualIndex * 100}%`,
-            scale: isSliding ? 1.04 : 1,
-          }}
-          transition={LENS_SPRING}
-          style={{ width: `${100 / count}%` }}
-          className="pointer-events-none absolute inset-y-0 left-0 rounded-full glass-lens"
-        />
+        {/* Refractive Sliding Liquid Glass Lens (hidden if no route matches) */}
+        {hasActiveLens && (
+          <motion.div
+            aria-hidden="true"
+            animate={{
+              x: `${visualIndex * 100}%`,
+              scale: isSliding ? 1.04 : 1,
+            }}
+            transition={LENS_SPRING}
+            style={{ width: `${100 / count}%` }}
+            className="pointer-events-none absolute inset-y-0 left-0 rounded-full glass-lens"
+          />
+        )}
 
         {items.map((item, idx) => {
           const Icon = item.icon;

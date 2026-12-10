@@ -11,6 +11,13 @@ import {
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import {
+  getActivePrimaryNav,
+  getActiveSpaceId,
+  isSidebarMoreActive,
+  isSidebarSettingsActive,
+  normalizePathname,
+} from '../../app/routing/navState';
+import {
   PLATFORM_SECTIONS,
   getEntriesBySection,
   getSpacePath,
@@ -35,19 +42,17 @@ export function DesktopSidebar({
   const { pathname } = useLocation();
   const [spacesExpanded, setSpacesExpanded] = useState(true);
 
-  const isHome = pathname === '/';
-  const isDiscover = pathname.startsWith('/discover');
-  const isSpacesRoot = pathname === '/spaces';
-  const isInSpaces = pathname.startsWith('/spaces');
-  const isLibrary = pathname.startsWith('/library');
-  const isSettings = pathname.startsWith('/settings');
-  const isMore =
-    pathname === '/more' ||
-    pathname === '/help' ||
-    pathname === '/feedback' ||
-    pathname === '/whats-new' ||
-    pathname === '/about' ||
-    pathname.startsWith('/legal/');
+  const normalized = normalizePathname(pathname);
+  const activePrimary = getActivePrimaryNav(normalized);
+  const activeSpaceId = getActiveSpaceId(normalized);
+
+  const isHome = activePrimary === 'home';
+  const isDiscover = activePrimary === 'discover';
+  const isSpacesRoot = normalized === '/spaces';
+  const isInSpaces = activePrimary === 'spaces';
+  const isLibrary = activePrimary === 'library';
+  const isSettings = isSidebarSettingsActive(normalized);
+  const isMore = isSidebarMoreActive(normalized);
 
   const navLinkClass = (active: boolean) =>
     `min-h-[42px] px-3 rounded-[14px] flex items-center justify-between gap-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
@@ -161,7 +166,7 @@ export function DesktopSidebar({
                   const visual = SECTION_VISUALS[section.id];
                   const Icon = visual.icon;
                   const path = getSpacePath(section.id);
-                  const active = pathname === path || pathname.startsWith(`${path}/`);
+                  const active = activeSpaceId === section.id;
                   const count = getEntriesBySection(section.id).length;
 
                   return (

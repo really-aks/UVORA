@@ -1,5 +1,6 @@
 import { ArrowLeft, ChevronRight, Menu, Search } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { normalizePathname } from '../../app/routing/navState';
 import {
   getEntryBySpaceAndSlug,
   getSectionById,
@@ -19,17 +20,21 @@ interface TopContextBarProps {
 
 interface RouteMeta {
   title: string;
+  mobileTitle: string;
   parentPath?: string;
   crumbs: { label: string; to?: string }[];
 }
 
-function getRouteMeta(pathname: string): RouteMeta {
+function getRouteMeta(rawPathname: string): RouteMeta {
+  const pathname = normalizePathname(rawPathname);
+
   if (pathname === '/') {
-    return { title: 'UVORA', crumbs: [{ label: 'Home' }] };
+    return { title: 'UVORA', mobileTitle: 'UVORA', crumbs: [{ label: 'Home' }] };
   }
   if (pathname === '/discover') {
     return {
       title: 'Discover',
+      mobileTitle: 'Discover',
       parentPath: '/',
       crumbs: [{ label: 'Home', to: '/' }, { label: 'Discover' }],
     };
@@ -37,6 +42,7 @@ function getRouteMeta(pathname: string): RouteMeta {
   if (pathname === '/spaces') {
     return {
       title: 'Spaces',
+      mobileTitle: 'Spaces',
       parentPath: '/',
       crumbs: [{ label: 'Home', to: '/' }, { label: 'Spaces' }],
     };
@@ -49,18 +55,34 @@ function getRouteMeta(pathname: string): RouteMeta {
       const space = getSectionById(spaceId);
       if (slug) {
         const entry = getEntryBySpaceAndSlug(spaceId, slug);
+        if (!entry || entry.spaceId !== spaceId) {
+          return {
+            title: 'Page Not Found',
+            mobileTitle: 'Not Found',
+            parentPath: `/spaces/${spaceId}`,
+            crumbs: [
+              { label: 'Spaces', to: '/spaces' },
+              { label: space.title, to: `/spaces/${spaceId}` },
+              { label: 'Not Found' },
+            ],
+          };
+        }
         return {
-          title: entry?.title ?? space.title,
+          title: entry.title,
+          // Keep compact mobile top bar readable by showing parent Space context
+          // while the full responsive entry title renders cleanly in the article header.
+          mobileTitle: space.title,
           parentPath: `/spaces/${spaceId}`,
           crumbs: [
             { label: 'Spaces', to: '/spaces' },
             { label: space.title, to: `/spaces/${spaceId}` },
-            { label: entry?.title ?? 'Entry' },
+            { label: entry.title },
           ],
         };
       }
       return {
         title: space.title,
+        mobileTitle: space.title,
         parentPath: '/spaces',
         crumbs: [{ label: 'Spaces', to: '/spaces' }, { label: space.title }],
       };
@@ -69,6 +91,7 @@ function getRouteMeta(pathname: string): RouteMeta {
   if (pathname === '/library') {
     return {
       title: 'Library',
+      mobileTitle: 'Library',
       parentPath: '/',
       crumbs: [{ label: 'Home', to: '/' }, { label: 'Library' }],
     };
@@ -76,13 +99,15 @@ function getRouteMeta(pathname: string): RouteMeta {
   if (pathname === '/more') {
     return {
       title: 'More',
+      mobileTitle: 'More',
       parentPath: '/',
       crumbs: [{ label: 'Home', to: '/' }, { label: 'More' }],
     };
   }
-  if (pathname.startsWith('/settings')) {
+  if (pathname === '/settings' || pathname.startsWith('/settings/')) {
     return {
       title: 'Settings',
+      mobileTitle: 'Settings',
       parentPath: '/more',
       crumbs: [{ label: 'More', to: '/more' }, { label: 'Settings' }],
     };
@@ -100,6 +125,7 @@ function getRouteMeta(pathname: string): RouteMeta {
   if (staticTitles[pathname]) {
     return {
       title: staticTitles[pathname],
+      mobileTitle: staticTitles[pathname],
       parentPath: '/more',
       crumbs: [{ label: 'More', to: '/more' }, { label: staticTitles[pathname] }],
     };
@@ -107,6 +133,7 @@ function getRouteMeta(pathname: string): RouteMeta {
 
   return {
     title: 'Page Not Found',
+    mobileTitle: 'Not Found',
     parentPath: '/',
     crumbs: [{ label: 'Home', to: '/' }, { label: 'Not Found' }],
   };
@@ -121,11 +148,18 @@ export function TopContextBar({
 }: TopContextBarProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const meta = getRouteMeta(pathname);
-  const isHome = pathname === '/';
+  const normalized = normalizePathname(pathname);
+  const meta = getRouteMeta(normalized);
+  const isHome = normalized === '/';
 
   const handleBack = () => {
-    if (window.history.length > 1) {
+    const historyIdx =
+      typeof window !== 'undefined' &&
+      typeof window.history.state?.idx === 'number'
+        ? window.history.state.idx
+        : 0;
+
+    if (historyIdx > 0) {
       navigate(-1);
     } else if (meta.parentPath) {
       navigate(meta.parentPath);
@@ -175,7 +209,7 @@ export function TopContextBar({
                   </button>
                 )}
                 <span className="font-display text-base sm:text-lg font-bold tracking-tight text-[#0A1124] dark:text-white truncate pl-0.5">
-                  {meta.title}
+                  {meta.mobileTitle}
                 </span>
               </>
             )}

@@ -1,76 +1,57 @@
 import { Bookmark, Compass, Home, LayoutGrid, MoreHorizontal } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
+import { getActivePrimaryNav } from '../../app/routing/navState';
 import {
   SlidingGlassNav,
   type SlidingNavItem,
 } from '../ui/SlidingGlassNav';
 
-interface MobileBottomNavProps {
-  isSearchOpen: boolean;
-  isDrawerOpen: boolean;
-}
-
 /**
  * 5-Destination Click + Slide Liquid Glass Mobile Navigation Bar
  * Approved destinations: Home, Discover, Spaces, Library, More.
- * Sized cleanly for 375px+ Android displays (~68px x 52px per target) with safe-area padding.
+ * Active state is derived exclusively from the React Router pathname via
+ * `getActivePrimaryNav` so overlays never hijack or desync route state.
  */
-export function MobileBottomNav({
-  isSearchOpen,
-  isDrawerOpen,
-}: MobileBottomNavProps) {
+export function MobileBottomNav() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
-  const overlayActive = isSearchOpen || isDrawerOpen;
-
-  const isHome = pathname === '/';
-  const isDiscover = pathname.startsWith('/discover');
-  const isSpaces = pathname.startsWith('/spaces');
-  const isLibrary = pathname.startsWith('/library');
-  const isMore =
-    pathname === '/more' ||
-    pathname.startsWith('/settings') ||
-    pathname === '/help' ||
-    pathname === '/feedback' ||
-    pathname === '/whats-new' ||
-    pathname === '/about' ||
-    pathname.startsWith('/legal/');
+  const activeNav = getActivePrimaryNav(pathname);
 
   const items: SlidingNavItem[] = [
     {
       id: 'home',
       label: 'Home',
       icon: Home,
-      active: isHome && !overlayActive,
+      active: activeNav === 'home',
       onSelect: () => navigate('/'),
     },
     {
       id: 'discover',
       label: 'Discover',
       icon: Compass,
-      active: isDiscover && !overlayActive,
+      active: activeNav === 'discover',
       onSelect: () => navigate('/discover'),
     },
     {
       id: 'spaces',
       label: 'Spaces',
       icon: LayoutGrid,
-      active: isSpaces && !overlayActive,
+      active: activeNav === 'spaces',
       onSelect: () => navigate('/spaces'),
     },
     {
       id: 'library',
       label: 'Library',
       icon: Bookmark,
-      active: isLibrary && !overlayActive,
+      active: activeNav === 'library',
       onSelect: () => navigate('/library'),
     },
     {
       id: 'more',
       label: 'More',
       icon: MoreHorizontal,
-      active: (isMore || isDrawerOpen) && !isSearchOpen,
+      active: activeNav === 'more',
       onSelect: () => navigate('/more'),
     },
   ];

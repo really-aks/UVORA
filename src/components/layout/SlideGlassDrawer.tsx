@@ -1,8 +1,6 @@
 import {
-  Bookmark,
-  Compass,
-  Home,
-  LayoutGrid,
+  HelpCircle,
+  MessageSquarePlus,
   MoreHorizontal,
   Search,
   Settings,
@@ -11,8 +9,8 @@ import {
 import { AnimatePresence, motion, type PanInfo } from 'motion/react';
 import { useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { getActiveDrawerItem } from '../../app/routing/navState';
 import {
-  PLATFORM_ENTRIES,
   PLATFORM_SECTIONS,
   getEntriesBySection,
   getSpacePath,
@@ -41,8 +39,9 @@ const DRAWER_SPRING = {
 
 /**
  * Floating Left Slide-In Liquid Glass Navigation Drawer
- * Accessible with keyboard focus trapping, focus restoration, Escape close,
- * and smooth left-drag dismissal on touch devices.
+ * Complements the 5-tab mobile bottom bar without duplicating primary tabs:
+ * prioritizes direct access to all 6 Spaces, followed by Settings, Help,
+ * Feedback, More, Theme controls, and global Search.
  */
 export function SlideGlassDrawer({
   isOpen,
@@ -62,6 +61,8 @@ export function SlideGlassDrawer({
     onEscape: onClose,
   });
 
+  const activeDrawerItem = getActiveDrawerItem(pathname);
+
   const handleGo = (to: string) => {
     navigate(to);
     onClose();
@@ -76,43 +77,6 @@ export function SlideGlassDrawer({
     }
   };
 
-  const primaryItems: GlassMenuItem[] = [
-    {
-      id: 'home',
-      label: 'Home',
-      description: 'UVORA hub and quick access',
-      count: PLATFORM_ENTRIES.length,
-      icon: Home,
-      active: pathname === '/',
-      onSelect: () => handleGo('/'),
-    },
-    {
-      id: 'discover',
-      label: 'Discover',
-      description: 'Cross-ecosystem feed & collections',
-      icon: Compass,
-      active: pathname.startsWith('/discover'),
-      onSelect: () => handleGo('/discover'),
-    },
-    {
-      id: 'spaces',
-      label: 'All Spaces',
-      description: 'Browse all six ecosystem Spaces',
-      count: PLATFORM_SECTIONS.length,
-      icon: LayoutGrid,
-      active: pathname === '/spaces',
-      onSelect: () => handleGo('/spaces'),
-    },
-    {
-      id: 'library',
-      label: 'Library',
-      description: 'Saved items, collections & history',
-      icon: Bookmark,
-      active: pathname.startsWith('/library'),
-      onSelect: () => handleGo('/library'),
-    },
-  ];
-
   const spaceItems: GlassMenuItem[] = PLATFORM_SECTIONS.map((section) => {
     const visual = SECTION_VISUALS[section.id];
     const targetPath = getSpacePath(section.id);
@@ -123,26 +87,42 @@ export function SlideGlassDrawer({
       count: getEntriesBySection(section.id).length,
       icon: visual.icon,
       iconBg: visual.iconBg,
-      active: pathname === targetPath || pathname.startsWith(`${targetPath}/`),
+      active: activeDrawerItem === section.id,
       onSelect: () => handleGo(targetPath),
     };
   });
 
-  const secondaryItems: GlassMenuItem[] = [
+  const supportItems: GlassMenuItem[] = [
     {
       id: 'settings',
       label: 'Settings',
-      description: 'Appearance, accessibility & privacy',
+      description: 'Appearance, accessibility, and privacy preferences',
       icon: Settings,
-      active: pathname.startsWith('/settings'),
+      active: activeDrawerItem === 'settings',
       onSelect: () => handleGo('/settings'),
     },
     {
+      id: 'help',
+      label: 'Help Centre',
+      description: 'Guides, shortcuts, and platform FAQs',
+      icon: HelpCircle,
+      active: activeDrawerItem === 'help',
+      onSelect: () => handleGo('/help'),
+    },
+    {
+      id: 'feedback',
+      label: 'Feedback',
+      description: 'Share suggestions or report an issue',
+      icon: MessageSquarePlus,
+      active: activeDrawerItem === 'feedback',
+      onSelect: () => handleGo('/feedback'),
+    },
+    {
       id: 'more',
-      label: 'More & Support',
-      description: 'Help, feedback, release notes & legal',
+      label: 'More & Legal',
+      description: "What's New, About UVORA, Privacy, and Terms",
       icon: MoreHorizontal,
-      active: pathname === '/more',
+      active: activeDrawerItem === 'more',
       onSelect: () => handleGo('/more'),
     },
   ];
@@ -158,7 +138,7 @@ export function SlideGlassDrawer({
           onClick={onClose}
           role="dialog"
           aria-modal="true"
-          aria-label="UVORA Navigation Menu"
+          aria-label="UVORA Spaces and Support Menu"
           className="fixed inset-0 z-50 flex items-stretch justify-start p-3 sm:p-4 bg-slate-950/45 dark:bg-[#02040B]/70 backdrop-blur-[5px]"
         >
           <motion.aside
@@ -173,7 +153,7 @@ export function SlideGlassDrawer({
             dragElastic={{ left: 0.15, right: 0.04 }}
             onDragEnd={handleDragEnd}
             onClick={(event) => event.stopPropagation()}
-            className="relative w-full max-w-[316px] rounded-[28px] glass-deep flex flex-col overflow-hidden focus:outline-none"
+            className="relative w-[88vw] max-w-[332px] rounded-[28px] glass-deep flex flex-col overflow-hidden focus:outline-none"
           >
             {/* Top aurora specular edge */}
             <span
@@ -187,17 +167,21 @@ export function SlideGlassDrawer({
 
             {/* Header */}
             <div className="px-5 pt-5 pb-4 flex items-center justify-between border-b border-slate-900/8 dark:border-white/10">
-              <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => handleGo('/')}
+                className="flex items-center gap-3 text-left rounded-xl py-0.5 pr-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+              >
                 <UvoraEmblem size={28} />
                 <div>
                   <p className="font-display text-base font-bold text-[#0A1124] dark:text-white leading-tight">
                     UVORA
                   </p>
                   <p className="text-[11px] text-slate-600 dark:text-slate-400">
-                    Slide left to close
+                    Quick jump · Slide left to close
                   </p>
                 </div>
-              </div>
+              </button>
 
               <button
                 type="button"
@@ -209,22 +193,32 @@ export function SlideGlassDrawer({
               </button>
             </div>
 
-            {/* Navigation List */}
-            <div className="flex-1 overflow-y-auto no-scrollbar px-3 py-3 space-y-4">
-              <GlassMenu items={primaryItems} ariaLabel="Primary destinations" />
-
+            {/* Navigation List — Spaces first, then Settings & Support */}
+            <div className="flex-1 overflow-y-auto no-scrollbar px-3 py-3 space-y-5">
               <div>
-                <p className="px-3.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Spaces
-                </p>
+                <div className="px-3 pb-1.5 flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Spaces
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleGo('/spaces')}
+                    className="min-h-[32px] px-1.5 text-[11px] font-semibold text-[#2563EB] dark:text-cyan-300 hover:underline underline-offset-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] rounded"
+                  >
+                    View all
+                  </button>
+                </div>
                 <GlassMenu items={spaceItems} ariaLabel="UVORA Spaces" />
               </div>
 
               <div>
-                <p className="px-3.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Workspace
+                <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Settings &amp; Support
                 </p>
-                <GlassMenu items={secondaryItems} ariaLabel="Settings and support" />
+                <GlassMenu
+                  items={supportItems}
+                  ariaLabel="Settings and support links"
+                />
               </div>
             </div>
 

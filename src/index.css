@@ -382,111 +382,6 @@ html {
   outline-offset: 2px !important;
 }
 
-/* Editorial Matte / Solid Surfaces (0px backdrop blur for dense reading) */
-.surface-solid {
-  background-color: var(--uvora-surface-solid);
-  border: 1px solid var(--uvora-surface-border);
-  box-shadow: var(--uvora-surface-shadow);
-}
-
-.surface-subtle {
-  background-color: var(--uvora-surface-subtle);
-  border: 1px solid var(--uvora-surface-border);
-}
-
-.surface-interactive {
-  transition:
-    transform 160ms var(--ease-uvora),
-    border-color 160ms var(--ease-uvora),
-    box-shadow 160ms var(--ease-uvora);
-}
-
-.surface-interactive:hover {
-  transform: translateY(-1px);
-  border-color: var(--uvora-surface-border-hover);
-}
-
-.surface-interactive:active {
-  transform: translateY(0px) scale(0.99);
-}
-
-/* ==========================================================================
-   FUTURE SETTINGS RUNTIME HOOKS (Phase 5 SettingsContext will drive these)
-   ========================================================================== */
-
-:root[data-accent="violet"] {
-  --uvora-accent: #7c3aed;
-  --uvora-accent-soft: rgba(124, 58, 237, 0.14);
-  --uvora-accent-ring: #8b5cf6;
-}
-.dark[data-accent="violet"] {
-  --uvora-accent: #a78bfa;
-  --uvora-accent-ring: #a78bfa;
-}
-
-:root[data-accent="cyan"] {
-  --uvora-accent: #0891b2;
-  --uvora-accent-soft: rgba(6, 182, 212, 0.14);
-  --uvora-accent-ring: #06b6d4;
-}
-.dark[data-accent="cyan"] {
-  --uvora-accent: #22d3ee;
-  --uvora-accent-ring: #22d3ee;
-}
-
-:root[data-accent="indigo"] {
-  --uvora-accent: #4f46e5;
-  --uvora-accent-soft: rgba(79, 70, 229, 0.14);
-  --uvora-accent-ring: #6366f1;
-}
-.dark[data-accent="indigo"] {
-  --uvora-accent: #818cf8;
-  --uvora-accent-ring: #818cf8;
-}
-
-:root[data-density="compact"] {
-  --uvora-density-pad: 0.9rem;
-}
-
-:root[data-text-scale="112"] {
-  --uvora-text-scale: 1.12;
-  font-size: 112%;
-}
-
-:root[data-text-scale="125"] {
-  --uvora-text-scale: 1.25;
-  font-size: 125%;
-}
-
-/* Reduced Blur Mode for battery saving & older mid-range Android GPUs */
-:root[data-glass="reduced"] .glass-crystal,
-:root[data-glass="reduced"] .glass-frosted,
-:root[data-glass="reduced"] .glass-tinted,
-:root[data-glass="reduced"] .glass-deep {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  background: var(--uvora-surface-solid);
-  border-color: var(--uvora-surface-border);
-}
-
-/* High Contrast Mode */
-:root[data-contrast="high"] {
-  --uvora-surface-border: rgba(15, 23, 42, 0.28);
-  --glass-frosted-border: rgba(15, 23, 42, 0.26);
-  --glass-deep-bg: #ffffff;
-}
-
-.dark[data-contrast="high"] {
-  --uvora-surface-border: rgba(255, 255, 255, 0.3);
-  --glass-frosted-border: rgba(255, 255, 255, 0.28);
-  --glass-deep-bg: #070b18;
-}
-
-:root[data-focus="enhanced"] *:focus-visible {
-  outline: 3px solid var(--uvora-accent-ring) !important;
-  outline-offset: 2px !important;
-}
-
 .glass-interactive {
   transition:
     transform 180ms var(--ease-uvora),
@@ -567,6 +462,17 @@ html {
 
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Guaranteed clearance above floating mobile bottom dock + gesture bar */
+.pb-mobile-nav-safe {
+  padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 1024px) {
+  .pb-mobile-nav-safe {
+    padding-bottom: 0;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {

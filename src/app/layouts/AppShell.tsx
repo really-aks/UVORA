@@ -20,7 +20,6 @@ export function AppShell() {
     theme,
     toggleTheme,
     selectTheme,
-    isSearchOpen,
     openSearch,
     isDrawerOpen,
     setDrawerOpen,
@@ -75,8 +74,8 @@ export function AppShell() {
         onOpenSearch={() => openSearch('')}
       />
 
-      {/* Main Content Column */}
-      <div className="relative z-10 flex-1 min-w-0 flex flex-col min-h-screen">
+      {/* Main Content Column — includes responsive safe-area clearance above mobile bottom dock */}
+      <div className="relative z-10 flex-1 min-w-0 flex flex-col min-h-screen pb-mobile-nav-safe">
         <TopContextBar
           theme={theme}
           onToggleTheme={toggleTheme}
@@ -96,10 +95,7 @@ export function AppShell() {
       </div>
 
       {/* 5-Destination Click + Slide Mobile Navigation */}
-      <MobileBottomNav
-        isSearchOpen={isSearchOpen}
-        isDrawerOpen={isDrawerOpen}
-      />
+      <MobileBottomNav />
 
       {/* Slide-In Liquid Glass Navigation Drawer */}
       <SlideGlassDrawer

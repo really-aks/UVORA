@@ -6,6 +6,7 @@ import { getEntryPath, getSpacePath } from '../../data/platformData';
 import { useTheme } from '../../hooks/useTheme';
 import type { ContentEntry, CoreSpaceId } from '../../types/platform';
 import { AppUIContext, type AppUIContextValue } from './AppUIContext';
+import { ContextualActionProvider } from './ContextualActionContext';
 
 interface AppProvidersProps {
   children: ReactNode;
@@ -83,15 +84,17 @@ export function AppProviders({ children }: AppProvidersProps) {
   return (
     <MotionConfig reducedMotion="user">
       <AppUIContext.Provider value={contextValue}>
-        {children}
+        <ContextualActionProvider>
+          {children}
 
-        <UniversalSearchModal
-          isOpen={isSearchOpen}
-          initialQuery={searchSeedQuery}
-          onClose={closeSearch}
-          onSelectSection={handleSelectSection}
-          onSelectEntry={handleSelectEntry}
-        />
+          <UniversalSearchModal
+            isOpen={isSearchOpen}
+            initialQuery={searchSeedQuery}
+            onClose={closeSearch}
+            onSelectSection={handleSelectSection}
+            onSelectEntry={handleSelectEntry}
+          />
+        </ContextualActionProvider>
       </AppUIContext.Provider>
     </MotionConfig>
   );
