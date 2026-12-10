@@ -1,7 +1,18 @@
-import { Settings } from 'lucide-react';
+import { HelpCircle, Settings } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { usePageContextualAction } from '../app/providers/ContextualActionContext';
 import { RoutePlaceholder } from '../components/layout/RoutePlaceholder';
 
 export default function SettingsPage() {
+  const navigate = useNavigate();
+
+  usePageContextualAction({
+    id: 'settings-help-centre',
+    icon: HelpCircle,
+    label: 'Open Help Centre',
+    onAction: () => navigate('/help'),
+  });
+
   return (
     <RoutePlaceholder
       icon={Settings}

@@ -8,7 +8,8 @@ import {
   Shield,
   Sparkles,
 } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
+import { usePageContextualAction } from '../app/providers/ContextualActionContext';
 import { SurfaceCard } from '../components/ui/SurfaceCard';
 
 const MORE_GROUPS = [
@@ -72,6 +73,15 @@ const MORE_GROUPS = [
 ] as const;
 
 export default function MorePage() {
+  const navigate = useNavigate();
+
+  usePageContextualAction({
+    id: 'more-help-centre',
+    icon: HelpCircle,
+    label: 'Open Help Centre',
+    onAction: () => navigate('/help'),
+  });
+
   return (
     <div className="w-full max-w-2xl space-y-6">
       <div>

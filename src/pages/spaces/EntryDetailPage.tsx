@@ -5,8 +5,9 @@ import {
   Copy,
   Link2,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { usePageContextualAction } from '../../app/providers/ContextualActionContext';
 import { Button } from '../../components/ui/Button';
 import { SurfaceCard } from '../../components/ui/SurfaceCard';
 import { SECTION_VISUALS } from '../../components/ui/UvoraBrand';
@@ -35,6 +36,33 @@ export default function EntryDetailPage() {
     setCopiedLink(false);
   }, [entry?.id]);
 
+  const isValidEntry = Boolean(entry && isValidSpaceId(spaceId) && entry.spaceId === spaceId);
+
+  const handleCopyShareLink = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setCopiedLink(false);
+    }
+  }, []);
+
+  usePageContextualAction(
+    isValidEntry
+      ? {
+          id: copiedLink ? 'entry-link-copied' : 'entry-copy-link',
+          icon: copiedLink ? Check : Link2,
+          label: copiedLink ? 'Entry link copied' : 'Copy link to this entry',
+          onAction: () => {
+            void handleCopyShareLink();
+          },
+          isActive: copiedLink,
+          tone: copiedLink ? 'success' : 'default',
+        }
+      : null
+  );
+
   if (!entry || !isValidSpaceId(spaceId) || entry.spaceId !== spaceId) {
     return <NotFoundPage />;
   }
@@ -53,16 +81,6 @@ export default function EntryDetailPage() {
       window.setTimeout(() => setCopiedTemplate(false), 2000);
     } catch {
       setCopiedTemplate(false);
-    }
-  };
-
-  const handleCopyShareLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 2000);
-    } catch {
-      setCopiedLink(false);
     }
   };
 

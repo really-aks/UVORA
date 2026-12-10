@@ -11,6 +11,7 @@ import { SECTION_VISUALS } from '../ui/UvoraBrand';
 interface UniversalSearchModalProps {
   isOpen: boolean;
   initialQuery?: string;
+  initialScope?: 'all' | SectionId;
   onClose: () => void;
   onSelectSection: (sectionId: SectionId) => void;
   onSelectEntry: (entry: PlatformEntry) => void;
@@ -21,6 +22,7 @@ const SCOPE_SPRING = { type: 'spring', stiffness: 440, damping: 34 } as const;
 export function UniversalSearchModal({
   isOpen,
   initialQuery = '',
+  initialScope = 'all',
   onClose,
   onSelectSection,
   onSelectEntry,
@@ -49,13 +51,14 @@ export function UniversalSearchModal({
       if (initialQuery) {
         setQuery(initialQuery);
       }
+      setScope(initialScope);
       setHighlightedIndex(0);
       const timer = window.setTimeout(() => {
         inputRef.current?.focus();
       }, 45);
       return () => window.clearTimeout(timer);
     }
-  }, [isOpen, initialQuery, setQuery]);
+  }, [isOpen, initialQuery, initialScope, setQuery, setScope]);
 
   useEffect(() => {
     if (!isOpen) return;

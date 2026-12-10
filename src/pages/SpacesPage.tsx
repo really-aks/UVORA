@@ -1,5 +1,7 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, LayoutGrid } from 'lucide-react';
 import { Link } from 'react-router';
+import { useAppUI } from '../app/providers/AppUIContext';
+import { usePageContextualAction } from '../app/providers/ContextualActionContext';
 import { GlassCard } from '../components/ui/GlassCard';
 import { SECTION_VISUALS } from '../components/ui/UvoraBrand';
 import {
@@ -10,6 +12,15 @@ import {
 } from '../data/platformData';
 
 export default function SpacesPage() {
+  const { setDrawerOpen } = useAppUI();
+
+  usePageContextualAction({
+    id: 'spaces-quick-jump',
+    icon: LayoutGrid,
+    label: 'Open Spaces menu',
+    onAction: () => setDrawerOpen(true),
+  });
+
   return (
     <div className="w-full space-y-6">
       <div className="max-w-2xl">

@@ -63,7 +63,7 @@ export function AppShell() {
         onTouchEnd={() => {
           edgeTouchStartX.current = null;
         }}
-        className="fixed left-0 top-16 bottom-24 w-4 z-30 lg:hidden"
+        className="fixed left-0 top-16 bottom-[calc(6.25rem+env(safe-area-inset-bottom,0px))] md:bottom-[calc(6.75rem+env(safe-area-inset-bottom,0px))] w-4 z-30 lg:hidden"
       />
 
       {/* Desktop Adaptive Sidebar */}

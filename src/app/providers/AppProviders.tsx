@@ -17,17 +17,23 @@ export function AppProviders({ children }: AppProvidersProps) {
   const { theme, isDark, toggleTheme, selectTheme } = useTheme();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchSeedQuery, setSearchSeedQuery] = useState('');
+  const [searchSeedScope, setSearchSeedScope] = useState<'all' | CoreSpaceId>('all');
   const [isDrawerOpen, setDrawerOpen] = useState(false);
 
-  const openSearch = useCallback((initialQuery = '') => {
-    setDrawerOpen(false);
-    setSearchSeedQuery(initialQuery);
-    setIsSearchOpen(true);
-  }, []);
+  const openSearch = useCallback(
+    (initialQuery = '', initialScope: 'all' | CoreSpaceId = 'all') => {
+      setDrawerOpen(false);
+      setSearchSeedQuery(initialQuery);
+      setSearchSeedScope(initialScope);
+      setIsSearchOpen(true);
+    },
+    []
+  );
 
   const closeSearch = useCallback(() => {
     setIsSearchOpen(false);
     setSearchSeedQuery('');
+    setSearchSeedScope('all');
   }, []);
 
   // Global keyboard shortcut: Cmd/Ctrl + K toggles Universal Search from any route
@@ -90,6 +96,7 @@ export function AppProviders({ children }: AppProvidersProps) {
           <UniversalSearchModal
             isOpen={isSearchOpen}
             initialQuery={searchSeedQuery}
+            initialScope={searchSeedScope}
             onClose={closeSearch}
             onSelectSection={handleSelectSection}
             onSelectEntry={handleSelectEntry}

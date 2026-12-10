@@ -1,13 +1,22 @@
+import { LayoutGrid } from 'lucide-react';
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { useAppUI } from '../app/providers/AppUIContext';
+import { usePageContextualAction } from '../app/providers/ContextualActionContext';
 import { HomeView } from '../components/sections/HomeView';
 import { getEntryPath, getSpacePath } from '../data/platformData';
 import type { ContentEntry, RouteView } from '../types/platform';
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { theme, toggleTheme, selectTheme, openSearch } = useAppUI();
+  const { theme, toggleTheme, selectTheme, openSearch, setDrawerOpen } = useAppUI();
+
+  usePageContextualAction({
+    id: 'home-spaces-quick-jump',
+    icon: LayoutGrid,
+    label: 'Open Spaces menu',
+    onAction: () => setDrawerOpen(true),
+  });
 
   const handleNavigate = useCallback(
     (view: RouteView) => {

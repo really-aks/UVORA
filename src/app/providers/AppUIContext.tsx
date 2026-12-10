@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { ThemeMode } from '../../theme/tokens';
+import type { CoreSpaceId } from '../../types/platform';
 
 export interface AppUIContextValue {
   theme: ThemeMode;
@@ -7,7 +8,7 @@ export interface AppUIContextValue {
   toggleTheme: () => void;
   selectTheme: (mode: ThemeMode) => void;
   isSearchOpen: boolean;
-  openSearch: (initialQuery?: string) => void;
+  openSearch: (initialQuery?: string, initialScope?: 'all' | CoreSpaceId) => void;
   closeSearch: () => void;
   isDrawerOpen: boolean;
   setDrawerOpen: (open: boolean) => void;

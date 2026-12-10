@@ -7,7 +7,8 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePageContextualAction } from '../../app/providers/ContextualActionContext';
 import {
   getEntriesBySection,
   getSectionById,
@@ -61,6 +62,31 @@ export function SectionView({
     allSectionEntries[0]?.id ?? ''
   );
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const categoryRailRef = useRef<HTMLDivElement | null>(null);
+
+  const handleJumpToCategories = useCallback(() => {
+    const rail = categoryRailRef.current;
+    if (!rail) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    rail.scrollIntoView({
+      behavior: prefersReduced ? 'auto' : 'smooth',
+      block: 'center',
+    });
+    const selectedTab =
+      rail.querySelector<HTMLButtonElement>('button[aria-selected="true"]') ??
+      rail.querySelector<HTMLButtonElement>('button');
+    selectedTab?.focus({ preventScroll: true });
+  }, []);
+
+  usePageContextualAction({
+    id: `space-categories-${sectionId}`,
+    icon: SlidersHorizontal,
+    label: `Filter ${section.title} categories`,
+    onAction: handleJumpToCategories,
+    isActive: selectedCategory !== 'All' || Boolean(localFilter.trim()),
+  });
 
   useEffect(() => {
     setSelectedCategory('All');
@@ -182,6 +208,7 @@ export function SectionView({
       {/* 2. Clean Category Filter Pills + Inline Filter Input */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div
+          ref={categoryRailRef}
           role="tablist"
           aria-label={`Filter ${section.title} by category`}
           className="flex items-center gap-1 p-1 rounded-full glass-frosted overflow-x-auto no-scrollbar"
