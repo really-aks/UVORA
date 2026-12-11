@@ -36,7 +36,7 @@ const AVAILABILITY_OPTIONS: Array<{ id: 'all' | AvailabilityStatus; label: strin
 export default function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { settings } = useSettings();
-  const [copiedUrl, setCopiedUrl] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   const urlQuery = searchParams.get('q') ?? '';
   const rawSpace = searchParams.get('space') ?? undefined;
@@ -103,8 +103,10 @@ export default function SearchPage() {
   const handleCopySearchUrl = async () => {
     const res = await copyTextSafely(buildShareUrl());
     if (res.ok) {
-      setCopiedUrl(true);
-      window.setTimeout(() => setCopiedUrl(false), 2000);
+      setCopiedUrl('copied');
+      window.setTimeout(() => setCopiedUrl('idle'), 2000);
+    } else {
+      setCopiedUrl('failed');
     }
   };
 
@@ -126,7 +128,7 @@ export default function SearchPage() {
           className="self-start sm:self-auto rounded-full"
           onClick={handleCopySearchUrl}
         >
-          {copiedUrl ? (
+          {copiedUrl === 'copied' ? (
             <>
               <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               <span>Search Link Copied</span>
@@ -139,6 +141,23 @@ export default function SearchPage() {
           )}
         </Button>
       </div>
+
+      {copiedUrl === 'failed' && (
+        <div
+          role="status"
+          className="rounded-[16px] surface-subtle px-4 py-3 text-xs text-slate-700 dark:text-slate-200 flex flex-col sm:flex-row sm:items-center gap-2"
+        >
+          <span className="font-semibold shrink-0">Clipboard blocked — copy URL manually:</span>
+          <input
+            type="text"
+            readOnly
+            value={buildShareUrl()}
+            onFocus={(e) => e.currentTarget.select()}
+            aria-label="Search share URL"
+            className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0A1020] font-mono text-xs border border-slate-900/12 dark:border-white/12"
+          />
+        </div>
+      )}
 
       {/* Main Search Input + Multi-Filter Bar */}
       <SurfaceCard variant="solid" className="p-4 sm:p-5 space-y-4">

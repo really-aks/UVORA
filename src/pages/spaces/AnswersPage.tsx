@@ -1,6 +1,7 @@
 import { ArrowRight, Check, ChevronDown, ChevronUp, Link2, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import { SpaceSwitcherStrip } from '../../components/navigation/SpaceSwitcherStrip';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { EmptyState } from '../../components/ui/StateDisplay';
 import { SurfaceCard } from '../../components/ui/SurfaceCard';
@@ -18,6 +19,7 @@ export default function AnswersPage() {
   const [query, setQuery] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(answers[0]?.id ?? null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [failedCopyId, setFailedCopyId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -34,13 +36,18 @@ export default function AnswersPage() {
   const handleCopyAnswerLink = async (id: string, path: string) => {
     const res = await copyTextSafely(buildShareUrl(path));
     if (res.ok) {
+      setFailedCopyId(null);
       setCopiedId(id);
       window.setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 2000);
+    } else {
+      setFailedCopyId(id);
     }
   };
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-5">
+      <SpaceSwitcherStrip />
+
       <GlassCard
         material="crystal"
         accentEdge={visual.edge}
@@ -149,6 +156,12 @@ export default function AnswersPage() {
                 <div className="rounded-[14px] p-4 border border-purple-500/20 bg-purple-500/[0.06] dark:bg-purple-500/[0.1] text-sm text-[#0A1124] dark:text-slate-100 leading-relaxed">
                   {directAnswer}
                 </div>
+
+                {failedCopyId === entry.id && (
+                  <p role="alert" className="text-xs text-amber-700 dark:text-amber-300">
+                    Clipboard blocked — open Full Answer to copy the permalink from your address bar.
+                  </p>
+                )}
 
                 {isExpanded && (
                   <div className="space-y-2.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed pt-1">

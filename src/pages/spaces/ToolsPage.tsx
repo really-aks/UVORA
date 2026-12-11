@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { usePageContextualAction } from '../../app/providers/ContextualActionContext';
 import { useLibrary } from '../../app/providers/LibraryContext';
+import { SpaceSwitcherStrip } from '../../components/navigation/SpaceSwitcherStrip';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { EmptyState } from '../../components/ui/StateDisplay';
 import { SurfaceCard } from '../../components/ui/SurfaceCard';
@@ -48,7 +49,9 @@ export default function ToolsPage() {
   const liveCount = allTools.filter((t) => isRegisteredWorkingTool(t.id)).length;
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-5">
+      <SpaceSwitcherStrip />
+
       {/* Space Header */}
       <GlassCard
         material="crystal"
@@ -144,6 +147,7 @@ export default function ToolsPage() {
                 key={tool.id}
                 variant="solid"
                 accentEdge={visual.edge}
+                interactive
                 className="p-5 flex flex-col justify-between gap-4"
               >
                 <div>
@@ -161,7 +165,7 @@ export default function ToolsPage() {
                       aria-label={saved ? `Remove ${tool.title} from Library` : `Save ${tool.title} to Library`}
                       aria-pressed={saved}
                       onClick={() => toggleSaved(tool.id)}
-                      className="min-h-[38px] min-w-[38px] -mt-1 -mr-1 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/8 flex items-center justify-center text-slate-500 dark:text-slate-300 cursor-pointer shrink-0"
+                      className="min-h-[38px] min-w-[38px] -mt-1 -mr-1 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/8 flex items-center justify-center text-slate-500 dark:text-slate-300 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
                     >
                       {saved ? (
                         <BookmarkCheck className="w-4 h-4 text-[#2563EB] dark:text-cyan-300" aria-hidden="true" />
@@ -171,9 +175,12 @@ export default function ToolsPage() {
                     </button>
                   </div>
 
-                  <h2 className="mt-2 font-display text-lg font-bold text-[#0A1124] dark:text-white leading-snug">
+                  <Link
+                    to={getEntryPath(tool)}
+                    className="mt-2 block font-display text-lg font-bold text-[#0A1124] dark:text-white hover:text-[#2563EB] dark:hover:text-cyan-300 leading-snug transition-colors focus-visible:outline-none focus-visible:underline"
+                  >
                     {tool.title}
-                  </h2>
+                  </Link>
                   <p className="mt-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                     {tool.summary}
                   </p>

@@ -12,6 +12,7 @@ interface UniversalSearchModalProps {
   isOpen: boolean;
   initialQuery?: string;
   initialScope?: 'all' | SectionId;
+  seedVersion?: number;
   saveHistory?: boolean;
   onClose: () => void;
   onSelectSection: (sectionId: SectionId) => void;
@@ -23,8 +24,9 @@ const SCOPE_SPRING = { type: 'spring', stiffness: 440, damping: 34 } as const;
 
 export function UniversalSearchModal({
   isOpen,
-  initialQuery = '',
+  initialQuery,
   initialScope = 'all',
+  seedVersion = 0,
   saveHistory = true,
   onClose,
   onSelectSection,
@@ -32,6 +34,7 @@ export function UniversalSearchModal({
   onOpenFullSearch,
 }: UniversalSearchModalProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const lastAppliedSeedRef = useRef(seedVersion);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
 
   const {
@@ -53,17 +56,22 @@ export function UniversalSearchModal({
   useEffect(() => {
     if (isOpen) {
       refreshRecentSearches();
-      if (initialQuery) {
-        setQuery(initialQuery);
+      if (seedVersion !== lastAppliedSeedRef.current) {
+        lastAppliedSeedRef.current = seedVersion;
+        if (initialQuery !== undefined) {
+          setQuery(initialQuery);
+        }
+        if (initialScope !== undefined) {
+          setScope(initialScope);
+        }
       }
-      setScope(initialScope);
       setHighlightedIndex(0);
       const timer = window.setTimeout(() => {
         inputRef.current?.focus();
       }, 45);
       return () => window.clearTimeout(timer);
     }
-  }, [isOpen, initialQuery, initialScope, setQuery, setScope, refreshRecentSearches]);
+  }, [isOpen, initialQuery, initialScope, seedVersion, setQuery, setScope, refreshRecentSearches]);
 
   useEffect(() => {
     if (!isOpen) return;

@@ -1,13 +1,6 @@
 import { isValidSpaceId } from '../../data/spaces';
 import type { CoreSpaceId, PrimaryNavId } from '../../types/platform';
 
-export type DrawerNavItemId =
-  | CoreSpaceId
-  | 'settings'
-  | 'help'
-  | 'feedback'
-  | 'more';
-
 /**
  * Normalizes a router pathname so trailing slashes or mixed casing
  * never break active-state synchronization.
@@ -69,32 +62,6 @@ export function getActiveSpaceId(pathname: string): CoreSpaceId | null {
   const segments = normalized.split('/').filter(Boolean);
   const candidate = segments[1];
   return isValidSpaceId(candidate) ? candidate : null;
-}
-
-/**
- * Single source of truth for active items inside SlideGlassDrawer.
- * Ensures `/settings` activates Settings (never Home), `/spaces/*` activates
- * the exact Space, and `/help`, `/feedback`, and `/more` match accurately.
- */
-export function getActiveDrawerItem(pathname: string): DrawerNavItemId | null {
-  const normalized = normalizePathname(pathname);
-
-  const activeSpace = getActiveSpaceId(normalized);
-  if (activeSpace) return activeSpace;
-
-  if (matchesRoutePrefix(normalized, '/settings')) return 'settings';
-  if (matchesRoutePrefix(normalized, '/help')) return 'help';
-  if (matchesRoutePrefix(normalized, '/feedback')) return 'feedback';
-  if (
-    matchesRoutePrefix(normalized, '/more') ||
-    matchesRoutePrefix(normalized, '/whats-new') ||
-    matchesRoutePrefix(normalized, '/about') ||
-    matchesRoutePrefix(normalized, '/legal')
-  ) {
-    return 'more';
-  }
-
-  return null;
 }
 
 /**

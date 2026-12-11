@@ -105,7 +105,7 @@ const SHORTCUTS = [
   { keys: '⌘ K / Ctrl K', action: 'Open Universal Search from any page' },
   { keys: '↑ / ↓', action: 'Move through ranked search results in the Search modal' },
   { keys: 'Enter', action: 'Open the highlighted search result' },
-  { keys: 'Esc', action: 'Close Universal Search, slide drawer, or popovers' },
+  { keys: 'Esc', action: 'Close Universal Search or open popovers' },
   { keys: 'Tab / Shift + Tab', action: 'Navigate interactive controls with keyboard focus rings' },
 ];
 

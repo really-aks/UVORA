@@ -1,7 +1,28 @@
-import { Check, Copy, RotateCcw, Sparkles } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  FilePlus2,
+  History,
+  Redo2,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  Undo2,
+} from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { copyTextSafely } from '../../lib/clipboard';
+import {
+  applySessionTransform,
+  createEmptyTextSession,
+  editWorkingText,
+  promoteWorkingToOriginal,
+  redoTextSession,
+  restoreOriginalText,
+  startNewSourceSession,
+  undoTextSession,
+} from '../../lib/tools/textSession';
 import {
   type TextTransformKind,
   analyzeText,
@@ -9,18 +30,19 @@ import {
   findAndReplaceText,
 } from '../../lib/tools/textTools';
 
-const SAMPLE_TEXT = `   UVORA   brings  tools,  guides, and   answers together.
+const SAMPLE_TEXT = `HeLLo WoRLD. THIS is UVORA.
 
-   this line has   extra   spacing.
-   this line has   extra   spacing.
-   building fast, mobile-first web utilities in 2026!   `;
+   real-time browser utilities don't send your text to any server.
+   real-time browser utilities don't send your text to any server.
+   building fast, mobile-first tools for Café & Résumé drafts!`;
 
-const CASE_ACTIONS: { kind: TextTransformKind; label: string }[] = [
-  { kind: 'sentence', label: 'Sentence case' },
-  { kind: 'title', label: 'Title Case' },
-  { kind: 'uppercase', label: 'UPPERCASE' },
-  { kind: 'lowercase', label: 'lowercase' },
-  { kind: 'slug', label: 'url-slug' },
+const CASE_ACTIONS: { kind: TextTransformKind; label: string; hint: string }[] = [
+  { kind: 'sentence', label: 'Sentence case', hint: 'Capitalize sentence starts' },
+  { kind: 'title', label: 'Title Case', hint: 'Headline capitalization' },
+  { kind: 'uppercase', label: 'UPPERCASE', hint: 'All capital letters' },
+  { kind: 'lowercase', label: 'lowercase', hint: 'All small letters' },
+  { kind: 'alternating', label: 'aLtErNaTiNg', hint: 'Alternating letter case' },
+  { kind: 'slug', label: 'url-slug', hint: 'Lowercase URL identifier' },
 ];
 
 const CLEAN_ACTIONS: { kind: TextTransformKind; label: string }[] = [
@@ -32,259 +54,413 @@ const CLEAN_ACTIONS: { kind: TextTransformKind; label: string }[] = [
 ];
 
 export default function TextFormatterTool() {
-  const [text, setText] = useState('');
+  const [session, setSession] = useState(createEmptyTextSession);
+  const [preserveAcronyms, setPreserveAcronyms] = useState(false);
+
+  const [showOriginalPanel, setShowOriginalPanel] = useState(false);
+  const [showNewSourceModal, setShowNewSourceModal] = useState(false);
+  const [newSourceDraft, setNewSourceDraft] = useState('');
+
   const [findTerm, setFindTerm] = useState('');
   const [replaceTerm, setReplaceTerm] = useState('');
   const [caseSensitive, setCaseSensitive] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [showFindReplace, setShowFindReplace] = useState(false);
 
-  const metrics = useMemo(() => analyzeText(text), [text]);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [statusNote, setStatusNote] = useState<string | null>(null);
+
+  const editorRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const metrics = useMemo(() => analyzeText(session.workingText), [session.workingText]);
+
+  const hasText = session.workingText.length > 0 || session.originalText.length > 0;
+  const isModifiedFromOriginal = session.workingText !== session.originalText;
+  const canUndo = session.past.length > 0;
+  const canRedo = session.future.length > 0;
+  const canRestoreOriginal = session.originalText.length > 0 && isModifiedFromOriginal;
+
+  const feedbackText = statusNote ?? session.lastActionLabel;
+
+  const handleWorkingChange = (nextValue: string) => {
+    setSession((prev) => editWorkingText(prev, nextValue));
+    setCopyState('idle');
+    setStatusNote(null);
+    setConfirmClear(false);
+  };
 
   const handleTransform = (kind: TextTransformKind, label: string) => {
-    if (!text.trim()) {
-      setStatusMessage('Enter or paste text before applying a transformation.');
+    if (!session.workingText) {
+      setStatusNote('Enter or paste text before applying a transformation.');
       return;
     }
-    const next = applyTextTransform(text, kind);
-    setText(next);
+    setSession((prev) =>
+      applySessionTransform(
+        prev,
+        (current) => applyTextTransform(current, kind, { preserveAcronyms }),
+        `Applied ${label}.`
+      )
+    );
     setCopyState('idle');
-    setStatusMessage(`Applied ${label}.`);
+    setStatusNote(null);
+    setConfirmClear(false);
+  };
+
+  const handleUndo = () => {
+    setSession((prev) => undoTextSession(prev));
+    setCopyState('idle');
+    setStatusNote(null);
+  };
+
+  const handleRedo = () => {
+    setSession((prev) => redoTextSession(prev));
+    setCopyState('idle');
+    setStatusNote(null);
+  };
+
+  const handleRestoreOriginal = () => {
+    setSession((prev) => restoreOriginalText(prev));
+    setCopyState('idle');
+    setStatusNote(null);
+  };
+
+  const handlePromoteToOriginal = () => {
+    if (!session.workingText) return;
+    setSession((prev) => promoteWorkingToOriginal(prev));
+    setCopyState('idle');
+    setStatusNote(null);
+  };
+
+  const handleStartNewSourceSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    setSession(startNewSourceSession(newSourceDraft, 'Started new source text session.'));
+    setNewSourceDraft('');
+    setShowNewSourceModal(false);
+    setCopyState('idle');
+    setStatusNote(null);
+    setConfirmClear(false);
+  };
+
+  const handleLoadSample = () => {
+    setSession(startNewSourceSession(SAMPLE_TEXT, 'Loaded sample source text.'));
+    setCopyState('idle');
+    setStatusNote(null);
+    setConfirmClear(false);
+  };
+
+  const handleClearClick = () => {
+    const isSubstantial =
+      session.workingText.length > 40 || session.originalText.length > 40;
+    if (isSubstantial && !confirmClear) {
+      setConfirmClear(true);
+      return;
+    }
+    setSession(createEmptyTextSession());
+    setFindTerm('');
+    setReplaceTerm('');
+    setConfirmClear(false);
+    setCopyState('idle');
+    setStatusNote('Cleared editor and original snapshot.');
   };
 
   const handleFindReplace = () => {
-    if (!text) {
-      setStatusMessage('Enter text first to run find and replace.');
+    if (!session.workingText) {
+      setStatusNote('Enter text first to run find and replace.');
       return;
     }
     if (!findTerm) {
-      setStatusMessage('Enter a search phrase in the Find field.');
+      setStatusNote('Enter a search phrase in the Find field.');
       return;
     }
-    const result = findAndReplaceText(text, findTerm, replaceTerm, caseSensitive);
-    setText(result.output);
+    let count = 0;
+    setSession((prev) =>
+      applySessionTransform(
+        prev,
+        (current) => {
+          const res = findAndReplaceText(current, findTerm, replaceTerm, caseSensitive);
+          count = res.replacements;
+          return res.output;
+        },
+        `Find & Replace`
+      )
+    );
     setCopyState('idle');
-    setStatusMessage(
-      result.replacements === 0
+    setStatusNote(
+      count === 0
         ? `No matches found for “${findTerm}”.`
-        : `Replaced ${result.replacements} ${result.replacements === 1 ? 'occurrence' : 'occurrences'}.`
+        : `Replaced ${count} ${count === 1 ? 'occurrence' : 'occurrences'} of “${findTerm}”.`
     );
   };
 
   const handleCopy = async () => {
-    if (!text) return;
-    const result = await copyTextSafely(text);
+    if (!session.workingText) return;
+    const result = await copyTextSafely(session.workingText);
     if (result.ok) {
       setCopyState('copied');
-      setStatusMessage('Copied transformed text to clipboard.');
-      window.setTimeout(() => setCopyState('idle'), 2000);
+      setStatusNote('Copied current working result to clipboard.');
+      window.setTimeout(() => setCopyState('idle'), 2200);
     } else {
       setCopyState('failed');
-      setStatusMessage('Clipboard blocked by browser — select the text box manually to copy.');
+      setStatusNote('Clipboard access was blocked — your working result is selected below to copy manually.');
+      editorRef.current?.focus();
+      editorRef.current?.select();
     }
-  };
-
-  const handleReset = () => {
-    setText('');
-    setFindTerm('');
-    setReplaceTerm('');
-    setStatusMessage('Cleared editor.');
-    setCopyState('idle');
   };
 
   return (
     <div className="space-y-5">
-      {/* Toolbar */}
+      {/* 1. Primary Action Bar: History, Restore Original, Copy Result */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              setText(SAMPLE_TEXT);
-              setStatusMessage('Loaded sample draft.');
-              setCopyState('idle');
-            }}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={!canUndo}
+            aria-label="Undo last change"
+            className="min-h-[44px] px-3 rounded-xl surface-subtle surface-interactive inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A1124] dark:text-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
           >
-            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Load Sample</span>
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleReset}
-            disabled={!text && !findTerm && !replaceTerm}
+            <Undo2 className="w-4 h-4" aria-hidden="true" />
+            <span>Undo</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRedo}
+            disabled={!canRedo}
+            aria-label="Redo undone change"
+            className="min-h-[44px] px-3 rounded-xl surface-subtle surface-interactive inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A1124] dark:text-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+          >
+            <Redo2 className="w-4 h-4" aria-hidden="true" />
+            <span>Redo</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRestoreOriginal}
+            disabled={!canRestoreOriginal}
+            className={`min-h-[44px] px-3.5 rounded-xl inline-flex items-center gap-1.5 text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+              canRestoreOriginal
+                ? 'glass-tinted text-[#1D4ED8] dark:text-cyan-200'
+                : 'surface-subtle text-slate-600 dark:text-slate-300'
+            }`}
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Clear</span>
-          </Button>
+            <span>Restore Original</span>
+          </button>
         </div>
 
         <Button
           variant="primary"
-          size="sm"
+          size="md"
           onClick={handleCopy}
-          disabled={!text}
+          disabled={!session.workingText}
+          className="min-h-[44px]"
         >
           {copyState === 'copied' ? (
             <>
-              <Check className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Copied</span>
+              <Check className="w-4 h-4" aria-hidden="true" />
+              <span>Copied Result</span>
             </>
           ) : (
             <>
-              <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Copy Output</span>
+              <Copy className="w-4 h-4" aria-hidden="true" />
+              <span>Copy Result</span>
             </>
           )}
         </Button>
       </div>
 
-      {/* Live Metrics Strip */}
-      <dl className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-        {[
-          { label: 'Words', value: metrics.words },
-          { label: 'Characters', value: metrics.characters },
-          { label: 'No spaces', value: metrics.charactersNoSpaces },
-          { label: 'Lines', value: metrics.lines },
-          { label: 'Paragraphs', value: metrics.paragraphs },
-          {
-            label: 'Read time',
-            value: metrics.estimatedReadingMinutes === 0 ? '0m' : `${metrics.estimatedReadingMinutes}m`,
-          },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-[14px] surface-subtle px-3 py-2.5"
+      {/* 2. Working Text Editor with Clear Session Status & Compact Live Counts */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <label
+            htmlFor="uvora-text-tool-input"
+            className="text-xs font-semibold text-[#0A1124] dark:text-white"
           >
-            <dt className="text-[11px] text-slate-500 dark:text-slate-400">
-              {stat.label}
-            </dt>
-            <dd className="mt-0.5 font-mono text-base font-bold tabular-nums text-[#0A1124] dark:text-white">
-              {stat.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+            Working Result{' '}
+            <span className="font-normal text-slate-500 dark:text-slate-400">
+              {!hasText
+                ? '· Empty'
+                : isModifiedFromOriginal
+                  ? '· Modified (original snapshot preserved)'
+                  : session.isOriginalLocked
+                    ? '· Matches original snapshot'
+                    : '· Capturing original snapshot'}
+            </span>
+          </label>
 
-      {/* Text Editor */}
-      <div>
-        <label
-          htmlFor="uvora-text-tool-input"
-          className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5"
-        >
-          Working text (processed locally in your browser)
-        </label>
+          <p className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+            {metrics.words} {metrics.words === 1 ? 'word' : 'words'} · {metrics.characters} chars · {metrics.lines} {metrics.lines === 1 ? 'line' : 'lines'}
+          </p>
+        </div>
+
         <textarea
+          ref={editorRef}
           id="uvora-text-tool-input"
           rows={7}
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setCopyState('idle');
-          }}
-          placeholder="Paste or type text here to count words, convert casing, clean extra spaces, remove duplicate lines, or run find & replace…"
-          className="w-full rounded-[16px] p-4 text-sm font-sans leading-relaxed surface-subtle text-[#0A1124] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 border border-slate-900/10 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+          value={session.workingText}
+          onChange={(e) => handleWorkingChange(e.target.value)}
+          placeholder="Type or paste your text here. Your exact original capitalization is automatically preserved when you transform it…"
+          className="w-full min-h-[190px] rounded-[18px] p-4 text-base font-sans leading-relaxed bg-white dark:bg-[#090E1C] text-[#0A1124] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 border border-slate-900/12 dark:border-white/14 focus:outline-none focus:ring-2 focus:ring-[#3B82F6] resize-y"
         />
-      </div>
 
-      {/* Case Conversion Controls */}
-      <div className="space-y-2">
-        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-          Case & Slug Conversion
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {CASE_ACTIONS.map((action) => (
+        {/* Secondary Session Controls Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
             <button
-              key={action.kind}
               type="button"
-              onClick={() => handleTransform(action.kind, action.label)}
-              className="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold surface-subtle surface-interactive text-[#0A1124] dark:text-slate-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+              onClick={handleLoadSample}
+              className="min-h-[38px] inline-flex items-center gap-1.5 font-semibold text-[#2563EB] dark:text-cyan-300 hover:underline cursor-pointer"
             >
-              {action.label}
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Load Sample</span>
             </button>
-          ))}
-        </div>
-      </div>
 
-      {/* Line & Whitespace Cleanup Controls */}
-      <div className="space-y-2">
-        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-          Cleanup & Line Ordering
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {CLEAN_ACTIONS.map((action) => (
             <button
-              key={action.kind}
               type="button"
-              onClick={() => handleTransform(action.kind, action.label)}
-              className="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold surface-subtle surface-interactive text-[#0A1124] dark:text-slate-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+              onClick={() => {
+                setNewSourceDraft('');
+                setShowNewSourceModal((prev) => !prev);
+              }}
+              className="min-h-[38px] inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300 hover:text-[#2563EB] dark:hover:text-cyan-300 cursor-pointer"
             >
-              {action.label}
+              <FilePlus2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>New Source Session</span>
             </button>
-          ))}
+
+            {isModifiedFromOriginal && session.workingText.length > 0 && (
+              <button
+                type="button"
+                onClick={handlePromoteToOriginal}
+                className="min-h-[38px] inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300 hover:text-[#2563EB] dark:hover:text-cyan-300 cursor-pointer"
+              >
+                <span>Set Current as New Original</span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {confirmClear ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleClearClick}
+                  className="min-h-[38px] px-3 rounded-xl bg-red-600 text-white text-xs font-semibold cursor-pointer"
+                >
+                  Confirm Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(false)}
+                  className="min-h-[38px] px-2.5 rounded-xl surface-subtle text-xs font-medium cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={handleClearClick}
+                disabled={!hasText}
+                className="min-h-[38px] px-2.5 rounded-xl inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Clear</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Find & Replace */}
-      <div className="rounded-[16px] surface-subtle p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <p className="text-xs font-semibold text-[#0A1124] dark:text-white">
-            Find & Replace (literal match)
-          </p>
-          <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={caseSensitive}
-              onChange={(e) => setCaseSensitive(e.target.checked)}
-              className="w-4 h-4 rounded accent-[#2563EB]"
-            />
-            <span>Match case</span>
-          </label>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-          <div className="sm:col-span-5">
-            <label htmlFor="uvora-find-input" className="sr-only">
-              Find text
-            </label>
-            <input
-              id="uvora-find-input"
-              type="text"
-              value={findTerm}
-              onChange={(e) => setFindTerm(e.target.value)}
-              placeholder="Find…"
-              className="w-full min-h-[42px] px-3 rounded-xl bg-white dark:bg-[#0A1020] border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
-            />
-          </div>
-          <div className="sm:col-span-5">
-            <label htmlFor="uvora-replace-input" className="sr-only">
-              Replace with
-            </label>
-            <input
-              id="uvora-replace-input"
-              type="text"
-              value={replaceTerm}
-              onChange={(e) => setReplaceTerm(e.target.value)}
-              placeholder="Replace with…"
-              className="w-full min-h-[42px] px-3 rounded-xl bg-white dark:bg-[#0A1020] border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              className="w-full min-h-[42px]"
-              onClick={handleFindReplace}
+      {/* Inline Start New Source Session Panel */}
+      {showNewSourceModal && (
+        <form
+          onSubmit={handleStartNewSourceSubmit}
+          className="rounded-[18px] surface-subtle p-4 space-y-3 border border-[#3B82F6]/30"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="uvora-new-source-input"
+              className="text-xs font-semibold text-[#0A1124] dark:text-white"
             >
-              Replace
+              Start a New Source Text Session
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowNewSourceModal(false)}
+              className="text-xs text-slate-500 hover:text-[#0A1124] dark:hover:text-white cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+          <textarea
+            id="uvora-new-source-input"
+            rows={4}
+            value={newSourceDraft}
+            onChange={(e) => setNewSourceDraft(e.target.value)}
+            placeholder="Paste or type new source text. Restore Original will point to this text…"
+            className="w-full rounded-xl p-3 text-sm bg-white dark:bg-[#090E1C] text-[#0A1124] dark:text-white border border-slate-900/12 dark:border-white/12 focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+          />
+          <div className="flex justify-end gap-2">
+            <Button type="submit" variant="primary" size="sm" disabled={!newSourceDraft}>
+              Load as New Original
             </Button>
           </div>
-        </div>
-      </div>
+        </form>
+      )}
 
-      {/* Accessible Live Feedback & Honest Limitations */}
-      {statusMessage && (
+      {/* Preserved Original Snapshot Inspector */}
+      {session.originalText.length > 0 && (
+        <div className="rounded-[16px] surface-subtle overflow-hidden">
+          <button
+            type="button"
+            aria-expanded={showOriginalPanel}
+            onClick={() => setShowOriginalPanel((prev) => !prev)}
+            className="w-full min-h-[46px] px-4 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6]"
+          >
+            <span className="flex items-center gap-2 min-w-0">
+              <History className="w-4 h-4 text-[#2563EB] dark:text-cyan-300 shrink-0" aria-hidden="true" />
+              <span className="text-xs font-semibold text-[#0A1124] dark:text-white truncate">
+                Preserved Original Snapshot
+              </span>
+              <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                ({Array.from(session.originalText).length} chars)
+              </span>
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150 ${
+                showOriginalPanel ? 'rotate-180' : 'rotate-0'
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+
+          {showOriginalPanel && (
+            <div className="px-4 pb-4 pt-1 border-t border-slate-900/8 dark:border-white/8 space-y-2.5">
+              <pre className="whitespace-pre-wrap break-words font-sans text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed max-h-[160px] overflow-y-auto rounded-xl bg-white/70 dark:bg-[#090E1C]/70 p-3 border border-slate-900/8 dark:border-white/8">
+                {session.originalText}
+              </pre>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Protected while you chain transforms or manually edit the working result.
+                </span>
+                {canRestoreOriginal && (
+                  <button
+                    type="button"
+                    onClick={handleRestoreOriginal}
+                    className="text-xs font-semibold text-[#2563EB] dark:text-cyan-300 hover:underline cursor-pointer"
+                  >
+                    Restore into editor →
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Live Action Status Feedback */}
+      {feedbackText && (
         <p
           role="status"
           aria-live="polite"
@@ -294,12 +470,144 @@ export default function TextFormatterTool() {
               : 'text-emerald-700 dark:text-emerald-400'
           }`}
         >
-          {statusMessage}
+          {feedbackText}
         </p>
       )}
 
+      {/* 3. Case Conversion Controls (Responsive Grid — No Cramped Horizontal Scroll) */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold text-[#0A1124] dark:text-white">
+            Case &amp; Format Transformations
+          </h3>
+          <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={preserveAcronyms}
+              onChange={(e) => setPreserveAcronyms(e.target.checked)}
+              className="w-4 h-4 rounded accent-[#2563EB]"
+            />
+            <span>Preserve ALL-CAPS acronyms in Sentence case</span>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {CASE_ACTIONS.map((action) => (
+            <button
+              key={action.kind}
+              type="button"
+              onClick={() => handleTransform(action.kind, action.label)}
+              disabled={!session.workingText}
+              className="min-h-[52px] px-3.5 py-2 rounded-[14px] surface-subtle surface-interactive text-left disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+            >
+              <span className="block text-xs sm:text-sm font-semibold text-[#0A1124] dark:text-white">
+                {action.label}
+              </span>
+              <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                {action.hint}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 4. Whitespace & Line Cleanup Controls */}
+      <div className="space-y-2">
+        <h3 className="text-xs font-semibold text-[#0A1124] dark:text-white">
+          Whitespace &amp; Line Tools
+        </h3>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {CLEAN_ACTIONS.map((action) => (
+            <button
+              key={action.kind}
+              type="button"
+              onClick={() => handleTransform(action.kind, action.label)}
+              disabled={!session.workingText}
+              className="min-h-[44px] px-3 py-2 rounded-xl surface-subtle surface-interactive text-xs font-semibold text-[#0A1124] dark:text-slate-100 text-left disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+            >
+              {action.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 5. Collapsible Find & Replace */}
+      <div className="rounded-[16px] surface-subtle overflow-hidden">
+        <button
+          type="button"
+          aria-expanded={showFindReplace}
+          onClick={() => setShowFindReplace((prev) => !prev)}
+          className="w-full min-h-[46px] px-4 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6]"
+        >
+          <span className="text-xs font-semibold text-[#0A1124] dark:text-white">
+            Find &amp; Replace (literal match)
+          </span>
+          <ChevronDown
+            className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${
+              showFindReplace ? 'rotate-180' : 'rotate-0'
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+
+        {showFindReplace && (
+          <div className="px-4 pb-4 pt-2 border-t border-slate-900/8 dark:border-white/8 space-y-3">
+            <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={caseSensitive}
+                onChange={(e) => setCaseSensitive(e.target.checked)}
+                className="w-4 h-4 rounded accent-[#2563EB]"
+              />
+              <span>Match exact capitalization</span>
+            </label>
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div className="sm:col-span-5">
+                <label htmlFor="uvora-find-input" className="sr-only">
+                  Find text
+                </label>
+                <input
+                  id="uvora-find-input"
+                  type="text"
+                  value={findTerm}
+                  onChange={(e) => setFindTerm(e.target.value)}
+                  placeholder="Find…"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#090E1C] border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+                />
+              </div>
+              <div className="sm:col-span-5">
+                <label htmlFor="uvora-replace-input" className="sr-only">
+                  Replace with
+                </label>
+                <input
+                  id="uvora-replace-input"
+                  type="text"
+                  value={replaceTerm}
+                  onChange={(e) => setReplaceTerm(e.target.value)}
+                  placeholder="Replace with…"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#090E1C] border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-full min-h-[44px]"
+                  onClick={handleFindReplace}
+                  disabled={!session.workingText || !findTerm}
+                >
+                  Replace
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Honest Linguistic & Privacy Note */}
       <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-        Limitations: Word counts split on whitespace (so hyphenated compounds count as one word, and languages without spaces between words are counted by whitespace blocks). Text stays in memory only and is never stored or uploaded.
+        Notes: Case conversions preserve your spacing and line breaks. Title Case follows standard English minor-word rules and Sentence case cannot automatically identify every proper noun — use <strong>Restore Original</strong> or <strong>Undo</strong> anytime. All text stays locally in browser memory.
       </p>
     </div>
   );

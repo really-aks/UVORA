@@ -1,7 +1,6 @@
-import { ArrowUpRight, LayoutGrid, Search } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { ArrowUpRight, Filter, Search } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { useAppUI } from '../app/providers/AppUIContext';
 import { usePageContextualAction } from '../app/providers/ContextualActionContext';
 import { GlassCard } from '../components/ui/GlassCard';
 import { EmptyState } from '../components/ui/StateDisplay';
@@ -14,14 +13,17 @@ import {
 } from '../data/platformData';
 
 export default function SpacesPage() {
-  const { setDrawerOpen } = useAppUI();
   const [filterText, setFilterText] = useState('');
+  const filterInputRef = useRef<HTMLInputElement>(null);
 
   usePageContextualAction({
-    id: 'spaces-quick-jump',
-    icon: LayoutGrid,
-    label: 'Open Spaces menu',
-    onAction: () => setDrawerOpen(true),
+    id: 'spaces-filter-focus',
+    icon: Filter,
+    label: 'Filter Spaces',
+    onAction: () => {
+      filterInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      window.setTimeout(() => filterInputRef.current?.focus(), 140);
+    },
   });
 
   const filteredSpaces = useMemo(() => {
@@ -45,7 +47,7 @@ export default function SpacesPage() {
             Spaces
           </h1>
           <p className="mt-2 text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed">
-            Each Space is tailored to its purpose — from interactive browser utilities in Tools and progress-tracked study paths in Education to direct Q&A in Answers and copyable templates in Resources.
+            Each Space is tailored to its purpose — from interactive browser utilities in Tools and progress-tracked study paths in Education to direct Q&amp;A in Answers and copyable templates in Resources.
           </p>
         </div>
 
@@ -55,12 +57,13 @@ export default function SpacesPage() {
             aria-hidden="true"
           />
           <input
+            ref={filterInputRef}
             type="search"
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
             placeholder="Filter Spaces or topics…"
             aria-label="Filter Spaces directory"
-            className="w-full min-h-[42px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white"
+            className="w-full min-h-[44px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
           />
         </div>
       </div>

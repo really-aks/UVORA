@@ -2,6 +2,7 @@ import { ArrowRight, Bookmark, BookmarkCheck, Check, Copy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useLibrary } from '../../app/providers/LibraryContext';
+import { SpaceSwitcherStrip } from '../../components/navigation/SpaceSwitcherStrip';
 import { Button } from '../../components/ui/Button';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { EmptyState } from '../../components/ui/StateDisplay';
@@ -39,7 +40,9 @@ export default function ResourcesPage() {
   };
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-5">
+      <SpaceSwitcherStrip />
+
       <GlassCard
         material="crystal"
         accentEdge={visual.edge}

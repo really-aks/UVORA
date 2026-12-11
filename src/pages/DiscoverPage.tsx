@@ -249,7 +249,7 @@ export default function DiscoverPage() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Filter catalog by title, tag, or topic…"
                 aria-label="Filter Discover entries"
-                className="w-full min-h-[42px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white"
+                className="w-full min-h-[42px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
               />
             </div>
 
@@ -258,7 +258,7 @@ export default function DiscoverPage() {
                 aria-label="Filter by category"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="w-full min-h-[42px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-xs text-[#0A1124] dark:text-white"
+                className="w-full min-h-[42px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-xs text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
               >
                 <option value="all" className="bg-white dark:bg-[#0D1324]">All Categories</option>
                 {availableCategories.map((cat) => (
@@ -274,7 +274,7 @@ export default function DiscoverPage() {
                 aria-label="Sort entries"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as DiscoverSort)}
-                className="w-full min-h-[42px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-xs text-[#0A1124] dark:text-white"
+                className="w-full min-h-[42px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-xs text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
               >
                 <option value="featured" className="bg-white dark:bg-[#0D1324]">Editorially Featured</option>
                 <option value="alpha" className="bg-white dark:bg-[#0D1324]">Alphabetical (A–Z)</option>
@@ -332,7 +332,7 @@ export default function DiscoverPage() {
               const visual = SECTION_VISUALS[entry.spaceId];
               const saved = isSaved(entry.id);
               return (
-                <SurfaceCard key={entry.id} variant="solid" className="p-5 flex flex-col justify-between gap-3.5">
+                <SurfaceCard key={entry.id} variant="solid" interactive className="p-5 flex flex-col justify-between gap-3.5">
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-xs text-slate-500 dark:text-slate-400">

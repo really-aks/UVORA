@@ -58,7 +58,7 @@ export const GLASS_MATERIALS: GlassMaterialSpec[] = [
     id: 'deep',
     name: 'Deep Glass',
     blur: '22px · sat 155%',
-    usage: 'Spotlight search, slide drawer & floating mobile dock',
+    usage: 'Spotlight search modals & floating mobile dock',
     darkOpacity: '82% optical obsidian',
     lightOpacity: '88% porcelain sheet',
   },

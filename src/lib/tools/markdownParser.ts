@@ -22,7 +22,7 @@ export type MarkdownBlockNode =
 export function sanitizeMarkdownUrl(rawUrl: string): string | null {
   const trimmed = rawUrl.trim();
   if (!trimmed) return null;
-  if (trimmed.startsWith('/') || trimmed.startsWith('#')) {
+  if ((trimmed.startsWith('/') && !trimmed.startsWith('//')) || trimmed.startsWith('#')) {
     return trimmed;
   }
   try {

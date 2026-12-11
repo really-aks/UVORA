@@ -2,6 +2,7 @@ import { ArrowRight, BookOpen, Bookmark, BookmarkCheck, ChevronDown, ChevronUp }
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useLibrary } from '../../app/providers/LibraryContext';
+import { SpaceSwitcherStrip } from '../../components/navigation/SpaceSwitcherStrip';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { EmptyState } from '../../components/ui/StateDisplay';
 import { SurfaceCard } from '../../components/ui/SurfaceCard';
@@ -47,7 +48,9 @@ export default function TechnologyPage() {
   }, [articles, selectedCategory]);
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-5">
+      <SpaceSwitcherStrip />
+
       <GlassCard
         material="crystal"
         accentEdge={visual.edge}

@@ -11,6 +11,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { usePageContextualAction } from '../../app/providers/ContextualActionContext';
 import { useLibrary } from '../../app/providers/LibraryContext';
+import { SpaceSwitcherStrip } from '../../components/navigation/SpaceSwitcherStrip';
 import { Button } from '../../components/ui/Button';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { EmptyState } from '../../components/ui/StateDisplay';
@@ -58,7 +59,9 @@ export default function EducationPage() {
   }, [lessons, selectedCategory]);
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-5">
+      <SpaceSwitcherStrip />
+
       {/* Space Header + Local Learning Progress */}
       <GlassCard
         material="crystal"

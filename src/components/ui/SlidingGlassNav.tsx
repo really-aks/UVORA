@@ -30,8 +30,6 @@ export interface SlidingGlassNavProps {
   id?: string;
   variant?: 'bottom-dock' | 'top-pill';
   className?: string;
-  /** Optional shared layoutId so the active lens can morph into the compressed Left Circle */
-  lensLayoutId?: string;
   /** Notifies parent dock while user is actively horizontal-scrubbing so scroll morphing pauses */
   onScrubStateChange?: (isScrubbing: boolean) => void;
   /** Optional ref attached to the currently active tab button (or first tab) for keyboard focus handoff */
@@ -45,21 +43,21 @@ export type GestureAxisDecision =
 
 export const LENS_SNAP_SPRING = {
   type: 'spring',
-  stiffness: 440,
+  stiffness: 420,
   damping: 34,
-  mass: 0.65,
+  mass: 0.7,
 } as const;
 
 const SCRUB_AXIS_THRESHOLD_PX = 8;
-const SCRUB_AXIS_RATIO = 1.25;
-const EDGE_RUBBER_BAND_FACTOR = 0.18;
+const SCRUB_AXIS_RATIO = 1.15;
+const EDGE_RUBBER_BAND_FACTOR = 0.16;
 
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 /**
  * Pure helper: disambiguates vertical page scrolling from horizontal dock scrubbing
- * so vertical swipes starting on the dock never fight browser scrolling.
+ * so vertical swipes starting on the dock never fight native page scrolling.
  */
 export function classifyPointerGesture(
   dx: number,
@@ -79,14 +77,47 @@ export function classifyPointerGesture(
 }
 
 /**
+ * Pure helper: computes the initial finger offset relative to the currently
+ * active lens center when a drag begins on the active slot.
+ * Prevents the lens from abruptly jumping toward the fingertip the frame
+ * horizontal scrubbing activates.
+ */
+export function computeDragGrabOffset(
+  startClientX: number,
+  trackLeft: number,
+  trackWidth: number,
+  count: number,
+  activeIndex: number
+): number {
+  if (count <= 0 || trackWidth <= 0 || activeIndex < 0 || activeIndex >= count) {
+    return 0;
+  }
+  const slotWidth = trackWidth / count;
+  const activeSlotLeft = trackLeft + activeIndex * slotWidth;
+  const activeSlotRight = activeSlotLeft + slotWidth;
+
+  if (startClientX >= activeSlotLeft && startClientX <= activeSlotRight) {
+    const activeCenter = activeSlotLeft + slotWidth / 2;
+    const rawOffset = startClientX - activeCenter;
+    const maxOffset = slotWidth * 0.48;
+    return Math.max(-maxOffset, Math.min(maxOffset, rawOffset));
+  }
+
+  return 0;
+}
+
+/**
  * Pure helper: converts a pointer clientX into a continuous pixel lens offset
- * with soft rubber-banding past outer edges and exact nearest-tab resolution.
+ * derived strictly from the measured track geometry, with smooth grab-offset decay,
+ * gentle outer-edge rubber-banding, and exact nearest-tab resolution.
  */
 export function computeContinuousScrubPosition(
   clientX: number,
   trackLeft: number,
   trackWidth: number,
-  count: number
+  count: number,
+  grabOffset = 0,
+  totalDx = 0
 ): { clampedX: number; nearestIndex: number; floatIndex: number } {
   if (count <= 0 || trackWidth <= 0) {
     return { clampedX: 0, nearestIndex: 0, floatIndex: 0 };
@@ -94,7 +125,13 @@ export function computeContinuousScrubPosition(
 
   const slotWidth = trackWidth / count;
   const maxX = Math.max(0, trackWidth - slotWidth);
-  const rawX = clientX - trackLeft - slotWidth / 2;
+
+  // Decay any initial grab offset smoothly over the first 1 slot of travel
+  // so there is zero jump at drag start and exact finger-centering as you glide.
+  const decay = Math.max(0, 1 - Math.abs(totalDx) / Math.max(slotWidth, 1));
+  const effectiveGrabOffset = grabOffset * decay;
+
+  const rawX = clientX - trackLeft - slotWidth / 2 - effectiveGrabOffset;
 
   let clampedX = rawX;
   if (rawX < 0) {
@@ -133,11 +170,13 @@ export function triggerOptionalHapticTick(prefersReducedMotion: boolean): void {
 }
 
 /**
- * Click + Continuous Drag-to-Scrub Liquid Glass Navigation Pill
- * - Preserves direct single-tap & keyboard button navigation.
- * - Uses `touch-action: pan-y` + axis classification so vertical swipes scroll the page naturally.
- * - Tracks continuous finger coordinates via a `MotionValue` (`lensX`) with zero per-pixel
- *   React re-renders, snapping cleanly to the nearest destination on release.
+ * Click + Continuous Drag-to-Scrub Liquid Glass Navigation Bar
+ * - Active destination is strictly derived from React Router via `items[i].active`.
+ * - Uses a single measured inner track coordinate system (`ResizeObserver` + `orientationchange`).
+ * - Tracks continuous finger coordinates directly through a GPU `MotionValue` (`lensX`)
+ *   with zero `layoutId` projection conflicts and zero per-pixel React re-renders.
+ * - Preserves instant taps, native vertical page scrolling (`touch-action: pan-y`),
+ *   clean pointer cancellation/lost-capture recovery, and full keyboard navigation.
  */
 export function SlidingGlassNav({
   items,
@@ -145,7 +184,6 @@ export function SlidingGlassNav({
   id,
   variant = 'bottom-dock',
   className = '',
-  lensLayoutId,
   onScrubStateChange,
   activeButtonRef,
 }: SlidingGlassNavProps) {
@@ -153,10 +191,18 @@ export function SlidingGlassNav({
   const innerTrackRef = useRef<HTMLDivElement | null>(null);
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
+  const count = items.length;
+  const activeIdx = items.findIndex((item) => item.active);
+
+  const activeIdxRef = useRef<number>(activeIdx);
+  activeIdxRef.current = activeIdx;
+
   const activePointerId = useRef<number | null>(null);
   const pointerStartX = useRef<number>(0);
   const pointerStartY = useRef<number>(0);
+  const grabOffsetRef = useRef<number>(0);
   const gestureDecision = useRef<GestureAxisDecision>('undecided');
+  const isScrubbingRef = useRef<boolean>(false);
   const trackMetricsRef = useRef<{ left: number; width: number }>({
     left: 0,
     width: 0,
@@ -173,8 +219,6 @@ export function SlidingGlassNav({
 
   const lensX = useMotionValue(0);
 
-  const count = items.length;
-  const activeIdx = items.findIndex((item) => item.active);
   const visualIndex =
     isScrubbing && scrubNearestIdx !== null ? scrubNearestIdx : activeIdx;
   const hasActiveLens =
@@ -186,57 +230,79 @@ export function SlidingGlassNav({
     animationRef.current = null;
   }, []);
 
+  const measureTrack = useCallback((): { left: number; width: number } => {
+    const el = innerTrackRef.current;
+    if (!el) return trackMetricsRef.current;
+    const rect = el.getBoundingClientRect();
+    const next = { left: rect.left, width: rect.width };
+    trackMetricsRef.current = next;
+    return next;
+  }, []);
+
   const moveLensToIndex = useCallback(
     (targetIdx: number, immediate: boolean) => {
       if (count <= 0 || targetIdx < 0 || targetIdx >= count) return;
-      const width =
-        innerTrackRef.current?.getBoundingClientRect().width ?? trackWidth;
-      if (width <= 0) return;
-      const targetX = (width / count) * targetIdx;
+      const { width } = measureTrack();
+      const effectiveWidth = width > 0 ? width : trackWidth;
+      if (effectiveWidth <= 0) return;
+
+      const targetX = (effectiveWidth / count) * targetIdx;
       stopLensAnimation();
+
       if (immediate || prefersReducedMotion) {
         lensX.set(targetX);
       } else {
         animationRef.current = animate(lensX, targetX, LENS_SNAP_SPRING);
       }
     },
-    [count, lensX, prefersReducedMotion, stopLensAnimation, trackWidth]
+    [count, lensX, measureTrack, prefersReducedMotion, stopLensAnimation, trackWidth]
   );
 
-  // Measure inner track width via ResizeObserver so pixel lens math stays exact across breakpoints.
+  // Measure inner track via ResizeObserver + viewport resize/orientationchange using fresh activeIdxRef.
   useIsomorphicLayoutEffect(() => {
     const el = innerTrackRef.current;
     if (!el) return;
 
-    const updateWidth = () => {
+    const syncGeometry = () => {
       const rect = el.getBoundingClientRect();
       trackMetricsRef.current = { left: rect.left, width: rect.width };
       setTrackWidth(rect.width);
-      if (activeIdx >= 0 && count > 0 && rect.width > 0) {
+
+      // Never overwrite lensX mid-scrub; reposition cleanly when resting on a valid active route.
+      const currentActive = activeIdxRef.current;
+      if (!isScrubbingRef.current && currentActive >= 0 && count > 0 && rect.width > 0) {
         stopLensAnimation();
-        lensX.set((rect.width / count) * activeIdx);
+        lensX.set((rect.width / count) * currentActive);
         hasMeasuredRef.current = true;
       }
     };
 
-    updateWidth();
+    syncGeometry();
 
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(updateWidth);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [count]);
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncGeometry) : null;
+    observer?.observe(el);
 
-  // Synchronize lens position whenever active route index changes outside active scrubbing.
+    window.addEventListener('resize', syncGeometry, { passive: true });
+    window.addEventListener('orientationchange', syncGeometry, { passive: true });
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', syncGeometry);
+      window.removeEventListener('orientationchange', syncGeometry);
+    };
+  }, [count, lensX, stopLensAnimation]);
+
+  // Synchronize lens position whenever router active index changes outside active scrubbing.
   useEffect(() => {
-    if (isScrubbing) return;
+    if (isScrubbingRef.current) return;
     if (activeIdx >= 0 && activeIdx < count) {
       moveLensToIndex(activeIdx, !hasMeasuredRef.current);
       hasMeasuredRef.current = true;
     }
-  }, [activeIdx, count, isScrubbing, moveLensToIndex]);
+  }, [activeIdx, count, moveLensToIndex]);
 
-  // Clean up any timers, animations, and parent scrub flag on unmount.
+  // Clean up timers, animations, and parent scrub flag on unmount.
   useEffect(() => {
     return () => {
       stopLensAnimation();
@@ -251,7 +317,9 @@ export function SlidingGlassNav({
     (element: HTMLElement | null, pointerId: number | null) => {
       activePointerId.current = null;
       gestureDecision.current = 'undecided';
+      grabOffsetRef.current = 0;
       nearestIndexRef.current = null;
+      isScrubbingRef.current = false;
       setIsScrubbing(false);
       setScrubNearestIdx(null);
       onScrubStateChange?.(false);
@@ -273,18 +341,21 @@ export function SlidingGlassNav({
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (count === 0) return;
 
-    const trackEl = innerTrackRef.current;
-    if (trackEl) {
-      const rect = trackEl.getBoundingClientRect();
-      trackMetricsRef.current = { left: rect.left, width: rect.width };
-      if (rect.width !== trackWidth) {
-        setTrackWidth(rect.width);
-      }
+    const { left, width } = measureTrack();
+    if (width > 0 && width !== trackWidth) {
+      setTrackWidth(width);
     }
 
     activePointerId.current = event.pointerId;
     pointerStartX.current = event.clientX;
     pointerStartY.current = event.clientY;
+    grabOffsetRef.current = computeDragGrabOffset(
+      event.clientX,
+      left,
+      width,
+      count,
+      activeIdxRef.current
+    );
     gestureDecision.current = 'undecided';
     suppressClickRef.current = false;
   };
@@ -292,13 +363,14 @@ export function SlidingGlassNav({
   const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
     if (activePointerId.current !== event.pointerId) return;
 
+    const dx = event.clientX - pointerStartX.current;
+    const dy = event.clientY - pointerStartY.current;
+
     if (gestureDecision.current === 'undecided') {
-      const dx = event.clientX - pointerStartX.current;
-      const dy = event.clientY - pointerStartY.current;
       const decision = classifyPointerGesture(dx, dy);
 
       if (decision === 'vertical-scroll') {
-        // Yield cleanly to browser vertical page scroll without capturing pointer.
+        // Yield cleanly to browser vertical scrolling without capturing pointer.
         activePointerId.current = null;
         gestureDecision.current = 'vertical-scroll';
         return;
@@ -306,15 +378,19 @@ export function SlidingGlassNav({
 
       if (decision === 'horizontal-scrub') {
         gestureDecision.current = 'horizontal-scrub';
+        isScrubbingRef.current = true;
         stopLensAnimation();
         setIsScrubbing(true);
         onScrubStateChange?.(true);
 
-        const trackEl = innerTrackRef.current;
-        if (trackEl) {
-          const rect = trackEl.getBoundingClientRect();
-          trackMetricsRef.current = { left: rect.left, width: rect.width };
-        }
+        const { left, width } = measureTrack();
+        grabOffsetRef.current = computeDragGrabOffset(
+          pointerStartX.current,
+          left,
+          width,
+          count,
+          activeIdxRef.current
+        );
 
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -332,10 +408,12 @@ export function SlidingGlassNav({
         event.clientX,
         left,
         width,
-        count
+        count,
+        grabOffsetRef.current,
+        dx
       );
 
-      // Update pixel offset via MotionValue directly — zero React re-renders per pixel.
+      // Update pixel offset directly on the MotionValue — continuous 60fps, zero React re-renders.
       lensX.set(clampedX);
 
       if (nearestIndexRef.current !== nearestIndex) {
@@ -355,13 +433,15 @@ export function SlidingGlassNav({
     if (activePointerId.current !== event.pointerId) return;
 
     const wasScrubbing = gestureDecision.current === 'horizontal-scrub';
-    const capturedTargetIdx = nearestIndexRef.current;
+    const dx = event.clientX - pointerStartX.current;
+    const savedGrabOffset = grabOffsetRef.current;
+    const currentActive = activeIdxRef.current;
 
     resetPointerState(event.currentTarget, event.pointerId);
 
     if (!wasScrubbing) return;
 
-    // Prevent trailing synthetic click after a horizontal scrub gesture.
+    // Prevent trailing synthetic click after a completed horizontal drag gesture.
     suppressClickRef.current = true;
     if (suppressTimerRef.current !== null) {
       window.clearTimeout(suppressTimerRef.current);
@@ -369,23 +449,32 @@ export function SlidingGlassNav({
     suppressTimerRef.current = window.setTimeout(() => {
       suppressClickRef.current = false;
       suppressTimerRef.current = null;
-    }, 100);
+    }, 120);
 
     if (commit) {
       const { left, width } = trackMetricsRef.current;
-      const targetIdx =
-        capturedTargetIdx !== null
-          ? capturedTargetIdx
-          : computeContinuousScrubPosition(event.clientX, left, width, count)
-              .nearestIndex;
+      const { nearestIndex } = computeContinuousScrubPosition(
+        event.clientX,
+        left,
+        width,
+        count,
+        savedGrabOffset,
+        dx
+      );
 
-      moveLensToIndex(targetIdx, false);
-      if (targetIdx !== activeIdx) {
-        items[targetIdx]?.onSelect();
+      moveLensToIndex(nearestIndex, false);
+      if (nearestIndex !== currentActive) {
+        items[nearestIndex]?.onSelect();
       }
-    } else if (activeIdx >= 0) {
-      // Pointer cancelled: smoothly restore original active destination without navigating.
-      moveLensToIndex(activeIdx, false);
+    } else if (currentActive >= 0) {
+      // Cancelled / lost capture: snap cleanly back to active route without navigating.
+      moveLensToIndex(currentActive, false);
+    }
+  };
+
+  const handleLostPointerCapture = (event: PointerEvent<HTMLElement>) => {
+    if (activePointerId.current === event.pointerId) {
+      finishGesture(event, false);
     }
   };
 
@@ -399,6 +488,12 @@ export function SlidingGlassNav({
       event.preventDefault();
       const prev = (idx - 1 + count) % count;
       buttonRefs.current[prev]?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      buttonRefs.current[0]?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      buttonRefs.current[count - 1]?.focus();
     }
   };
 
@@ -413,6 +508,7 @@ export function SlidingGlassNav({
       onPointerMove={handlePointerMove}
       onPointerUp={(e) => finishGesture(e, true)}
       onPointerCancel={(e) => finishGesture(e, false)}
+      onLostPointerCapture={handleLostPointerCapture}
       style={{ touchAction: 'pan-y' }}
       className={`relative select-none rounded-full overflow-hidden ${
         isBottom
@@ -430,7 +526,6 @@ export function SlidingGlassNav({
         }}
       />
 
-      {/* Subtle bottom optical rim for layered glass depth */}
       {isBottom && (
         <span
           aria-hidden="true"
@@ -438,29 +533,28 @@ export function SlidingGlassNav({
         />
       )}
 
-      {/* Inner equal-width track so continuous pixel lens aligns mathematically */}
+      {/* Inner equal-width track: single consistent coordinate system for continuous pixel lens */}
       <div
         ref={innerTrackRef}
         className="relative grid h-full w-full items-center"
         style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
       >
-        {/* Continuous Refractive Liquid Glass Lens (hidden on unmatched 404 routes) */}
+        {/* Continuous Refractive Liquid Glass Lens — driven exclusively by lensX MotionValue */}
         {hasActiveLens && (
           <motion.div
             aria-hidden="true"
-            layoutId={!isScrubbing ? lensLayoutId : undefined}
             animate={
               prefersReducedMotion
-                ? { scaleX: 1, scaleY: 1 }
+                ? { scale: 1 }
                 : {
-                    scaleX: isScrubbing ? 1.07 : 1,
-                    scaleY: isScrubbing ? 1.05 : 1,
+                    scaleX: isScrubbing ? 1.05 : 1,
+                    scaleY: isScrubbing ? 1.04 : 1,
                   }
             }
             transition={
               prefersReducedMotion
-                ? { duration: 0.08 }
-                : { type: 'spring', stiffness: 420, damping: 32 }
+                ? { duration: 0 }
+                : { type: 'spring', stiffness: 460, damping: 34 }
             }
             style={{
               x: lensX,
@@ -469,7 +563,6 @@ export function SlidingGlassNav({
             }}
             className="pointer-events-none absolute inset-y-0 left-0 rounded-full glass-lens will-change-transform overflow-hidden"
           >
-            {/* Internal top crystal highlight inside the floating lens */}
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-2.5 top-0 h-px bg-white/80 dark:bg-white/45"
@@ -521,7 +614,7 @@ export function SlidingGlassNav({
                       : ''
                   } ${
                     isHighlighted && isScrubbing && !prefersReducedMotion
-                      ? 'scale-[1.12]'
+                      ? 'scale-[1.08]'
                       : ''
                   }`}
                   aria-hidden="true"

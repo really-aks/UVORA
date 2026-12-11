@@ -10,8 +10,6 @@ export interface AppUIContextValue {
   isSearchOpen: boolean;
   openSearch: (initialQuery?: string, initialScope?: 'all' | CoreSpaceId) => void;
   closeSearch: () => void;
-  isDrawerOpen: boolean;
-  setDrawerOpen: (open: boolean) => void;
 }
 
 export const AppUIContext = createContext<AppUIContextValue | null>(null);

@@ -17,39 +17,44 @@ function InnerAppProviders({ children }: AppProvidersProps) {
   const navigate = useNavigate();
   const { settings, resolvedTheme, isDark, toggleThemeQuick, selectThemeQuick } = useSettings();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [searchSeedQuery, setSearchSeedQuery] = useState('');
-  const [searchSeedScope, setSearchSeedScope] = useState<'all' | CoreSpaceId>('all');
-  const [isDrawerOpen, setDrawerOpen] = useState(false);
+  const [searchSeed, setSearchSeed] = useState<{
+    query?: string;
+    scope?: 'all' | CoreSpaceId;
+    version: number;
+  }>({
+    scope: settings.defaultSearchScope,
+    version: 0,
+  });
 
   const openSearch = useCallback(
-    (initialQuery = '', initialScope?: 'all' | CoreSpaceId) => {
-      setDrawerOpen(false);
-      setSearchSeedQuery(initialQuery);
-      setSearchSeedScope(initialScope ?? settings.defaultSearchScope);
+    (initialQuery?: string, initialScope?: 'all' | CoreSpaceId) => {
+      if (initialQuery !== undefined || initialScope !== undefined) {
+        setSearchSeed((prev) => ({
+          query: initialQuery,
+          scope: initialScope,
+          version: prev.version + 1,
+        }));
+      }
       setIsSearchOpen(true);
     },
-    [settings.defaultSearchScope]
+    []
   );
 
   const closeSearch = useCallback(() => {
     setIsSearchOpen(false);
-    setSearchSeedQuery('');
-    setSearchSeedScope(settings.defaultSearchScope);
-  }, [settings.defaultSearchScope]);
+  }, []);
 
   // Global keyboard shortcut: Cmd/Ctrl + K toggles Universal Search from any route
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        setDrawerOpen(false);
-        setSearchSeedScope(settings.defaultSearchScope);
         setIsSearchOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [settings.defaultSearchScope]);
+  }, []);
 
   const handleSelectSection = useCallback(
     (sectionId: CoreSpaceId) => {
@@ -85,8 +90,6 @@ function InnerAppProviders({ children }: AppProvidersProps) {
       isSearchOpen,
       openSearch,
       closeSearch,
-      isDrawerOpen,
-      setDrawerOpen,
     }),
     [
       resolvedTheme,
@@ -96,7 +99,6 @@ function InnerAppProviders({ children }: AppProvidersProps) {
       isSearchOpen,
       openSearch,
       closeSearch,
-      isDrawerOpen,
     ]
   );
 
@@ -108,8 +110,9 @@ function InnerAppProviders({ children }: AppProvidersProps) {
 
           <UniversalSearchModal
             isOpen={isSearchOpen}
-            initialQuery={searchSeedQuery}
-            initialScope={searchSeedScope}
+            initialQuery={searchSeed.query}
+            initialScope={searchSeed.scope ?? settings.defaultSearchScope}
+            seedVersion={searchSeed.version}
             saveHistory={settings.saveSearchHistory}
             onClose={closeSearch}
             onSelectSection={handleSelectSection}

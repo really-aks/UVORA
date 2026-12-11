@@ -176,7 +176,7 @@
     0 12px 28px -16px rgba(0, 0, 0, 0.75),
     inset 0 1px 0 rgba(255, 255, 255, 0.24);
 
-  /* D. Deep Glass (Dark) — floating docks, slide drawer, spotlight modals */
+  /* D. Deep Glass (Dark) — floating docks & spotlight modals */
   --glass-deep-bg: rgba(11, 15, 28, 0.82);
   --glass-deep-border: rgba(255, 255, 255, 0.15);
   --glass-deep-shadow:
@@ -330,12 +330,21 @@ html {
 }
 
 .surface-interactive:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
   border-color: var(--uvora-surface-border-hover);
+  box-shadow:
+    0 16px 32px -20px rgba(37, 99, 235, 0.2),
+    0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.dark .surface-interactive:hover {
+  box-shadow:
+    0 20px 38px -20px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .surface-interactive:active {
-  transform: translateY(0px) scale(0.99);
+  transform: translateY(0px) scale(0.988);
 }
 
 /* ==========================================================================

@@ -496,6 +496,8 @@ export default function LibraryPage() {
             <EmptyState
               title="No reading history yet"
               description="Entries and tools you open will appear here automatically so you can pick up right where you left off."
+              actionLabel="Browse Discover"
+              onAction={() => navigate('/discover')}
             />
           ) : (
             <div className="space-y-2.5">
@@ -503,10 +505,10 @@ export default function LibraryPage() {
                 const space = getSectionById(entry.spaceId);
                 const visual = SECTION_VISUALS[entry.spaceId];
                 return (
-                  <SurfaceCard key={entry.id} variant="solid" className="p-4">
+                  <SurfaceCard key={entry.id} variant="solid" interactive className="p-0 overflow-hidden">
                     <Link
                       to={getEntryPath(entry)}
-                      className="flex items-center justify-between gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] rounded-lg"
+                      className="p-4 flex items-center justify-between gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6] rounded-[22px]"
                     >
                       <div className="min-w-0">
                         <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -524,7 +526,7 @@ export default function LibraryPage() {
                           {entry.title}
                         </h2>
                       </div>
-                      <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+                      <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#2563EB] dark:group-hover:text-cyan-300 shrink-0 transition-colors" aria-hidden="true" />
                     </Link>
                   </SurfaceCard>
                 );
@@ -541,18 +543,25 @@ export default function LibraryPage() {
             <EmptyState
               title="No saved tools yet"
               description="Bookmark your frequently used UVORA utilities from the Tools Space to keep them one tap away."
+              actionLabel="Open Tools Space"
+              onAction={() => navigate('/spaces/tools')}
             />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {savedTools.map((tool) => (
-                <SurfaceCard key={tool.id} variant="solid" className="p-4 flex items-center justify-between gap-3">
-                  <Link to={getEntryPath(tool)} className="min-w-0 flex-1 group">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{tool.category}</p>
-                    <h2 className="mt-0.5 font-display text-base font-bold text-[#0A1124] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-cyan-300">
-                      {tool.title}
-                    </h2>
+                <SurfaceCard key={tool.id} variant="solid" interactive className="p-0 overflow-hidden">
+                  <Link
+                    to={getEntryPath(tool)}
+                    className="p-4 flex items-center justify-between gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6] rounded-[22px]"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{tool.category}</p>
+                      <h2 className="mt-0.5 font-display text-base font-bold text-[#0A1124] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-cyan-300 transition-colors">
+                        {tool.title}
+                      </h2>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#2563EB] dark:group-hover:text-cyan-300 shrink-0 transition-colors" aria-hidden="true" />
                   </Link>
-                  <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
                 </SurfaceCard>
               ))}
             </div>
@@ -567,18 +576,25 @@ export default function LibraryPage() {
             <EmptyState
               title="No saved resources yet"
               description="Save checklists, token specifications, or module templates from Resources to access them quickly here."
+              actionLabel="Open Resources Space"
+              onAction={() => navigate('/spaces/resources')}
             />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {savedResources.map((res) => (
-                <SurfaceCard key={res.id} variant="solid" className="p-4 flex items-center justify-between gap-3">
-                  <Link to={getEntryPath(res)} className="min-w-0 flex-1 group">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{res.category}</p>
-                    <h2 className="mt-0.5 font-display text-base font-bold text-[#0A1124] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-cyan-300">
-                      {res.title}
-                    </h2>
+                <SurfaceCard key={res.id} variant="solid" interactive className="p-0 overflow-hidden">
+                  <Link
+                    to={getEntryPath(res)}
+                    className="p-4 flex items-center justify-between gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6] rounded-[22px]"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{res.category}</p>
+                      <h2 className="mt-0.5 font-display text-base font-bold text-[#0A1124] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-cyan-300 transition-colors">
+                        {res.title}
+                      </h2>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#2563EB] dark:group-hover:text-cyan-300 shrink-0 transition-colors" aria-hidden="true" />
                   </Link>
-                  <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
                 </SurfaceCard>
               ))}
             </div>

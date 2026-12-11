@@ -38,7 +38,7 @@ export interface KeyboardObstructionMetrics {
 export interface UseKeyboardObstructionOptions {
   /** Only attach listeners on mobile/tablet viewports (< 1024px) */
   enabled: boolean;
-  /** True when UniversalSearchModal or SlideGlassDrawer is already open above the dock */
+  /** True when UniversalSearchModal is already open above the dock */
   modalOverlayOpen: boolean;
 }
 

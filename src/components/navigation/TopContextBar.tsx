@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, Menu, Search } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Search } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { normalizePathname } from '../../app/routing/navState';
 import {
@@ -14,8 +14,6 @@ interface TopContextBarProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onOpenSearch: () => void;
-  isDrawerOpen: boolean;
-  onOpenDrawer: () => void;
 }
 
 interface RouteMeta {
@@ -158,17 +156,18 @@ function getRouteMeta(rawPathname: string): RouteMeta {
   };
 }
 
+const PRIMARY_ROOT_PATHS = new Set(['/', '/discover', '/spaces', '/library', '/more']);
+
 export function TopContextBar({
   theme,
   onToggleTheme,
   onOpenSearch,
-  isDrawerOpen,
-  onOpenDrawer,
 }: TopContextBarProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const normalized = normalizePathname(pathname);
   const meta = getRouteMeta(normalized);
+  const isPrimaryRoot = PRIMARY_ROOT_PATHS.has(normalized);
   const isHome = normalized === '/';
 
   const handleBack = () => {
@@ -190,31 +189,29 @@ export function TopContextBar({
   return (
     <header className="relative lg:sticky lg:top-0 z-20 pt-3 lg:pt-3.5 pb-1">
       <div className="w-full max-w-[1140px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
-        {/* Left: Mobile Drawer/Back + Brand/Title; Desktop Contextual Breadcrumbs */}
+        {/* Left: Mobile Brand/Context or Back button; Desktop Contextual Breadcrumbs */}
         <div className="flex items-center gap-2 min-w-0">
-          {/* Mobile Slide Drawer Trigger */}
-          <button
-            type="button"
-            onClick={onOpenDrawer}
-            aria-label="Open navigation drawer"
-            aria-expanded={isDrawerOpen}
-            className="lg:hidden min-h-[44px] min-w-[44px] rounded-full glass-frosted glass-interactive flex items-center justify-center text-[#0A1124] dark:text-slate-100 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
-          >
-            <Menu className="w-[18px] h-[18px]" aria-hidden="true" />
-          </button>
-
-          {/* Mobile Title or Brand */}
-          <div className="lg:hidden flex items-center gap-1.5 min-w-0">
-            {isHome ? (
-              <Link
-                to="/"
-                className="inline-flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
-              >
-                <UvoraEmblem size={28} />
-                <span className="font-display text-lg font-bold tracking-tight text-[#0A1124] dark:text-white whitespace-nowrap">
-                  UVORA
-                </span>
-              </Link>
+          <div className="lg:hidden flex items-center gap-2 min-w-0">
+            {isPrimaryRoot ? (
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Link
+                  to="/"
+                  aria-label="UVORA Home"
+                  className="inline-flex items-center gap-2 py-1 rounded-full shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+                >
+                  <UvoraEmblem size={28} />
+                  {isHome && (
+                    <span className="font-display text-lg font-bold tracking-tight text-[#0A1124] dark:text-white whitespace-nowrap">
+                      UVORA
+                    </span>
+                  )}
+                </Link>
+                {!isHome && (
+                  <span className="font-display text-lg font-bold tracking-tight text-[#0A1124] dark:text-white truncate">
+                    {meta.mobileTitle}
+                  </span>
+                )}
+              </div>
             ) : (
               <>
                 {meta.parentPath && (
@@ -222,7 +219,7 @@ export function TopContextBar({
                     type="button"
                     onClick={handleBack}
                     aria-label="Go back"
-                    className="min-h-[44px] min-w-[44px] rounded-full glass-frosted flex items-center justify-center text-[#0A1124] dark:text-slate-100 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+                    className="min-h-[44px] min-w-[44px] rounded-full glass-frosted glass-interactive flex items-center justify-center text-[#0A1124] dark:text-slate-100 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
                   >
                     <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
                   </button>

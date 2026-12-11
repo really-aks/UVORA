@@ -1,7 +1,6 @@
 import { Compass, type LucideIcon } from 'lucide-react';
 import {
   AnimatePresence,
-  LayoutGroup,
   motion,
   useReducedMotion,
 } from 'motion/react';
@@ -32,9 +31,7 @@ export interface AdaptiveGlassDockProps {
   items: SlidingNavItem[];
   activeNav: PrimaryNavId | null;
   activeSpaceId: CoreSpaceId | null;
-  /** Future Phase 5 Settings seam; defaults to `'auto'` with no Settings UI built yet */
   mode?: DockScrollMode;
-  /** Optional external hide signal layered with automatic soft-keyboard obstruction detection */
   isObstructedByKeyboard?: boolean;
 }
 
@@ -42,11 +39,11 @@ const MORPH_SPRING = {
   type: 'spring',
   stiffness: 380,
   damping: 32,
-  mass: 0.85,
+  mass: 0.82,
 } as const;
 
 const REDUCED_TRANSITION = {
-  duration: 0.08,
+  duration: 0.06,
   ease: 'linear',
 } as const;
 
@@ -74,14 +71,12 @@ function useMediaQuery(query: string, fallback: boolean): boolean {
 
 /**
  * Two-State Adaptive Liquid Glass Mobile Navigation Dock
- * - Expanded: Clean single-row 5-destination Liquid Glass dock
- *   (Home, Discover, Spaces, Library, More) with continuous drag-to-scrub lens.
- *   No Search pill is rendered in Expanded mode (Search stays accessible via
- *   TopContextBar, SlideGlassDrawer, and Cmd/Ctrl+K).
+ * - Expanded: Balanced 5-destination Liquid Glass dock (Home, Discover, Spaces, Library, More)
+ *   with continuous finger-tracked drag-to-scrub lens and NO Search pill.
  * - Compressed: Single horizontal row with Active Destination Circle (Left),
- *   Universal Search Pill (Center), and a conditional Contextual Action Circle
- *   (Right) rendered ONLY when the active route declares a genuine working action.
- * - Hidden at `>= 1024px` (`lg:hidden`) so DesktopSidebar & TopContextBar stay untouched.
+ *   Universal Search Pill (Center), and conditional Contextual Action Circle (Right)
+ *   rendered ONLY when the active route declares a genuine working action.
+ * - Hidden at >= 1024px (lg:hidden) so desktop uses DesktopSidebar cleanly.
  */
 export function AdaptiveGlassDock({
   items,
@@ -91,17 +86,15 @@ export function AdaptiveGlassDock({
   isObstructedByKeyboard = false,
 }: AdaptiveGlassDockProps) {
   const prefersReducedMotion = Boolean(useReducedMotion());
-  const { isSearchOpen, openSearch, isDrawerOpen } = useAppUI();
+  const { isSearchOpen, openSearch } = useAppUI();
   const contextualAction = useContextualAction();
 
-  // Only attach window scroll & keyboard obstruction listeners on mobile/tablet viewports (< 1024px).
   const isMobileViewport = useMediaQuery('(max-width: 1023px)', true);
-  // Short landscape phones default to compact until manually expanded.
   const isShortLandscape = useMediaQuery('(max-height: 500px)', false);
 
   const detectedKeyboardObstruction = useKeyboardObstruction({
     enabled: isMobileViewport,
-    modalOverlayOpen: isSearchOpen || isDrawerOpen,
+    modalOverlayOpen: isSearchOpen,
   });
   const effectiveKeyboardObstructed =
     isObstructedByKeyboard || detectedKeyboardObstruction;
@@ -123,17 +116,15 @@ export function AdaptiveGlassDock({
   const { isCompressed, expandManually } = useAdaptiveDockScroll({
     mode: effectiveMode,
     enabled: isMobileViewport && !effectiveKeyboardObstructed,
-    paused: isSearchOpen || isDrawerOpen || isScrubbing || isFocusWithin,
+    paused: isSearchOpen || isScrubbing || isFocusWithin,
   });
 
-  // Reset temporary landscape manual override if viewport leaves short landscape
   useEffect(() => {
     if (!isShortLandscape) {
       setLandscapeManualExpand(false);
     }
   }, [isShortLandscape]);
 
-  // Transfer keyboard focus smoothly into the active tab after expanding from Compressed Left Circle
   useEffect(() => {
     if (!isCompressed && pendingFocusRestoreRef.current) {
       pendingFocusRestoreRef.current = false;
@@ -212,7 +203,6 @@ export function AdaptiveGlassDock({
           : 'opacity-100 translate-y-0'
       }`}
     >
-      {/* Polite screen-reader status announcer for explicit expand/collapse */}
       <span className="sr-only" role="status" aria-live="polite">
         {liveAnnouncement}
       </span>
@@ -227,134 +217,127 @@ export function AdaptiveGlassDock({
             : 'pointer-events-auto'
         }`}
       >
-        <LayoutGroup id="uvora-adaptive-dock">
-          <div style={gridStyle}>
-            {/* Mutually Exclusive Ternary: Compressed 3/2-Element Row <-> Expanded 5-Destination Dock */}
-            {isCompressed ? (
-              <>
-                {/* Left: Active Destination Circle */}
-                <div
-                  style={{ gridRow: 1, gridColumn: '1 / 2' }}
-                  className="relative w-[var(--dock-circle)] h-[var(--dock-circle)] shrink-0"
-                >
-                  <motion.button
-                    type="button"
-                    onClick={handleExpandFromCircle}
-                    aria-label={
-                      activeItem
-                        ? `Current section: ${activeItem.label}. Expand navigation bar`
-                        : 'Expand navigation bar'
-                    }
-                    aria-expanded={false}
-                    aria-controls="uvora-primary-dock"
-                    initial={
-                      activeNav === null || prefersReducedMotion
-                        ? { opacity: 0, scale: prefersReducedMotion ? 1 : 0.88 }
-                        : false
-                    }
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={transition}
-                    className="relative w-full h-full rounded-full glass-dock-circle flex items-center justify-center cursor-pointer active:scale-[0.96] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
-                  >
-                    {/* Shared-origin refractive lens fill morphing from active expanded tab */}
-                    {activeNav !== null && (
-                      <motion.span
-                        aria-hidden="true"
-                        layoutId={
-                          prefersReducedMotion ? undefined : 'uvora-active-pill'
-                        }
-                        transition={transition}
-                        style={{ borderRadius: 9999 }}
-                        className="pointer-events-none absolute inset-[4px] rounded-full glass-lens"
-                      />
-                    )}
-                    <ActiveIcon
-                      strokeWidth={2.15}
-                      className={`relative z-10 w-[19px] h-[19px] ${
-                        activeNav !== null
-                          ? 'text-[#2563EB] dark:text-[#38BDF8]'
-                          : 'text-slate-600 dark:text-slate-300'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    {/* Subtle Space indicator dot when deep inside a specific Space */}
-                    {activeNav === 'spaces' && activeSpaceVisual && (
-                      <span
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute bottom-[7px] w-1.5 h-1.5 rounded-full bg-current ${activeSpaceVisual.accentText}`}
-                      />
-                    )}
-                  </motion.button>
-                </div>
-
-                {/* Centre: Compressed Universal Search Pill */}
-                <DockSearchPill
-                  key="uvora-dock-search"
-                  isSearchOpen={isSearchOpen}
-                  onOpenSearch={openSearch}
-                  gridStyle={searchGridStyle}
-                />
-
-                {/* Right: Conditional Contextual Action Circle (genuine working actions only) */}
-                <AnimatePresence mode="popLayout">
-                  {showRightCircle && contextualAction && (
-                    <motion.div
-                      key={`ctx-circle-${contextualAction.id}`}
-                      layout={prefersReducedMotion ? false : 'position'}
-                      initial={{
-                        opacity: 0,
-                        scale: prefersReducedMotion ? 1 : 0.8,
-                      }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{
-                        opacity: 0,
-                        scale: prefersReducedMotion ? 1 : 0.8,
-                      }}
-                      transition={
-                        prefersReducedMotion
-                          ? REDUCED_TRANSITION
-                          : { duration: 0.14, ease: [0.16, 1, 0.3, 1] }
-                      }
-                      style={{ gridRow: 1, gridColumn: '3 / 4' }}
-                      className="relative w-[var(--dock-circle)] h-[var(--dock-circle)] shrink-0"
-                    >
-                      <button
-                        type="button"
-                        onClick={contextualAction.onAction}
-                        disabled={contextualAction.disabled}
-                        aria-label={contextualAction.label}
-                        aria-pressed={contextualAction.ariaPressed}
-                        className={`w-full h-full rounded-full glass-dock-circle flex items-center justify-center cursor-pointer active:scale-[0.95] transition-transform disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${contextualToneClasses}`}
-                      >
-                        <contextualAction.icon
-                          strokeWidth={2}
-                          className="w-[19px] h-[19px]"
-                          aria-hidden="true"
-                        />
-                      </button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </>
-            ) : (
-              /* Expanded: Pure, balanced 5-destination Liquid Glass floating dock (no Search pill) */
-              <div style={{ gridRow: 1, gridColumn: '1 / -1' }} className="min-w-0">
-                <SlidingGlassNav
-                  id="uvora-primary-dock"
-                  items={items}
-                  ariaLabel="Primary mobile navigation (tap or slide)"
-                  variant="bottom-dock"
-                  className="w-full"
-                  lensLayoutId={
-                    prefersReducedMotion ? undefined : 'uvora-active-pill'
+        <div style={gridStyle}>
+          {isCompressed ? (
+            <>
+              {/* Left: Active Destination Circle */}
+              <div
+                style={{ gridRow: 1, gridColumn: '1 / 2' }}
+                className="relative w-[var(--dock-circle)] h-[var(--dock-circle)] shrink-0"
+              >
+                <motion.button
+                  type="button"
+                  onClick={handleExpandFromCircle}
+                  aria-label={
+                    activeItem
+                      ? `Current section: ${activeItem.label}. Expand navigation bar`
+                      : 'Expand navigation bar'
                   }
-                  onScrubStateChange={setIsScrubbing}
-                  activeButtonRef={activeTabButtonRef}
-                />
+                  aria-expanded={false}
+                  aria-controls="uvora-primary-dock"
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 1 }
+                      : { opacity: 0, scale: 0.9 }
+                  }
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={transition}
+                  className="relative w-full h-full rounded-full glass-dock-circle flex items-center justify-center cursor-pointer active:scale-[0.95] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+                >
+                  {activeNav !== null && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-[4px] rounded-full glass-lens"
+                    />
+                  )}
+                  <ActiveIcon
+                    strokeWidth={2.15}
+                    className={`relative z-10 w-[19px] h-[19px] ${
+                      activeNav !== null
+                        ? 'text-[#2563EB] dark:text-[#38BDF8]'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {activeNav === 'spaces' && activeSpaceVisual && (
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute bottom-[7px] w-1.5 h-1.5 rounded-full bg-current ${activeSpaceVisual.accentText}`}
+                    />
+                  )}
+                </motion.button>
               </div>
-            )}
-          </div>
-        </LayoutGroup>
+
+              {/* Centre: Compressed Universal Search Pill */}
+              <DockSearchPill
+                key="uvora-dock-search"
+                isSearchOpen={isSearchOpen}
+                onOpenSearch={openSearch}
+                gridStyle={searchGridStyle}
+              />
+
+              {/* Right: Conditional Contextual Action Circle (genuine working actions only) */}
+              <AnimatePresence mode="popLayout">
+                {showRightCircle && contextualAction && (
+                  <motion.div
+                    key={`ctx-circle-${contextualAction.id}`}
+                    initial={{
+                      opacity: 0,
+                      scale: prefersReducedMotion ? 1 : 0.85,
+                    }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{
+                      opacity: 0,
+                      scale: prefersReducedMotion ? 1 : 0.85,
+                    }}
+                    transition={
+                      prefersReducedMotion
+                        ? REDUCED_TRANSITION
+                        : { duration: 0.14, ease: [0.16, 1, 0.3, 1] }
+                    }
+                    style={{ gridRow: 1, gridColumn: '3 / 4' }}
+                    className="relative w-[var(--dock-circle)] h-[var(--dock-circle)] shrink-0"
+                  >
+                    <button
+                      type="button"
+                      onClick={contextualAction.onAction}
+                      disabled={contextualAction.disabled}
+                      aria-label={contextualAction.label}
+                      aria-pressed={contextualAction.ariaPressed}
+                      className={`w-full h-full rounded-full glass-dock-circle flex items-center justify-center cursor-pointer active:scale-[0.95] transition-transform disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${contextualToneClasses}`}
+                    >
+                      <contextualAction.icon
+                        strokeWidth={2}
+                        className="w-[19px] h-[19px]"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </>
+          ) : (
+            /* Expanded: Pure 5-destination Liquid Glass floating dock (no Search pill) */
+            <motion.div
+              key="uvora-expanded-dock"
+              initial={prefersReducedMotion ? false : { opacity: 0.88, scale: 0.985 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={transition}
+              style={{ gridRow: 1, gridColumn: '1 / -1' }}
+              className="min-w-0"
+            >
+              <SlidingGlassNav
+                id="uvora-primary-dock"
+                items={items}
+                ariaLabel="Primary mobile navigation (tap or slide)"
+                variant="bottom-dock"
+                className="w-full"
+                onScrubStateChange={setIsScrubbing}
+                activeButtonRef={activeTabButtonRef}
+              />
+            </motion.div>
+          )}
+        </div>
       </div>
     </div>
   );

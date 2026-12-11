@@ -1,7 +1,8 @@
 /**
  * Pure, deterministic text analysis & transformation logic for UVORA's
  * Clean Text & Case Formatter tool.
- * Handles Unicode letters/graphemes cleanly without external dependencies.
+ * Preserves line breaks, spacing, punctuation, and Unicode characters unless
+ * an operation explicitly targets whitespace/lines.
  */
 
 export interface TextMetrics {
@@ -19,6 +20,7 @@ export type TextTransformKind =
   | 'lowercase'
   | 'title'
   | 'sentence'
+  | 'alternating'
   | 'slug'
   | 'trim-whitespace'
   | 'remove-blank-lines'
@@ -26,6 +28,11 @@ export type TextTransformKind =
   | 'dedupe-lines-ci'
   | 'sort-asc'
   | 'sort-desc';
+
+export interface TextTransformOptions {
+  /** When true, Sentence case preserves standalone 2+ letter ALL-CAPS acronyms (e.g. UVORA, API) in mixed-case text. */
+  preserveAcronyms?: boolean;
+}
 
 const MINOR_TITLE_WORDS = new Set([
   'a',
@@ -50,9 +57,7 @@ const MINOR_TITLE_WORDS = new Set([
 ]);
 
 /**
- * Computes live metrics for arbitrary text.
- * Word count splits on whitespace after trimming so hyphenated words and
- * non-Latin Unicode words are counted consistently.
+ * Computes live metrics for arbitrary text without mutating or trimming input.
  */
 export function analyzeText(input: string): TextMetrics {
   if (!input) {
@@ -91,35 +96,132 @@ export function analyzeText(input: string): TextMetrics {
   };
 }
 
-export function toTitleCase(input: string): string {
-  const words = input.split(/(\s+)/);
-  const nonSpaceIndices: number[] = [];
-  words.forEach((token, idx) => {
-    if (token.trim().length > 0) nonSpaceIndices.push(idx);
+function capitalizeWordPart(part: string, forceCapitalize: boolean): string {
+  const lower = part.toLocaleLowerCase();
+  const coreLetters = lower.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  if (!forceCapitalize && coreLetters && MINOR_TITLE_WORDS.has(coreLetters)) {
+    return lower;
+  }
+  // Capitalize first Unicode letter while preserving leading punctuation and apostrophe contractions (don't, it's)
+  return lower.replace(/^([^\p{L}]*)(\p{L})/u, (_, prefix: string, first: string) => {
+    return `${prefix}${first.toLocaleUpperCase()}`;
   });
-  const firstWordIdx = nonSpaceIndices[0] ?? -1;
-  const lastWordIdx = nonSpaceIndices[nonSpaceIndices.length - 1] ?? -1;
+}
 
-  return words
-    .map((token, idx) => {
-      if (!token.trim()) return token;
-      const lower = token.toLocaleLowerCase();
-      if (idx !== firstWordIdx && idx !== lastWordIdx && MINOR_TITLE_WORDS.has(lower)) {
-        return lower;
+/**
+ * Title Case: handles multi-line text, preserves exact spacing & line breaks,
+ * handles hyphenated compounds (real-time -> Real-Time), keeps apostrophe
+ * contractions natural (don't -> Don't), and lowercases common English minor words
+ * when not first or last on a line.
+ */
+export function toTitleCase(input: string): string {
+  if (!input) return '';
+
+  return input
+    .split(/(\r\n|\n|\r)/)
+    .map((lineOrBreak) => {
+      if (lineOrBreak === '\n' || lineOrBreak === '\r\n' || lineOrBreak === '\r') {
+        return lineOrBreak;
       }
-      return lower.replace(/^(\p{P}*)(\p{L})/u, (_, punct: string, first: string) => {
-        return `${punct}${first.toLocaleUpperCase()}`;
+
+      const tokens = lineOrBreak.split(/([ \t]+)/);
+      const wordIndices: number[] = [];
+      tokens.forEach((tok, idx) => {
+        if (tok.trim().length > 0) wordIndices.push(idx);
       });
+      const firstIdx = wordIndices[0] ?? -1;
+      const lastIdx = wordIndices[wordIndices.length - 1] ?? -1;
+
+      return tokens
+        .map((token, idx) => {
+          if (!token.trim()) return token;
+          const isBoundary = idx === firstIdx || idx === lastIdx;
+
+          if (token.includes('-') || token.includes('/')) {
+            const parts = token.split(/([-/])/);
+            let wordPos = 0;
+            const wordCount = parts.filter((p) => p !== '-' && p !== '/').length;
+            return parts
+              .map((part) => {
+                if (part === '-' || part === '/') return part;
+                const forceCap =
+                  isBoundary || wordPos === 0 || wordPos === wordCount - 1;
+                wordPos += 1;
+                return capitalizeWordPart(part, forceCap);
+              })
+              .join('');
+          }
+
+          return capitalizeWordPart(token, isBoundary);
+        })
+        .join('');
     })
     .join('');
 }
 
-export function toSentenceCase(input: string): string {
-  const lower = input.toLocaleLowerCase();
-  return lower.replace(
-    /(^\s*|[.!?]\s+|\n+\s*)(\p{L})/gu,
+/**
+ * Sentence case: capitalizes the first letter after start-of-text, line breaks,
+ * or terminal punctuation (. ! ?). Preserves exact whitespace and line breaks.
+ * When `preserveAcronyms` is enabled on mixed-case text, keeps standalone 2+
+ * uppercase-letter acronyms (e.g. UVORA, API) intact.
+ */
+export function toSentenceCase(
+  input: string,
+  options: { preserveAcronyms?: boolean } = {}
+): string {
+  if (!input) return '';
+
+  const { preserveAcronyms = false } = options;
+
+  // Preserve acronyms only when text actually contains lowercase letters (so ALL-CAPS shouts still normalize cleanly)
+  const hasLowercase = /\p{Ll}/u.test(input);
+  const acronymMap = new Map<string, string>();
+  let working = input;
+
+  if (preserveAcronyms && hasLowercase) {
+    let idx = 0;
+    working = input.replace(/(^|[^\p{L}\p{N}])(\p{Lu}{2,})(?=$|[^\p{L}\p{N}])/gu, (match, lead: string, word: string) => {
+      const placeholder = `\uE000acr${idx++}\uE001`;
+      acronymMap.set(placeholder, word);
+      return `${lead}${placeholder}`;
+    });
+  }
+
+  let transformed = working.toLocaleLowerCase();
+  transformed = transformed.replace(
+    /(^\s*|[.!?…]+["'”’)\]]*\s+|\r?\n\s*)(\p{L})/gu,
     (_, prefix: string, letter: string) => `${prefix}${letter.toLocaleUpperCase()}`
   );
+
+  if (acronymMap.size > 0) {
+    acronymMap.forEach((word, placeholder) => {
+      transformed = transformed.replace(placeholder, word);
+    });
+  }
+
+  return transformed;
+}
+
+/**
+ * Alternating case (e.g. "Hello World" -> "hElLo WoRlD").
+ * Advances alternation strictly on Unicode letters so spaces, numbers,
+ * punctuation, and emoji stay untouched and rhythm stays consistent.
+ */
+export function toAlternatingCase(input: string): string {
+  if (!input) return '';
+  let upperNext = false;
+  const result: string[] = [];
+
+  for (const ch of Array.from(input)) {
+    if (/\p{L}/u.test(ch)) {
+      result.push(upperNext ? ch.toLocaleUpperCase() : ch.toLocaleLowerCase());
+      upperNext = !upperNext;
+    } else {
+      result.push(ch);
+    }
+  }
+
+  return result.join('');
 }
 
 export function toUrlSlug(input: string): string {
@@ -171,7 +273,11 @@ export function sortLines(input: string, direction: 'asc' | 'desc' = 'asc'): str
   return (direction === 'desc' ? sorted.reverse() : sorted).join('\n');
 }
 
-export function applyTextTransform(input: string, kind: TextTransformKind): string {
+export function applyTextTransform(
+  input: string,
+  kind: TextTransformKind,
+  options: TextTransformOptions = {}
+): string {
   if (!input) return '';
   switch (kind) {
     case 'uppercase':
@@ -181,7 +287,9 @@ export function applyTextTransform(input: string, kind: TextTransformKind): stri
     case 'title':
       return toTitleCase(input);
     case 'sentence':
-      return toSentenceCase(input);
+      return toSentenceCase(input, { preserveAcronyms: options.preserveAcronyms });
+    case 'alternating':
+      return toAlternatingCase(input);
     case 'slug':
       return toUrlSlug(input);
     case 'trim-whitespace':
