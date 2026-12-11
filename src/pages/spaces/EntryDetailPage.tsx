@@ -1,14 +1,21 @@
 import {
   ArrowLeft,
   ArrowRight,
+  Bookmark,
+  BookmarkCheck,
   Check,
+  CheckCircle2,
+  Circle,
   Copy,
+  FolderPlus,
   Link2,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { usePageContextualAction } from '../../app/providers/ContextualActionContext';
+import { useLibrary } from '../../app/providers/LibraryContext';
 import { Button } from '../../components/ui/Button';
+import { LoadingState } from '../../components/ui/StateDisplay';
 import { SurfaceCard } from '../../components/ui/SurfaceCard';
 import { SECTION_VISUALS } from '../../components/ui/UvoraBrand';
 import {
@@ -19,46 +26,80 @@ import {
   getSpacePath,
   isValidSpaceId,
 } from '../../data/platformData';
+import { getRegisteredTool } from '../../features/tools/toolRegistry';
+import { buildShareUrl, copyTextSafely } from '../../lib/clipboard';
 import NotFoundPage from '../NotFoundPage';
 
 export default function EntryDetailPage() {
   const { spaceId, slug } = useParams<{ spaceId: string; slug: string }>();
-  const [copiedTemplate, setCopiedTemplate] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const {
+    isSaved,
+    toggleSaved,
+    collections,
+    addToCollection,
+    removeFromCollection,
+    createCollection,
+    recordEntryView,
+    isLessonCompleted,
+    toggleLessonCompleted,
+  } = useLibrary();
+
+  const [copiedTemplate, setCopiedTemplate] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [copiedLink, setCopiedLink] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [showCollectionsPicker, setShowCollectionsPicker] = useState(false);
+  const [newCollectionName, setNewCollectionName] = useState('');
 
   const entry =
     isValidSpaceId(spaceId) && slug
       ? getEntryBySpaceAndSlug(spaceId, slug)
       : undefined;
 
-  useEffect(() => {
-    setCopiedTemplate(false);
-    setCopiedLink(false);
-  }, [entry?.id]);
-
   const isValidEntry = Boolean(entry && isValidSpaceId(spaceId) && entry.spaceId === spaceId);
+  const entryId = entry?.id ?? '';
+  const saved = entryId ? isSaved(entryId) : false;
+  const lessonCompleted = entryId ? isLessonCompleted(entryId) : false;
+
+  useEffect(() => {
+    setCopiedTemplate('idle');
+    setCopiedLink('idle');
+    setShowCollectionsPicker(false);
+    setNewCollectionName('');
+  }, [entryId]);
+
+  // Record meaningful entry view in local reading history
+  useEffect(() => {
+    if (isValidEntry && entryId) {
+      recordEntryView(entryId);
+    }
+  }, [isValidEntry, entryId, recordEntryView]);
+
+  const handleToggleSave = useCallback(() => {
+    if (!entryId) return;
+    toggleSaved(entryId);
+  }, [entryId, toggleSaved]);
 
   const handleCopyShareLink = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 2000);
-    } catch {
-      setCopiedLink(false);
+    const shareUrl = buildShareUrl();
+    const res = await copyTextSafely(shareUrl);
+    if (res.ok) {
+      setCopiedLink('copied');
+      window.setTimeout(() => setCopiedLink('idle'), 2000);
+    } else {
+      setCopiedLink('failed');
     }
   }, []);
 
+  // Compressed dock contextual action: live Bookmark toggle synced with Library
   usePageContextualAction(
     isValidEntry
       ? {
-          id: copiedLink ? 'entry-link-copied' : 'entry-copy-link',
-          icon: copiedLink ? Check : Link2,
-          label: copiedLink ? 'Entry link copied' : 'Copy link to this entry',
-          onAction: () => {
-            void handleCopyShareLink();
-          },
-          isActive: copiedLink,
-          tone: copiedLink ? 'success' : 'default',
+          id: saved ? 'entry-saved' : 'entry-save',
+          icon: saved ? BookmarkCheck : Bookmark,
+          label: saved ? 'Remove from Library' : 'Save to Library',
+          onAction: handleToggleSave,
+          isActive: saved,
+          ariaPressed: saved,
+          tone: saved ? 'accent' : 'default',
         }
       : null
   );
@@ -72,21 +113,34 @@ export default function EntryDetailPage() {
   const SectionIcon = visual.icon;
   const related = getRelatedEntries(entry, 3);
   const isPlanned = entry.availabilityStatus === 'planned';
+  const registeredTool =
+    entry.contentType === 'tool' ? getRegisteredTool(entry.id) : undefined;
+  const LiveToolComponent = registeredTool?.component;
 
   const handleCopyTemplate = async () => {
     if (!entry.copyableTemplate) return;
-    try {
-      await navigator.clipboard.writeText(entry.copyableTemplate);
-      setCopiedTemplate(true);
-      window.setTimeout(() => setCopiedTemplate(false), 2000);
-    } catch {
-      setCopiedTemplate(false);
+    const res = await copyTextSafely(entry.copyableTemplate);
+    if (res.ok) {
+      setCopiedTemplate('copied');
+      window.setTimeout(() => setCopiedTemplate('idle'), 2000);
+    } else {
+      setCopiedTemplate('failed');
+    }
+  };
+
+  const handleQuickCreateCollection = () => {
+    const trimmed = newCollectionName.trim();
+    if (!trimmed) return;
+    const created = createCollection(trimmed);
+    if (created) {
+      addToCollection(created.id, entry.id);
+      setNewCollectionName('');
     }
   };
 
   return (
     <div className="w-full space-y-6">
-      {/* Top Action Strip (Phase 5 Library SaveButton mounts beside Copy Link using entry.id) */}
+      {/* Top Action Strip: Back + Bookmark + Add to Collection + Copy Link */}
       <div className="flex items-center justify-between gap-2.5 flex-wrap">
         <Link
           to={getSpacePath(entry.spaceId)}
@@ -96,14 +150,45 @@ export default function EntryDetailPage() {
           <span>Back to {section.title}</span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button
+            variant={saved ? 'tinted' : 'secondary'}
+            size="sm"
+            className="rounded-full"
+            aria-pressed={saved}
+            onClick={handleToggleSave}
+          >
+            {saved ? (
+              <>
+                <BookmarkCheck className="w-3.5 h-3.5 text-[#2563EB] dark:text-cyan-300" aria-hidden="true" />
+                <span>Saved</span>
+              </>
+            ) : (
+              <>
+                <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Save</span>
+              </>
+            )}
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            className="rounded-full"
+            aria-expanded={showCollectionsPicker}
+            onClick={() => setShowCollectionsPicker((prev) => !prev)}
+          >
+            <FolderPlus className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Collections</span>
+          </Button>
+
           <Button
             variant="secondary"
             size="sm"
             className="rounded-full"
             onClick={handleCopyShareLink}
           >
-            {copiedLink ? (
+            {copiedLink === 'copied' ? (
               <>
                 <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                 <span>Link Copied</span>
@@ -118,7 +203,99 @@ export default function EntryDetailPage() {
         </div>
       </div>
 
-      {/* Main Editorial Matte Reading Layout */}
+      {/* Manual Share URL fallback if clipboard is blocked */}
+      {copiedLink === 'failed' && (
+        <div
+          role="status"
+          className="rounded-[16px] surface-subtle px-4 py-3 text-xs text-slate-700 dark:text-slate-200 flex flex-col sm:flex-row sm:items-center gap-2"
+        >
+          <span className="font-semibold shrink-0">Clipboard blocked — copy manually:</span>
+          <input
+            type="text"
+            readOnly
+            value={buildShareUrl()}
+            onFocus={(e) => e.currentTarget.select()}
+            aria-label="Share URL"
+            className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0A1020] font-mono text-xs border border-slate-900/12 dark:border-white/12"
+          />
+        </div>
+      )}
+
+      {/* Inline Add-to-Collection Drawer */}
+      {showCollectionsPicker && (
+        <SurfaceCard variant="solid" className="p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-sm font-bold text-[#0A1124] dark:text-white">
+              Add to Local Collections
+            </h2>
+            <Link
+              to="/library"
+              className="text-xs font-semibold text-[#2563EB] dark:text-cyan-300 hover:underline"
+            >
+              Open Library
+            </Link>
+          </div>
+
+          {collections.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {collections.map((col) => {
+                const included = col.entryIds.includes(entry.id);
+                return (
+                  <button
+                    key={col.id}
+                    type="button"
+                    aria-pressed={included}
+                    onClick={() =>
+                      included
+                        ? removeFromCollection(col.id, entry.id)
+                        : addToCollection(col.id, entry.id)
+                    }
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      included
+                        ? 'bg-[#2563EB] text-white'
+                        : 'surface-subtle text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    {included && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                    <span>{col.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              No collections yet. Create one below to organize this entry locally.
+            </p>
+          )}
+
+          <div className="flex items-center gap-2 pt-1">
+            <label htmlFor="uvora-quick-col-name" className="sr-only">
+              New collection name
+            </label>
+            <input
+              id="uvora-quick-col-name"
+              type="text"
+              value={newCollectionName}
+              onChange={(e) => setNewCollectionName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleQuickCreateCollection();
+              }}
+              placeholder="New collection name…"
+              className="flex-1 min-h-[40px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-xs sm:text-sm text-[#0A1124] dark:text-white"
+            />
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleQuickCreateCollection}
+              disabled={!newCollectionName.trim()}
+            >
+              Create & Add
+            </Button>
+          </div>
+        </SurfaceCard>
+      )}
+
+      {/* Main Editorial Matte Reading & Tool Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <article className="lg:col-span-8">
           <SurfaceCard
@@ -153,22 +330,63 @@ export default function EntryDetailPage() {
               <p className="mt-2.5 text-[15px] sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed max-w-[66ch]">
                 {entry.summary}
               </p>
+
+              {/* Lesson completion toggle for Education entries */}
+              {entry.contentType === 'lesson' && (
+                <div className="mt-4">
+                  <button
+                    type="button"
+                    aria-pressed={lessonCompleted}
+                    onClick={() => toggleLessonCompleted(entry.id)}
+                    className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                      lessonCompleted
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25'
+                        : 'surface-subtle surface-interactive text-[#0A1124] dark:text-slate-100'
+                    }`}
+                  >
+                    {lessonCompleted ? (
+                      <>
+                        <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                        <span>Completed (saved locally)</span>
+                      </>
+                    ) : (
+                      <>
+                        <Circle className="w-4 h-4" aria-hidden="true" />
+                        <span>Mark lesson as completed</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
             </header>
 
-            {/* Honest Availability Notice */}
-            <div className="rounded-[16px] surface-subtle px-4 py-3 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-              <span className="font-semibold text-[#0A1124] dark:text-white">
-                {entry.availability}
-              </span>
-              <span className="mx-1.5 text-slate-400 dark:text-slate-500" aria-hidden="true">
-                ·
-              </span>
-              <span>
-                {isPlanned
-                  ? 'This entry documents a planned feature specification scheduled for Phase 6 rather than an unfinished interactive stub.'
-                  : `${entry.updatedLabel}. Ready to read and reference in UVORA.`}
-              </span>
-            </div>
+            {/* Live Interactive Browser Tool Workspace (mounted directly for working tools) */}
+            {LiveToolComponent && (
+              <section aria-label={`${entry.title} workspace`} className="space-y-3">
+                <Suspense
+                  fallback={<LoadingState count={2} compact label={`Loading ${entry.title}…`} />}
+                >
+                  <LiveToolComponent />
+                </Suspense>
+              </section>
+            )}
+
+            {/* Honest Availability Notice (for non-tool or planned entries) */}
+            {!LiveToolComponent && (
+              <div className="rounded-[16px] surface-subtle px-4 py-3 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <span className="font-semibold text-[#0A1124] dark:text-white">
+                  {entry.availability}
+                </span>
+                <span className="mx-1.5 text-slate-400 dark:text-slate-500" aria-hidden="true">
+                  ·
+                </span>
+                <span>
+                  {isPlanned
+                    ? 'This entry documents a planned feature specification rather than an unfinished stub.'
+                    : `${entry.updatedLabel}. Ready to read and reference in UVORA.`}
+                </span>
+              </div>
+            )}
 
             {/* Direct Answer Callout for Answers entries */}
             {entry.contentType === 'answer' && (
@@ -183,7 +401,16 @@ export default function EntryDetailPage() {
             )}
 
             {/* Main Readable Body */}
-            <div className="space-y-4 text-[15px] sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed max-w-[68ch]">
+            <div
+              className={`space-y-4 text-[15px] sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed max-w-[68ch] ${
+                LiveToolComponent ? 'pt-5 border-t border-slate-900/8 dark:border-white/10' : ''
+              }`}
+            >
+              {LiveToolComponent && (
+                <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+                  About This Tool
+                </h2>
+              )}
               {entry.body.map((paragraph, idx) => (
                 <p key={idx}>{paragraph}</p>
               ))}
@@ -229,7 +456,7 @@ export default function EntryDetailPage() {
                     className="rounded-full"
                     onClick={handleCopyTemplate}
                   >
-                    {copiedTemplate ? (
+                    {copiedTemplate === 'copied' ? (
                       <>
                         <Check
                           className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
@@ -245,6 +472,12 @@ export default function EntryDetailPage() {
                     )}
                   </Button>
                 </div>
+
+                {copiedTemplate === 'failed' && (
+                  <p role="alert" className="mb-2 text-xs text-amber-700 dark:text-amber-300">
+                    Clipboard blocked by browser — select the reference block below to copy manually.
+                  </p>
+                )}
 
                 <pre className="p-4 rounded-[16px] surface-subtle font-mono text-xs text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed overflow-x-auto">
                   {entry.copyableTemplate}
@@ -279,17 +512,24 @@ export default function EntryDetailPage() {
                   {entry.updatedLabel}
                 </dd>
               </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-slate-500 dark:text-slate-400">Library</dt>
+                <dd className="font-medium text-slate-700 dark:text-slate-200">
+                  {saved ? 'Saved locally' : 'Not saved'}
+                </dd>
+              </div>
               {entry.tags.length > 0 && (
                 <div className="pt-2 border-t border-slate-900/8 dark:border-white/8">
                   <dt className="text-slate-500 dark:text-slate-400 mb-1.5">Tags</dt>
                   <dd className="flex flex-wrap gap-1.5">
                     {entry.tags.map((tag) => (
-                      <span
+                      <Link
                         key={tag}
-                        className="px-2 py-0.5 rounded-md surface-subtle font-mono text-[11px] text-slate-600 dark:text-slate-300"
+                        to={`/search?q=${encodeURIComponent(tag)}`}
+                        className="px-2 py-0.5 rounded-md surface-subtle hover:text-[#2563EB] dark:hover:text-cyan-300 font-mono text-[11px] text-slate-600 dark:text-slate-300 transition-colors"
                       >
                         #{tag}
-                      </span>
+                      </Link>
                     ))}
                   </dd>
                 </div>

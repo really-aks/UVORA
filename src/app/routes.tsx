@@ -15,6 +15,8 @@ const AnswersPage = lazy(() => import('../pages/spaces/AnswersPage'));
 const ResourcesPage = lazy(() => import('../pages/spaces/ResourcesPage'));
 const EntryDetailPage = lazy(() => import('../pages/spaces/EntryDetailPage'));
 const LibraryPage = lazy(() => import('../pages/LibraryPage'));
+const CollectionDetailPage = lazy(() => import('../pages/CollectionDetailPage'));
+const SearchPage = lazy(() => import('../pages/SearchPage'));
 const MorePage = lazy(() => import('../pages/MorePage'));
 const SettingsPage = lazy(() => import('../pages/SettingsPage'));
 const HelpPage = lazy(() => import('../pages/HelpPage'));
@@ -38,6 +40,15 @@ export function AppRoutes() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
+
+        <Route
+          path="search"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <SearchPage />
+            </Suspense>
+          }
+        />
 
         <Route
           path="discover"
@@ -118,6 +129,14 @@ export function AppRoutes() {
           element={
             <Suspense fallback={<RouteFallback />}>
               <LibraryPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="library/collections/:collectionId"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <CollectionDetailPage />
             </Suspense>
           }
         />

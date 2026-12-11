@@ -5,6 +5,7 @@ import {
   getActivePrimaryNav,
   getActiveSpaceId,
 } from '../../app/routing/navState';
+import { useSettings } from '../../app/providers/SettingsContext';
 import { AdaptiveGlassDock } from '../navigation/AdaptiveGlassDock';
 import type { SlidingNavItem } from '../ui/SlidingGlassNav';
 
@@ -17,6 +18,7 @@ import type { SlidingNavItem } from '../ui/SlidingGlassNav';
 export function MobileBottomNav() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { settings } = useSettings();
 
   const activeNav = getActivePrimaryNav(pathname);
   const activeSpaceId = getActiveSpaceId(pathname);
@@ -67,6 +69,7 @@ export function MobileBottomNav() {
       items={items}
       activeNav={activeNav}
       activeSpaceId={activeSpaceId}
+      mode={settings.dockMode}
     />
   );
 }

@@ -6,6 +6,7 @@ import { SlideGlassDrawer } from '../../components/layout/SlideGlassDrawer';
 import { DesktopSidebar } from '../../components/navigation/DesktopSidebar';
 import { TopContextBar } from '../../components/navigation/TopContextBar';
 import { AuroraBackground } from '../../components/ui/AuroraBackground';
+import { useDocumentMetadata } from '../../hooks/useDocumentMetadata';
 import { useAppUI } from '../providers/AppUIContext';
 
 /**
@@ -15,6 +16,7 @@ import { useAppUI } from '../providers/AppUIContext';
  * - Preserves Aurora backdrop, skip-to-content accessibility, and scroll-to-top on route change.
  */
 export function AppShell() {
+  useDocumentMetadata();
   const { pathname } = useLocation();
   const {
     theme,

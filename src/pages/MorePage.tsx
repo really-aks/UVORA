@@ -4,6 +4,7 @@ import {
   HelpCircle,
   Info,
   MessageSquarePlus,
+  Search,
   Settings,
   Shield,
   Sparkles,
@@ -18,9 +19,15 @@ const MORE_GROUPS = [
     items: [
       {
         label: 'Settings',
-        description: 'Appearance, accessibility, privacy, and search preferences (Phase 5)',
+        description: 'Theme, accent, accessibility, dock behavior, search defaults, and local storage',
         to: '/settings',
         icon: Settings,
+      },
+      {
+        label: 'Full Search',
+        description: 'Filter across all Spaces, categories, and types with shareable URLs',
+        to: '/search',
+        icon: Search,
       },
     ],
   },

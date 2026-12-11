@@ -4,7 +4,7 @@
  * existing imports continue working seamlessly.
  */
 
-export { EDITORIAL_HIGHLIGHTS } from './collections';
+export { CURATED_COLLECTIONS, EDITORIAL_HIGHLIGHTS } from './collections';
 export {
   PLATFORM_ENTRIES,
   getEntriesBySection,

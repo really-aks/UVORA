@@ -1,20 +1,22 @@
-import { AlertTriangle, ArrowRight, Clock, Search, X } from 'lucide-react';
+import { ArrowRight, Clock, ExternalLink, Search, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { SEARCH_SCOPES, getSectionById } from '../../data/platformData';
 import { useUniversalSearch } from '../../hooks/useUniversalSearch';
 import type { PlatformEntry, SectionId } from '../../types/platform';
 import { GlassModal } from '../ui/GlassModal';
-import { EmptyState, ErrorState, LoadingState } from '../ui/StateDisplay';
+import { EmptyState, LoadingState } from '../ui/StateDisplay';
 import { SECTION_VISUALS } from '../ui/UvoraBrand';
 
 interface UniversalSearchModalProps {
   isOpen: boolean;
   initialQuery?: string;
   initialScope?: 'all' | SectionId;
+  saveHistory?: boolean;
   onClose: () => void;
   onSelectSection: (sectionId: SectionId) => void;
   onSelectEntry: (entry: PlatformEntry) => void;
+  onOpenFullSearch?: (query: string, scope: 'all' | SectionId) => void;
 }
 
 const SCOPE_SPRING = { type: 'spring', stiffness: 440, damping: 34 } as const;
@@ -23,9 +25,11 @@ export function UniversalSearchModal({
   isOpen,
   initialQuery = '',
   initialScope = 'all',
+  saveHistory = true,
   onClose,
   onSelectSection,
   onSelectEntry,
+  onOpenFullSearch,
 }: UniversalSearchModalProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -37,17 +41,18 @@ export function UniversalSearchModal({
     scope,
     setScope,
     results,
+    suggestions,
     viewState,
     recentSearches,
     recordSearch,
     clearRecentSearches,
+    refreshRecentSearches,
     resetSearch,
-    triggerErrorTest,
-    retrySearch,
-  } = useUniversalSearch('all');
+  } = useUniversalSearch({ initialScope, saveHistory });
 
   useEffect(() => {
     if (isOpen) {
+      refreshRecentSearches();
       if (initialQuery) {
         setQuery(initialQuery);
       }
@@ -58,7 +63,7 @@ export function UniversalSearchModal({
       }, 45);
       return () => window.clearTimeout(timer);
     }
-  }, [isOpen, initialQuery, initialScope, setQuery, setScope]);
+  }, [isOpen, initialQuery, initialScope, setQuery, setScope, refreshRecentSearches]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -114,6 +119,14 @@ export function UniversalSearchModal({
       recordSearch(query.trim());
     }
     onSelectSection(sectionId);
+    onClose();
+  };
+
+  const handleGoFullSearch = () => {
+    if (query.trim()) {
+      recordSearch(query.trim());
+    }
+    onOpenFullSearch?.(query, scope);
     onClose();
   };
 
@@ -225,18 +238,10 @@ export function UniversalSearchModal({
           <LoadingState count={3} compact label="Searching UVORA index…" />
         )}
 
-        {viewState === 'error' && (
-          <ErrorState
-            title="Search temporarily unavailable"
-            description="The local index could not complete your search request. Try again to restore results."
-            onRetry={retrySearch}
-          />
-        )}
-
         {viewState === 'empty' && (
           <EmptyState
             title={`No matches for “${debouncedQuery}”`}
-            description="Try a broader keyword such as architecture, checklists, study, tokens, or switch the section filter back to All."
+            description="Try a keyword like json, units, contrast, markdown, architecture, or reset the section scope to All."
             actionLabel="Reset Search"
             onAction={resetSearch}
           />
@@ -248,7 +253,7 @@ export function UniversalSearchModal({
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    Recent searches
+                    Recent searches (local)
                   </h3>
                   <button
                     type="button"
@@ -283,10 +288,30 @@ export function UniversalSearchModal({
               </div>
             )}
 
+            {!debouncedQuery && suggestions.length > 0 && (
+              <div>
+                <h3 className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+                  Catalog topics
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {suggestions.map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => setQuery(tag)}
+                      className="min-h-[36px] px-3 rounded-xl surface-subtle surface-interactive text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {results.sections.length > 0 && (
               <div>
                 <h3 className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-                  {debouncedQuery ? 'Matching Pillars' : 'Jump to a Pillar'}
+                  {debouncedQuery ? 'Matching Spaces' : 'Jump to a Space'}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {results.sections.map((section) => {
@@ -330,8 +355,8 @@ export function UniversalSearchModal({
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                     {debouncedQuery
-                      ? `Entries (${results.entries.length})`
-                      : 'Featured Foundation Entries'}
+                      ? `Ranked Entries (${results.entries.length})`
+                      : 'Tools & Catalog Entries'}
                   </h3>
                 </div>
                 <div className="space-y-1.5">
@@ -366,7 +391,7 @@ export function UniversalSearchModal({
                             <span aria-hidden="true">·</span>
                             <span>{entry.category}</span>
                             <span aria-hidden="true">·</span>
-                            <span>{entry.availability}</span>
+                            <span>{entry.updatedLabel}</span>
                           </div>
                         </div>
                         <ArrowRight
@@ -383,42 +408,38 @@ export function UniversalSearchModal({
         )}
       </div>
 
-      {/* Spotlight Footer Hints & Error-State Verification Trigger */}
+      {/* Spotlight Footer Hints & Open Full /search Link */}
       <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-t border-slate-900/10 dark:border-white/10 bg-slate-100/60 dark:bg-slate-950/60 text-xs text-slate-600 dark:text-slate-400 pb-safe">
         <div className="hidden sm:flex items-center gap-4">
           <span>
-            <kbd className="font-mono text-[11px] text-slate-800 dark:text-slate-200">
-              ↑↓
-            </kbd>{' '}
+            <kbd className="font-mono text-[11px] text-slate-800 dark:text-slate-200">↑↓</kbd>{' '}
             Navigate
           </span>
           <span>
-            <kbd className="font-mono text-[11px] text-slate-800 dark:text-slate-200">
-              Enter
-            </kbd>{' '}
+            <kbd className="font-mono text-[11px] text-slate-800 dark:text-slate-200">Enter</kbd>{' '}
             Open
           </span>
           <span>
-            <kbd className="font-mono text-[11px] text-slate-800 dark:text-slate-200">
-              Esc
-            </kbd>{' '}
+            <kbd className="font-mono text-[11px] text-slate-800 dark:text-slate-200">Esc</kbd>{' '}
             Close
           </span>
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={viewState === 'error' ? retrySearch : triggerErrorTest}
-            className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-900/5 dark:hover:bg-white/8 transition-colors cursor-pointer"
-          >
-            <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{viewState === 'error' ? 'Restore Search' : 'Test Error State'}</span>
-          </button>
+          {onOpenFullSearch && (
+            <button
+              type="button"
+              onClick={handleGoFullSearch}
+              className="min-h-[40px] sm:min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] dark:text-cyan-300 hover:bg-blue-500/10 transition-colors cursor-pointer"
+            >
+              <span>Open Full Search</span>
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
 
           <span className="tabular-nums shrink-0">
             {results.entries.length}{' '}
-            {results.entries.length === 1 ? 'item' : 'items'}
+            {results.entries.length === 1 ? 'result' : 'results'}
           </span>
         </div>
       </div>

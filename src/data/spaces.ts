@@ -15,8 +15,8 @@ export const PLATFORM_SECTIONS: SpaceConfig[] = [
     description:
       'Everyday browser utilities, calculators, formatters, and productivity helpers designed to open quickly on both phones and desktops.',
     purposeNote:
-      'Interactive utilities will be rolled out incrementally in upcoming milestones. Below are the planned module specifications prepared in this foundation.',
-    categories: ['All', 'Text & Writing', 'Calculation', 'Formatting'],
+      'Every utility below runs directly in your browser with real validation, instant output, and zero external uploads.',
+    categories: ['All', 'Text & Writing', 'Calculation', 'Formatting', 'Developer', 'Design'],
     featuredImage: '/src/assets/images/pillar_tools_craft_1796749408771.jpg',
     featuredImageAlt: 'Precision silver drafting instruments and slate ruler on pale stone',
   },

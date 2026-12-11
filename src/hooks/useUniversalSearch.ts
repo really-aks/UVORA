@@ -1,23 +1,37 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PLATFORM_ENTRIES, PLATFORM_SECTIONS } from '../data/platformData';
-import type { AsyncViewState, PlatformEntry, SectionConfig, SectionId } from '../types/platform';
+import {
+  getContentDerivedSuggestions,
+  runUnifiedSearch,
+} from '../lib/search/searchEngine';
+import { RECENT_SEARCHES_KEY } from '../lib/storage/settingsStorage';
+import type {
+  AsyncViewState,
+  AvailabilityStatus,
+  ContentType,
+  PlatformEntry,
+  SectionConfig,
+  SectionId,
+} from '../types/platform';
 
-const RECENT_SEARCHES_KEY = 'uvora_recent_searches_v1';
-const MAX_RECENT_SEARCHES = 5;
+const MAX_RECENT_SEARCHES = 6;
 
 export interface UniversalSearchResults {
   sections: SectionConfig[];
   entries: PlatformEntry[];
+  availableCategories: string[];
   totalCount: number;
 }
 
-function loadRecentSearches(): string[] {
+export function loadRecentSearches(): string[] {
+  if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(RECENT_SEARCHES_KEY);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (Array.isArray(parsed)) {
-      return parsed.filter((item): item is string => typeof item === 'string').slice(0, MAX_RECENT_SEARCHES);
+      return parsed
+        .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+        .slice(0, MAX_RECENT_SEARCHES);
     }
     return [];
   } catch {
@@ -25,12 +39,47 @@ function loadRecentSearches(): string[] {
   }
 }
 
-export function useUniversalSearch(initialScope: 'all' | SectionId = 'all') {
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [scope, setScope] = useState<'all' | SectionId>(initialScope);
+export function clearStoredRecentSearches(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(RECENT_SEARCHES_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+export interface UseUniversalSearchOptions {
+  initialScope?: 'all' | SectionId;
+  initialQuery?: string;
+  initialContentType?: 'all' | ContentType;
+  initialCategory?: 'all' | string;
+  initialAvailability?: 'all' | AvailabilityStatus;
+  saveHistory?: boolean;
+  debounceMs?: number;
+}
+
+export function useUniversalSearch(
+  initialScopeOrOptions: 'all' | SectionId | UseUniversalSearchOptions = 'all'
+) {
+  const opts: UseUniversalSearchOptions =
+    typeof initialScopeOrOptions === 'string'
+      ? { initialScope: initialScopeOrOptions }
+      : initialScopeOrOptions;
+
+  const saveHistory = opts.saveHistory ?? true;
+  const debounceMs = opts.debounceMs ?? 120;
+
+  const [query, setQuery] = useState(opts.initialQuery ?? '');
+  const [debouncedQuery, setDebouncedQuery] = useState(opts.initialQuery?.trim() ?? '');
+  const [scope, setScope] = useState<'all' | SectionId>(opts.initialScope ?? 'all');
+  const [contentType, setContentType] = useState<'all' | ContentType>(
+    opts.initialContentType ?? 'all'
+  );
+  const [category, setCategory] = useState<'all' | string>(opts.initialCategory ?? 'all');
+  const [availability, setAvailability] = useState<'all' | AvailabilityStatus>(
+    opts.initialAvailability ?? 'all'
+  );
   const [isSearching, setIsSearching] = useState(false);
-  const [simulatedError, setSimulatedError] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>(() => loadRecentSearches());
 
   useEffect(() => {
@@ -41,114 +90,105 @@ export function useUniversalSearch(initialScope: 'all' | SectionId = 'all') {
       return;
     }
 
+    if (debounceMs <= 0) {
+      setDebouncedQuery(trimmed);
+      setIsSearching(false);
+      return;
+    }
+
     setIsSearching(true);
     const timer = window.setTimeout(() => {
       setDebouncedQuery(trimmed);
       setIsSearching(false);
-    }, 180);
+    }, debounceMs);
 
     return () => window.clearTimeout(timer);
-  }, [query]);
+  }, [query, debounceMs]);
 
-  const recordSearch = useCallback((term: string) => {
-    const clean = term.trim();
-    if (clean.length < 2) return;
-    setRecentSearches((prev) => {
-      const next = [clean, ...prev.filter((item) => item.toLowerCase() !== clean.toLowerCase())].slice(
-        0,
-        MAX_RECENT_SEARCHES
-      );
-      try {
-        window.localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors in restricted browsing contexts.
-      }
-      return next;
-    });
-  }, []);
+  const recordSearch = useCallback(
+    (term: string) => {
+      if (!saveHistory) return;
+      const clean = term.trim();
+      if (clean.length < 2) return;
+      setRecentSearches((prev) => {
+        const next = [
+          clean,
+          ...prev.filter((item) => item.toLowerCase() !== clean.toLowerCase()),
+        ].slice(0, MAX_RECENT_SEARCHES);
+        try {
+          window.localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore storage quota errors in restricted browsing contexts.
+        }
+        return next;
+      });
+    },
+    [saveHistory]
+  );
 
   const clearRecentSearches = useCallback(() => {
     setRecentSearches([]);
-    try {
-      window.localStorage.removeItem(RECENT_SEARCHES_KEY);
-    } catch {
-      // Ignore storage errors.
-    }
+    clearStoredRecentSearches();
+  }, []);
+
+  const refreshRecentSearches = useCallback(() => {
+    setRecentSearches(loadRecentSearches());
   }, []);
 
   const resetSearch = useCallback(() => {
     setQuery('');
     setDebouncedQuery('');
     setScope('all');
-    setSimulatedError(false);
+    setContentType('all');
+    setCategory('all');
+    setAvailability('all');
     setIsSearching(false);
   }, []);
 
-  const triggerErrorTest = useCallback(() => {
-    setSimulatedError(true);
-  }, []);
+  const searchOutput = useMemo(
+    () =>
+      runUnifiedSearch({
+        query: debouncedQuery,
+        space: scope,
+        contentType,
+        category,
+        availability,
+      }),
+    [debouncedQuery, scope, contentType, category, availability]
+  );
 
-  const retrySearch = useCallback(() => {
-    setSimulatedError(false);
-    setIsSearching(true);
-    window.setTimeout(() => {
-      setIsSearching(false);
-    }, 220);
-  }, []);
+  const results = useMemo<UniversalSearchResults>(
+    () => ({
+      sections: searchOutput.sections,
+      entries: debouncedQuery ? searchOutput.entries : searchOutput.entries.slice(0, 8),
+      availableCategories: searchOutput.availableCategories,
+      totalCount: searchOutput.totalCount,
+    }),
+    [searchOutput, debouncedQuery]
+  );
 
-  const results = useMemo<UniversalSearchResults>(() => {
-    const normalized = debouncedQuery.toLowerCase();
-
-    const scopedSections =
-      scope === 'all'
-        ? PLATFORM_SECTIONS
-        : PLATFORM_SECTIONS.filter((section) => section.id === scope);
-
-    const scopedEntries =
-      scope === 'all'
-        ? PLATFORM_ENTRIES
-        : PLATFORM_ENTRIES.filter((entry) => entry.sectionId === scope);
-
-    if (!normalized) {
-      return {
-        sections: scopedSections,
-        entries: scopedEntries.slice(0, 6),
-        totalCount: scopedSections.length + scopedEntries.length,
-      };
-    }
-
-    const matchedSections = scopedSections.filter((section) => {
-      const haystack = `${section.title} ${section.tagline} ${section.description}`.toLowerCase();
-      return haystack.includes(normalized);
-    });
-
-    const matchedEntries = scopedEntries.filter((entry) => {
-      const haystack = [
-        entry.title,
-        entry.summary,
-        entry.category,
-        entry.availability,
-        ...entry.body,
-        ...entry.keyPoints,
-      ]
-        .join(' ')
-        .toLowerCase();
-      return haystack.includes(normalized);
-    });
-
-    return {
-      sections: matchedSections,
-      entries: matchedEntries,
-      totalCount: matchedSections.length + matchedEntries.length,
-    };
-  }, [debouncedQuery, scope]);
+  const allEntries = searchOutput.entries;
+  const suggestions = useMemo(() => getContentDerivedSuggestions(6), []);
 
   const viewState: AsyncViewState = useMemo(() => {
-    if (simulatedError) return 'error';
     if (isSearching) return 'loading';
-    if (debouncedQuery && results.totalCount === 0) return 'empty';
+    if (
+      (debouncedQuery || contentType !== 'all' || category !== 'all' || availability !== 'all') &&
+      searchOutput.entries.length === 0 &&
+      searchOutput.sections.length === 0
+    ) {
+      return 'empty';
+    }
     return 'ready';
-  }, [simulatedError, isSearching, debouncedQuery, results.totalCount]);
+  }, [
+    isSearching,
+    debouncedQuery,
+    contentType,
+    category,
+    availability,
+    searchOutput.entries.length,
+    searchOutput.sections.length,
+  ]);
 
   return {
     query,
@@ -156,13 +196,21 @@ export function useUniversalSearch(initialScope: 'all' | SectionId = 'all') {
     debouncedQuery,
     scope,
     setScope,
+    contentType,
+    setContentType,
+    category,
+    setCategory,
+    availability,
+    setAvailability,
     results,
+    allEntries,
+    rankedEntries: searchOutput.rankedEntries,
+    suggestions,
     viewState,
     recentSearches,
     recordSearch,
     clearRecentSearches,
+    refreshRecentSearches,
     resetSearch,
-    triggerErrorTest,
-    retrySearch,
   };
 }

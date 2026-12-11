@@ -88,12 +88,31 @@ function getRouteMeta(rawPathname: string): RouteMeta {
       };
     }
   }
+  if (pathname === '/search') {
+    return {
+      title: 'Search',
+      mobileTitle: 'Search',
+      parentPath: '/',
+      crumbs: [{ label: 'Home', to: '/' }, { label: 'Search' }],
+    };
+  }
   if (pathname === '/library') {
     return {
       title: 'Library',
       mobileTitle: 'Library',
       parentPath: '/',
       crumbs: [{ label: 'Home', to: '/' }, { label: 'Library' }],
+    };
+  }
+  if (pathname.startsWith('/library/collections/')) {
+    return {
+      title: 'Collection',
+      mobileTitle: 'Collection',
+      parentPath: '/library',
+      crumbs: [
+        { label: 'Library', to: '/library' },
+        { label: 'Collection' },
+      ],
     };
   }
   if (pathname === '/more') {
