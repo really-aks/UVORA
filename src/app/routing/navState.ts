@@ -43,7 +43,9 @@ export function getActivePrimaryNav(pathname: string): PrimaryNavId | null {
 
   if (normalized === '/') return 'home';
   if (matchesRoutePrefix(normalized, '/discover')) return 'discover';
-  if (matchesRoutePrefix(normalized, '/spaces')) return 'spaces';
+  if (matchesRoutePrefix(normalized, '/spaces') || matchesRoutePrefix(normalized, '/files')) {
+    return 'spaces';
+  }
   if (matchesRoutePrefix(normalized, '/library')) return 'library';
   if (MORE_GROUP_ROUTES.some((prefix) => matchesRoutePrefix(normalized, prefix))) {
     return 'more';

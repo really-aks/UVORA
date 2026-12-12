@@ -59,6 +59,8 @@ export interface AverageStats {
   min: number;
   max: number;
   range: number;
+  stdDev: number;
+  mode: number[];
 }
 
 export function calculateNumberListStats(rawList: string): CalcResult<AverageStats> {
@@ -86,20 +88,42 @@ export function calculateNumberListStats(rawList: string): CalcResult<AverageSta
     return { ok: false, error: 'Sum exceeds safe numeric limits.' };
   }
 
+  const mean = sum / numbers.length;
   const mid = Math.floor(sorted.length / 2);
   const median =
     sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+
+  const variance =
+    numbers.reduce((acc, n) => acc + (n - mean) ** 2, 0) / numbers.length;
+  const stdDev = Math.sqrt(variance);
+
+  const freq = new Map<number, number>();
+  let maxFreq = 0;
+  for (const n of numbers) {
+    const count = (freq.get(n) ?? 0) + 1;
+    freq.set(n, count);
+    if (count > maxFreq) maxFreq = count;
+  }
+  const mode =
+    maxFreq > 1
+      ? Array.from(freq.entries())
+          .filter(([, c]) => c === maxFreq)
+          .map(([val]) => val)
+          .sort((a, b) => a - b)
+      : [];
 
   return {
     ok: true,
     data: {
       count: numbers.length,
       sum,
-      mean: sum / numbers.length,
+      mean,
       median,
       min: sorted[0],
       max: sorted[sorted.length - 1],
       range: sorted[sorted.length - 1] - sorted[0],
+      stdDev,
+      mode,
     },
   };
 }
@@ -165,6 +189,8 @@ export function calculateRatio(
 
 export interface DateDifferenceSummary {
   totalDays: number;
+  businessDays: number;
+  weekendDays: number;
   weeks: number;
   remainingDays: number;
   totalHours: number;
@@ -191,6 +217,24 @@ function parseStrictIsoDate(iso: string): Date | null {
   return dt;
 }
 
+function countWeekdaysInSpan(earlier: Date, totalDays: number): {
+  businessDays: number;
+  weekendDays: number;
+} {
+  if (totalDays === 0) return { businessDays: 0, weekendDays: 0 };
+  const fullWeeks = Math.floor(totalDays / 7);
+  const rem = totalDays % 7;
+  let businessDays = fullWeeks * 5;
+  let weekendDays = fullWeeks * 2;
+  const startDow = earlier.getUTCDay(); // 0=Sun..6=Sat
+  for (let offset = 0; offset < rem; offset += 1) {
+    const dow = (startDow + offset) % 7;
+    if (dow === 0 || dow === 6) weekendDays += 1;
+    else businessDays += 1;
+  }
+  return { businessDays, weekendDays };
+}
+
 export function calculateDateDifference(
   startDateIso: string,
   endDateIso: string
@@ -210,11 +254,15 @@ export function calculateDateDifference(
   const totalDays = Math.abs(signedDays);
   const weeks = Math.floor(totalDays / 7);
   const remainingDays = totalDays % 7;
+  const earlier = signedDays >= 0 ? start : end;
+  const { businessDays, weekendDays } = countWeekdaysInSpan(earlier, totalDays);
 
   return {
     ok: true,
     data: {
       totalDays,
+      businessDays,
+      weekendDays,
       weeks,
       remainingDays,
       totalHours: totalDays * 24,
@@ -222,6 +270,89 @@ export function calculateDateDifference(
       direction: signedDays > 0 ? 'forward' : signedDays < 0 ? 'backward' : 'same',
       startIso: startDateIso.trim(),
       endIso: endDateIso.trim(),
+    },
+  };
+}
+
+export interface DateOffsetSummary {
+  resultIso: string;
+  weekday: string;
+  deltaDays: number;
+}
+
+const WEEKDAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+export function addDaysToIsoDate(
+  startDateIso: string,
+  deltaDays: number
+): CalcResult<DateOffsetSummary> {
+  const start = parseStrictIsoDate(startDateIso);
+  if (!start) {
+    return { ok: false, error: 'Select a valid base date in YYYY-MM-DD format.' };
+  }
+  if (!Number.isFinite(deltaDays) || Math.abs(deltaDays) > 365_000) {
+    return { ok: false, error: 'Enter a day offset within ±365,000 days.' };
+  }
+  const rounded = Math.trunc(deltaDays);
+  const target = new Date(start.getTime() + rounded * 86_400_000);
+  const resultIso = target.toISOString().slice(0, 10);
+  return {
+    ok: true,
+    data: {
+      resultIso,
+      weekday: WEEKDAY_NAMES[target.getUTCDay()] ?? 'Day',
+      deltaDays: rounded,
+    },
+  };
+}
+
+export interface DiscountTaxSummary {
+  originalPrice: number;
+  discountAmount: number;
+  afterDiscount: number;
+  taxAmount: number;
+  finalTotal: number;
+  netSavings: number;
+}
+
+export function calculateDiscountAndTax(
+  price: number,
+  discountPct: number,
+  taxPct: number
+): CalcResult<DiscountTaxSummary> {
+  if (!Number.isFinite(price) || !Number.isFinite(discountPct) || !Number.isFinite(taxPct)) {
+    return { ok: false, error: 'Enter valid numbers for price, discount, and tax.' };
+  }
+  if (price < 0) {
+    return { ok: false, error: 'Original price cannot be negative.' };
+  }
+  if (discountPct < 0 || discountPct > 100) {
+    return { ok: false, error: 'Discount percentage must be between 0% and 100%.' };
+  }
+  if (taxPct < 0 || taxPct > 100) {
+    return { ok: false, error: 'Tax percentage must be between 0% and 100%.' };
+  }
+  const discountAmount = price * (discountPct / 100);
+  const afterDiscount = price - discountAmount;
+  const taxAmount = afterDiscount * (taxPct / 100);
+  const finalTotal = afterDiscount + taxAmount;
+  return {
+    ok: true,
+    data: {
+      originalPrice: price,
+      discountAmount,
+      afterDiscount,
+      taxAmount,
+      finalTotal,
+      netSavings: discountAmount,
     },
   };
 }

@@ -34,8 +34,8 @@ export type AvailabilityStatus =
   | 'external'
   | 'planned';
 
-/** Existing user-facing availability label preserved verbatim. */
-export type EntryAvailability = 'Available in Foundation' | 'Planned Blueprint';
+/** User-facing availability label. */
+export type EntryAvailability = 'Available' | 'Available in Foundation' | 'Planned Blueprint';
 
 export type AsyncViewState = 'ready' | 'loading' | 'empty' | 'error';
 
@@ -118,7 +118,7 @@ export interface ResourceEntry extends BaseContentEntry {
   contentType: 'resource';
   spaceId: 'resources';
   sectionId: 'resources';
-  format: 'Checklist' | 'Specification' | 'Template' | 'Guide';
+  format: 'Checklist' | 'Specification' | 'Template' | 'Guide' | 'Reference';
   usageInstructions?: string;
 }
 

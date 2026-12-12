@@ -7,6 +7,22 @@
 export const LIBRARY_STORAGE_KEY = 'uvora_library_v1';
 export const LIBRARY_SCHEMA_VERSION = 1;
 export const MAX_HISTORY_ITEMS = 40;
+export const MAX_RECENT_FILES = 20;
+export const MAX_SAVED_FILE_SNAPSHOTS = 10;
+export const MAX_FILE_SNAPSHOT_CHARS = 60_000;
+
+export type WorkspaceFileStorageMode = 'memory-only' | 'saved-snapshot';
+
+export interface WorkspaceFileRecord {
+  id: string;
+  fileName: string;
+  extension: string;
+  category: string;
+  sizeBytes: number;
+  editedAt: number;
+  storageMode: WorkspaceFileStorageMode;
+  snapshotText?: string;
+}
 
 export interface LibraryCollection {
   id: string;
@@ -29,6 +45,7 @@ export interface LibraryState {
   collections: LibraryCollection[];
   history: HistoryRecord[];
   completedLessonIds: string[];
+  recentFiles: WorkspaceFileRecord[];
 }
 
 export interface StorageWriteOutcome {
@@ -43,6 +60,7 @@ export function createEmptyLibraryState(): LibraryState {
     collections: [],
     history: [],
     completedLessonIds: [],
+    recentFiles: [],
   };
 }
 
@@ -100,6 +118,50 @@ function sanitizeHistory(raw: unknown): HistoryRecord[] {
     .slice(0, MAX_HISTORY_ITEMS);
 }
 
+function sanitizeWorkspaceFiles(raw: unknown): WorkspaceFileRecord[] {
+  if (!Array.isArray(raw)) return [];
+  const byId = new Map<string, WorkspaceFileRecord>();
+  let snapshotCount = 0;
+
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    if (typeof obj.id !== 'string' || !obj.id.trim()) continue;
+    if (typeof obj.fileName !== 'string' || !obj.fileName.trim()) continue;
+
+    const editedAt =
+      typeof obj.editedAt === 'number' && Number.isFinite(obj.editedAt)
+        ? obj.editedAt
+        : Date.now();
+    const sizeBytes =
+      typeof obj.sizeBytes === 'number' && Number.isFinite(obj.sizeBytes) && obj.sizeBytes >= 0
+        ? Math.floor(obj.sizeBytes)
+        : 0;
+    const hasValidSnapshot =
+      obj.storageMode === 'saved-snapshot' &&
+      typeof obj.snapshotText === 'string' &&
+      obj.snapshotText.length <= MAX_FILE_SNAPSHOT_CHARS &&
+      snapshotCount < MAX_SAVED_FILE_SNAPSHOTS;
+
+    if (hasValidSnapshot) snapshotCount += 1;
+
+    byId.set(obj.id.trim(), {
+      id: obj.id.trim(),
+      fileName: obj.fileName.trim().slice(0, 140),
+      extension: typeof obj.extension === 'string' ? obj.extension.trim().slice(0, 16) : '',
+      category: typeof obj.category === 'string' ? obj.category.trim().slice(0, 24) : 'text',
+      sizeBytes,
+      editedAt,
+      storageMode: hasValidSnapshot ? 'saved-snapshot' : 'memory-only',
+      snapshotText: hasValidSnapshot ? (obj.snapshotText as string) : undefined,
+    });
+  }
+
+  return Array.from(byId.values())
+    .sort((a, b) => b.editedAt - a.editedAt)
+    .slice(0, MAX_RECENT_FILES);
+}
+
 /**
  * Validates and migrates raw parsed JSON into a guaranteed-valid LibraryState.
  */
@@ -129,6 +191,7 @@ export function parseLibraryState(rawJson: string | null): LibraryState {
       collections,
       history: sanitizeHistory(obj.history),
       completedLessonIds: dedupeStrings(obj.completedLessonIds),
+      recentFiles: sanitizeWorkspaceFiles(obj.recentFiles),
     };
   } catch {
     return createEmptyLibraryState();
@@ -331,5 +394,96 @@ export function toggleLessonCompletedInState(
     completedLessonIds: exists
       ? state.completedLessonIds.filter((id) => id !== lessonId)
       : [...state.completedLessonIds, lessonId],
+  };
+}
+
+export function recordWorkspaceFileInState(
+  state: LibraryState,
+  file: {
+    id?: string;
+    fileName: string;
+    extension: string;
+    category: string;
+    sizeBytes: number;
+    snapshotText?: string;
+  },
+  now = Date.now()
+): { state: LibraryState; record: WorkspaceFileRecord; snapshotTruncated: boolean } {
+  const cleanName = file.fileName.trim().slice(0, 140) || 'untitled.txt';
+  const id =
+    file.id?.trim() ||
+    `file-${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24)}-${now.toString(36)}`;
+
+  let snapshotText: string | undefined;
+  let storageMode: WorkspaceFileStorageMode = 'memory-only';
+  let snapshotTruncated = false;
+
+  if (typeof file.snapshotText === 'string') {
+    if (file.snapshotText.length <= MAX_FILE_SNAPSHOT_CHARS) {
+      snapshotText = file.snapshotText;
+      storageMode = 'saved-snapshot';
+    } else {
+      snapshotTruncated = true;
+    }
+  }
+
+  const record: WorkspaceFileRecord = {
+    id,
+    fileName: cleanName,
+    extension: file.extension.toLowerCase().slice(0, 16),
+    category: file.category.slice(0, 24),
+    sizeBytes: Math.max(0, Math.floor(file.sizeBytes)),
+    editedAt: now,
+    storageMode,
+    snapshotText,
+  };
+
+  const rest = state.recentFiles.filter(
+    (item) =>
+      item.id !== record.id &&
+      !(item.fileName === record.fileName && item.storageMode === 'memory-only' && record.storageMode === 'memory-only')
+  );
+
+  // Enforce MAX_SAVED_FILE_SNAPSHOTS across all records (oldest snapshots drop their text body)
+  let keptSnapshots = record.storageMode === 'saved-snapshot' ? 1 : 0;
+  const normalizedRest = rest.map((item) => {
+    if (item.storageMode === 'saved-snapshot') {
+      if (keptSnapshots < MAX_SAVED_FILE_SNAPSHOTS) {
+        keptSnapshots += 1;
+        return item;
+      }
+      return {
+        ...item,
+        storageMode: 'memory-only' as const,
+        snapshotText: undefined,
+      };
+    }
+    return item;
+  });
+
+  return {
+    record,
+    snapshotTruncated,
+    state: {
+      ...state,
+      recentFiles: [record, ...normalizedRest].slice(0, MAX_RECENT_FILES),
+    },
+  };
+}
+
+export function removeWorkspaceFileInState(
+  state: LibraryState,
+  fileId: string
+): LibraryState {
+  return {
+    ...state,
+    recentFiles: state.recentFiles.filter((file) => file.id !== fileId),
+  };
+}
+
+export function clearWorkspaceFilesInState(state: LibraryState): LibraryState {
+  return {
+    ...state,
+    recentFiles: [],
   };
 }

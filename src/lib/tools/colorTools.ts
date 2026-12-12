@@ -1,5 +1,6 @@
 /**
- * Pure color format converter (HEX, RGB, HSL) and WCAG 2.1 contrast calculator.
+ * Pure color format converter (HEX, RGB, HSL), WCAG 2.1 contrast calculator,
+ * automatic accessible contrast fixer, 9-step tint/shade scale generator, and color harmonies.
  */
 
 export interface RgbColor {
@@ -29,6 +30,11 @@ export interface ContrastReport {
   aaLarge: boolean; // >= 3.0
   aaaNormal: boolean; // >= 7.0
   aaaLarge: boolean; // >= 4.5
+}
+
+export interface ColorSwatchStep {
+  step: number;
+  hex: string;
 }
 
 function clampByte(n: number): number {
@@ -118,7 +124,6 @@ export function parseColorInput(input: string): ParsedColor | null {
   const raw = input.trim();
   if (!raw) return null;
 
-  // HEX #RGB or #RRGGBB
   const hexMatch = raw.match(/^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
   if (hexMatch) {
     const digits = hexMatch[1];
@@ -136,7 +141,6 @@ export function parseColorInput(input: string): ParsedColor | null {
     });
   }
 
-  // RGB rgb(r, g, b)
   const rgbMatch = raw.match(
     /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/i
   );
@@ -150,7 +154,6 @@ export function parseColorInput(input: string): ParsedColor | null {
     return null;
   }
 
-  // HSL hsl(h, s%, l%)
   const hslMatch = raw.match(
     /^hsl\(\s*(-?\d{1,3})\s*,\s*(\d{1,3})%\s*,\s*(\d{1,3})%\s*\)$/i
   );
@@ -192,5 +195,71 @@ export function calculateWcagContrast(fg: RgbColor, bg: RgbColor): ContrastRepor
     aaLarge: ratio >= 3.0,
     aaaNormal: ratio >= 7.0,
     aaaLarge: ratio >= 4.5,
+  };
+}
+
+/**
+ * Finds the closest foreground color (preserving hue & saturation) that meets a target WCAG contrast ratio.
+ */
+export function suggestAccessibleForeground(
+  fg: ParsedColor,
+  bg: ParsedColor,
+  targetRatio = 4.5
+): string | null {
+  const current = calculateWcagContrast(fg.rgb, bg.rgb);
+  if (current.ratio >= targetRatio) return fg.hex;
+
+  let bestHex: string | null = null;
+  let bestDistance = Infinity;
+
+  for (let l = 0; l <= 100; l += 1) {
+    const candidateRgb = hslToRgb({ h: fg.hsl.h, s: fg.hsl.s, l });
+    const report = calculateWcagContrast(candidateRgb, bg.rgb);
+    if (report.ratio >= targetRatio) {
+      const dist = Math.abs(l - fg.hsl.l);
+      if (dist < bestDistance) {
+        bestDistance = dist;
+        bestHex = rgbToHex(candidateRgb);
+      }
+    }
+  }
+  return bestHex;
+}
+
+/**
+ * Generates a 9-step design-system tint & shade scale (100..900) from a base color.
+ */
+export function generateTintShadeScale(base: ParsedColor): ColorSwatchStep[] {
+  const lightnessStops: Array<{ step: number; l: number }> = [
+    { step: 100, l: 95 },
+    { step: 200, l: 86 },
+    { step: 300, l: 74 },
+    { step: 400, l: 61 },
+    { step: 500, l: 50 },
+    { step: 600, l: 41 },
+    { step: 700, l: 32 },
+    { step: 800, l: 22 },
+    { step: 900, l: 13 },
+  ];
+  return lightnessStops.map(({ step, l }) => ({
+    step,
+    hex: rgbToHex(hslToRgb({ h: base.hsl.h, s: base.hsl.s, l })),
+  }));
+}
+
+/**
+ * Generates complementary, analogous, and triadic color harmonies.
+ */
+export function generateColorHarmonies(base: ParsedColor): {
+  complementary: string[];
+  analogous: string[];
+  triadic: string[];
+} {
+  const shift = (deg: number) =>
+    rgbToHex(hslToRgb({ h: (base.hsl.h + deg + 360) % 360, s: base.hsl.s, l: base.hsl.l }));
+  return {
+    complementary: [base.hex, shift(180)],
+    analogous: [shift(-30), base.hex, shift(30)],
+    triadic: [base.hex, shift(120), shift(240)],
   };
 }

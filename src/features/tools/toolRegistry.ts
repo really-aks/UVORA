@@ -13,11 +13,23 @@ export interface RegisteredToolSpec {
  * tool UI code is bundled into the initial Home route chunk.
  */
 export const TOOL_REGISTRY: Record<string, RegisteredToolSpec> = {
+  'tool-file-workspace': {
+    entryId: 'tool-file-workspace',
+    slug: 'universal-file-workspace',
+    shortActionLabel: 'Open File Workspace',
+    component: lazy(() => import('./UniversalFileWorkspaceTool')),
+  },
   'tool-text-formatter-spec': {
     entryId: 'tool-text-formatter-spec',
     slug: 'clean-text-case-formatter',
     shortActionLabel: 'Open Text Formatter',
     component: lazy(() => import('./TextFormatterTool')),
+  },
+  'tool-text-diff': {
+    entryId: 'tool-text-diff',
+    slug: 'text-compare-diff-checker',
+    shortActionLabel: 'Open Draft Compare',
+    component: lazy(() => import('./TextDiffTool')),
   },
   'tool-unit-converter-spec': {
     entryId: 'tool-unit-converter-spec',
@@ -34,7 +46,7 @@ export const TOOL_REGISTRY: Record<string, RegisteredToolSpec> = {
   'tool-encoding-uuid': {
     entryId: 'tool-encoding-uuid',
     slug: 'encoding-uuid-workbench',
-    shortActionLabel: 'Open Encoding & UUID Tool',
+    shortActionLabel: 'Open Encoding, Hash & UUID',
     component: lazy(() => import('./EncodingUuidTool')),
   },
   'tool-color-contrast': {
@@ -54,6 +66,42 @@ export const TOOL_REGISTRY: Record<string, RegisteredToolSpec> = {
     slug: 'safe-markdown-previewer',
     shortActionLabel: 'Open Markdown Previewer',
     component: lazy(() => import('./MarkdownPreviewTool')),
+  },
+  'tool-quick-notes': {
+    entryId: 'tool-quick-notes',
+    slug: 'quick-notes-scratchpad',
+    shortActionLabel: 'Open Quick Notes',
+    component: lazy(() => import('./QuickNotesTool')),
+  },
+  'tool-focus-timer': {
+    entryId: 'tool-focus-timer',
+    slug: 'focus-timer-task-board',
+    shortActionLabel: 'Open Focus Timer',
+    component: lazy(() => import('./FocusTimerTool')),
+  },
+  'tool-qr-studio': {
+    entryId: 'tool-qr-studio',
+    slug: 'qr-code-studio',
+    shortActionLabel: 'Open QR Studio',
+    component: lazy(() => import('./QrCodeStudioTool')),
+  },
+  'tool-password-generator': {
+    entryId: 'tool-password-generator',
+    slug: 'password-passphrase-generator',
+    shortActionLabel: 'Open Password Generator',
+    component: lazy(() => import('./PasswordGeneratorTool')),
+  },
+  'tool-regex-tester': {
+    entryId: 'tool-regex-tester',
+    slug: 'regex-tester-pattern-lab',
+    shortActionLabel: 'Open Regex Lab',
+    component: lazy(() => import('./RegexTesterTool')),
+  },
+  'tool-world-clock': {
+    entryId: 'tool-world-clock',
+    slug: 'world-clock-timestamp-studio',
+    shortActionLabel: 'Open World Clock',
+    component: lazy(() => import('./WorldClockTool')),
   },
 };
 

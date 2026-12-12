@@ -112,6 +112,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       delete root.dataset.focus;
     }
 
+    if (settings.reducedMotion === 'reduce') {
+      root.dataset.motion = 'reduce';
+    } else {
+      delete root.dataset.motion;
+    }
+
     saveSettingsToStorage(settings);
   }, [settings, resolvedTheme]);
 

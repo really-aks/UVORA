@@ -3,7 +3,17 @@
  * Covers Length, Mass, Temperature, Digital Storage (SI & IEC), and Responsive CSS units.
  */
 
-export type UnitCategoryId = 'length' | 'mass' | 'temperature' | 'data' | 'css';
+export type UnitCategoryId =
+  | 'length'
+  | 'mass'
+  | 'temperature'
+  | 'data'
+  | 'css'
+  | 'area'
+  | 'volume'
+  | 'speed'
+  | 'time'
+  | 'energy';
 
 export interface UnitDefinition {
   id: string;
@@ -83,6 +93,76 @@ export const UNIT_CATEGORIES: UnitCategory[] = [
       { id: 'rem', symbol: 'rem', label: 'Root em (rem)' },
       { id: 'em', symbol: 'em', label: 'Element em (em)' },
       { id: 'pt', symbol: 'pt', label: 'CSS Points', toBaseFactor: 4 / 3 },
+    ],
+  },
+  {
+    id: 'area',
+    label: 'Area',
+    note: 'Exact metric and land-measurement conversions (1 ha = 10,000 m², 1 ac = 4,046.8564224 m²).',
+    units: [
+      { id: 'mm2', symbol: 'mm²', label: 'Square Millimeters', toBaseFactor: 1e-6 },
+      { id: 'cm2', symbol: 'cm²', label: 'Square Centimeters', toBaseFactor: 1e-4 },
+      { id: 'm2', symbol: 'm²', label: 'Square Meters', toBaseFactor: 1 },
+      { id: 'km2', symbol: 'km²', label: 'Square Kilometers', toBaseFactor: 1e6 },
+      { id: 'in2', symbol: 'in²', label: 'Square Inches', toBaseFactor: 0.00064516 },
+      { id: 'ft2', symbol: 'ft²', label: 'Square Feet', toBaseFactor: 0.09290304 },
+      { id: 'ac', symbol: 'ac', label: 'Acres', toBaseFactor: 4046.8564224 },
+      { id: 'ha', symbol: 'ha', label: 'Hectares', toBaseFactor: 10_000 },
+    ],
+  },
+  {
+    id: 'volume',
+    label: 'Volume',
+    note: 'Metric liters and US customary kitchen/liquid measures (1 US gal = 3.785411784 L).',
+    units: [
+      { id: 'ml', symbol: 'mL', label: 'Milliliters', toBaseFactor: 0.001 },
+      { id: 'l', symbol: 'L', label: 'Liters', toBaseFactor: 1 },
+      { id: 'tsp', symbol: 'tsp', label: 'Teaspoons (US)', toBaseFactor: 0.00492892159375 },
+      { id: 'tbsp', symbol: 'tbsp', label: 'Tablespoons (US)', toBaseFactor: 0.01478676478125 },
+      { id: 'floz', symbol: 'fl oz', label: 'Fluid Ounces (US)', toBaseFactor: 0.0295735295625 },
+      { id: 'cup', symbol: 'cup', label: 'Cups (US)', toBaseFactor: 0.2365882365 },
+      { id: 'pt', symbol: 'pt', label: 'Pints (US)', toBaseFactor: 0.473176473 },
+      { id: 'gal', symbol: 'gal', label: 'Gallons (US)', toBaseFactor: 3.785411784 },
+    ],
+  },
+  {
+    id: 'speed',
+    label: 'Speed',
+    note: 'Exact velocity ratios (1 kn = 1,852 m/h, 1 mph = 0.44704 m/s).',
+    units: [
+      { id: 'mps', symbol: 'm/s', label: 'Meters / second', toBaseFactor: 1 },
+      { id: 'kph', symbol: 'km/h', label: 'Kilometers / hour', toBaseFactor: 1 / 3.6 },
+      { id: 'mph', symbol: 'mph', label: 'Miles / hour', toBaseFactor: 0.44704 },
+      { id: 'kn', symbol: 'kn', label: 'Knots', toBaseFactor: 1852 / 3600 },
+      { id: 'fps', symbol: 'ft/s', label: 'Feet / second', toBaseFactor: 0.3048 },
+    ],
+  },
+  {
+    id: 'time',
+    label: 'Time',
+    note: 'Converts milliseconds through Julian years (1 yr = 365.25 days).',
+    units: [
+      { id: 'ms', symbol: 'ms', label: 'Milliseconds', toBaseFactor: 0.001 },
+      { id: 's', symbol: 's', label: 'Seconds', toBaseFactor: 1 },
+      { id: 'min', symbol: 'min', label: 'Minutes', toBaseFactor: 60 },
+      { id: 'h', symbol: 'h', label: 'Hours', toBaseFactor: 3600 },
+      { id: 'd', symbol: 'd', label: 'Days', toBaseFactor: 86_400 },
+      { id: 'wk', symbol: 'wk', label: 'Weeks', toBaseFactor: 604_800 },
+      { id: 'yr', symbol: 'yr', label: 'Years (365.25d)', toBaseFactor: 31_557_600 },
+    ],
+  },
+  {
+    id: 'energy',
+    label: 'Energy',
+    note: 'SI joules, thermochemical calories, watt-hours, and International Table BTU.',
+    units: [
+      { id: 'j', symbol: 'J', label: 'Joules', toBaseFactor: 1 },
+      { id: 'kj', symbol: 'kJ', label: 'Kilojoules', toBaseFactor: 1000 },
+      { id: 'cal', symbol: 'cal', label: 'Calories', toBaseFactor: 4.184 },
+      { id: 'kcal', symbol: 'kcal', label: 'Kilocalories (Food)', toBaseFactor: 4184 },
+      { id: 'wh', symbol: 'Wh', label: 'Watt-hours', toBaseFactor: 3600 },
+      { id: 'kwh', symbol: 'kWh', label: 'Kilowatt-hours', toBaseFactor: 3_600_000 },
+      { id: 'btu', symbol: 'BTU', label: 'British Thermal Units', toBaseFactor: 1055.05585262 },
     ],
   },
 ];

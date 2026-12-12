@@ -1,4 +1,4 @@
-import { ArrowRight, Compass } from 'lucide-react';
+import { ArrowRight, Compass, Layers } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useLibrary } from '../../app/providers/LibraryContext';
@@ -30,7 +30,6 @@ export default function ExplorePage() {
     return pathways.filter((p) => p.category === selectedCategory);
   }, [pathways, selectedCategory]);
 
-  // Rule-based suggestions derived transparently from user's own local saved/viewed Spaces
   const localRuleMatches = useMemo(() => {
     const interactedIds = new Set([...savedIds, ...history.map((h) => h.entryId)]);
     if (interactedIds.size === 0) return [];
@@ -57,12 +56,14 @@ export default function ExplorePage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="max-w-2xl">
             <div className="flex items-center gap-3">
-              <span className={`w-11 h-11 rounded-[15px] border flex items-center justify-center shrink-0 ${visual.iconBg}`}>
+              <span
+                className={`w-11 h-11 rounded-[15px] border flex items-center justify-center shrink-0 ${visual.iconBg}`}
+              >
                 <SectionIcon className="w-5 h-5" aria-hidden="true" />
               </span>
               <div>
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                  Cross-Space Pathways · {pathways.length} curated guides
+                  Outcome Playbooks · {pathways.length} connected multi-step workflows
                 </p>
                 <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0A1124] dark:text-white">
                   {section.title}
@@ -78,14 +79,18 @@ export default function ExplorePage() {
             to="/discover"
             className="self-start sm:self-auto min-h-[42px] px-4 rounded-xl surface-subtle surface-interactive text-xs font-semibold text-[#0A1124] dark:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
-            <Compass className="w-3.5 h-3.5 text-[#2563EB] dark:text-cyan-300" aria-hidden="true" />
-            <span>Open Full Discover Hub</span>
+            <Compass className="w-3.5 h-3.5 uv-accent-text" aria-hidden="true" />
+            <span>Open Discover Hub</span>
           </Link>
         </div>
       </GlassCard>
 
       {/* Filter Tabs */}
-      <div role="tablist" aria-label="Filter Explore pathways" className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      <div
+        role="tablist"
+        aria-label="Filter Explore playbooks"
+        className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+      >
         {section.categories.map((cat) => (
           <button
             key={cat}
@@ -95,7 +100,7 @@ export default function ExplorePage() {
             onClick={() => setSelectedCategory(cat)}
             className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
               selectedCategory === cat
-                ? 'bg-[#2563EB] text-white'
+                ? 'uv-accent-bg'
                 : 'surface-subtle text-slate-700 dark:text-slate-200'
             }`}
           >
@@ -104,11 +109,11 @@ export default function ExplorePage() {
         ))}
       </div>
 
-      {/* Pathways with Linked Spaces */}
+      {/* Playbook Cards with Step-by-Step Preview */}
       {filtered.length === 0 ? (
         <EmptyState
-          title="No pathways in this category"
-          description="Select All to browse every cross-Space guide."
+          title="No playbooks in this category"
+          description="Select All to browse every cross-Space workflow playbook."
           actionLabel="Show All"
           onAction={() => setSelectedCategory('All')}
         />
@@ -117,16 +122,23 @@ export default function ExplorePage() {
           {filtered.map((track) => {
             const linkedSpaces = track.contentType === 'explore-track' ? track.linkedSpaces : [];
             return (
-              <SurfaceCard key={track.id} variant="solid" accentEdge={visual.edge} className="p-5 sm:p-6 space-y-4">
+              <SurfaceCard
+                key={track.id}
+                variant="solid"
+                accentEdge={visual.edge}
+                className="p-5 sm:p-6 space-y-4"
+              >
                 <div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     <span className={`font-semibold ${visual.accentText}`}>{track.category}</span>
-                    <span className="mx-1.5" aria-hidden="true">·</span>
+                    <span className="mx-1.5" aria-hidden="true">
+                      ·
+                    </span>
                     <span>{track.readingTime}</span>
                   </p>
                   <Link
                     to={getEntryPath(track)}
-                    className="mt-1.5 block font-display text-lg sm:text-xl font-bold text-[#0A1124] dark:text-white hover:text-[#2563EB] dark:hover:text-cyan-300 transition-colors"
+                    className="mt-1.5 block font-display text-lg sm:text-xl font-bold text-[#0A1124] dark:text-white hover:text-[var(--uvora-accent)] transition-colors"
                   >
                     {track.title}
                   </Link>
@@ -135,32 +147,50 @@ export default function ExplorePage() {
                   </p>
                 </div>
 
-                {linkedSpaces.length > 0 && (
-                  <div className="flex items-center gap-2 flex-wrap text-xs">
-                    <span className="text-slate-500 dark:text-slate-400 font-medium">
-                      Connects Spaces:
-                    </span>
-                    {linkedSpaces.map((spId) => {
-                      const sp = getSectionById(spId);
-                      return (
-                        <Link
-                          key={spId}
-                          to={getSpacePath(spId)}
-                          className="font-semibold text-[#2563EB] dark:text-cyan-300 hover:underline"
-                        >
-                          {sp.title}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
+                {/* Playbook Workflow Steps */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {track.keyPoints.slice(0, 3).map((step, sIdx) => (
+                    <div
+                      key={sIdx}
+                      className="rounded-xl surface-subtle p-3 space-y-1 border border-slate-900/6 dark:border-white/8"
+                    >
+                      <p className={`font-mono text-[10px] font-bold uppercase ${visual.accentText}`}>
+                        Step 0{sIdx + 1}
+                      </p>
+                      <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+                        {step}
+                      </p>
+                    </div>
+                  ))}
+                </div>
 
-                <div className="pt-3 border-t border-slate-900/8 dark:border-white/10 flex justify-end">
+                <div className="pt-3 border-t border-slate-900/8 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  {linkedSpaces.length > 0 ? (
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Layers className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                      <span className="text-slate-500 dark:text-slate-400">Spaces:</span>
+                      {linkedSpaces.map((spId) => {
+                        const sp = getSectionById(spId);
+                        return (
+                          <Link
+                            key={spId}
+                            to={getSpacePath(spId)}
+                            className="font-semibold uv-accent-text hover:underline"
+                          >
+                            {sp.title}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <span />
+                  )}
+
                   <Link
                     to={getEntryPath(track)}
-                    className="text-xs font-semibold text-[#2563EB] dark:text-cyan-300 inline-flex items-center gap-1 hover:underline"
+                    className="font-semibold uv-accent-text inline-flex items-center gap-1 hover:underline"
                   >
-                    <span>Open Pathway</span>
+                    <span>Open Full Playbook</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </Link>
                 </div>
@@ -178,7 +208,7 @@ export default function ExplorePage() {
               More in Spaces You Recently Opened
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Matched locally from Spaces in your browser Library & history (no external tracking).
+              Matched strictly locally from your browser Library and history — zero external tracking.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -187,8 +217,10 @@ export default function ExplorePage() {
               return (
                 <SurfaceCard key={entry.id} variant="solid" className="p-4">
                   <Link to={getEntryPath(entry)} className="block space-y-1 group">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{sp.title} · {entry.category}</p>
-                    <h3 className="font-display text-sm font-bold text-[#0A1124] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-cyan-300">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {sp.title} · {entry.category}
+                    </p>
+                    <h3 className="font-display text-sm font-bold text-[#0A1124] dark:text-white group-hover:text-[var(--uvora-accent)]">
                       {entry.title}
                     </h3>
                   </Link>

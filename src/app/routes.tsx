@@ -1,8 +1,13 @@
 import { Suspense, lazy } from 'react';
-import { Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { LoadingState } from '../components/ui/StateDisplay';
 import HomePage from '../pages/HomePage';
 import { AppShell } from './layouts/AppShell';
+
+function FilesAliasRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/spaces/tools/universal-file-workspace${search}`} replace />;
+}
 
 // Route-level lazy loading keeps the initial bundle light on mobile connections
 const DiscoverPage = lazy(() => import('../pages/DiscoverPage'));
@@ -40,6 +45,7 @@ export function AppRoutes() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
+        <Route path="files" element={<FilesAliasRedirect />} />
 
         <Route
           path="search"

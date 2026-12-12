@@ -17,6 +17,7 @@ export default function UnitConverterTool() {
   const [toUnit, setToUnit] = useState('ft');
   const [rootFontPx, setRootFontPx] = useState('16');
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [copiedUnitId, setCopiedUnitId] = useState<string | null>(null);
 
   const category = getUnitCategory(categoryId);
 
@@ -269,27 +270,50 @@ export default function UnitConverterTool() {
       {/* Full Category Comparison Grid */}
       {allRows.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-            All {category.label} Equivalents
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {allRows.map(({ unit, formatted }) => (
-              <div
-                key={unit.id}
-                className={`rounded-[12px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs ${
-                  unit.id === toUnit
-                    ? 'border border-blue-500/30 bg-blue-500/[0.07] dark:bg-cyan-500/[0.1]'
-                    : 'surface-subtle'
-                }`}
-              >
-                <span className="text-slate-600 dark:text-slate-300 truncate">
-                  {unit.label}
-                </span>
-                <span className="font-mono font-semibold tabular-nums text-[#0A1124] dark:text-white shrink-0">
-                  {formatted} {unit.symbol}
-                </span>
-              </div>
-            ))}
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              All {category.label} Equivalents
+            </p>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              Click any row to copy
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {allRows.map(({ unit, formatted }) => {
+              const isCopied = copiedUnitId === unit.id;
+              return (
+                <button
+                  key={unit.id}
+                  type="button"
+                  onClick={async () => {
+                    const res = await copyTextSafely(`${formatted} ${unit.symbol}`);
+                    if (res.ok) {
+                      setCopiedUnitId(unit.id);
+                      window.setTimeout(
+                        () => setCopiedUnitId((cur) => (cur === unit.id ? null : cur)),
+                        1600
+                      );
+                    }
+                  }}
+                  className={`rounded-[12px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                    unit.id === toUnit
+                      ? 'border border-blue-500/30 bg-blue-500/[0.07] dark:bg-cyan-500/[0.1]'
+                      : 'surface-subtle surface-interactive'
+                  }`}
+                >
+                  <span className="text-slate-600 dark:text-slate-300 truncate">
+                    {unit.label}
+                  </span>
+                  <span className="font-mono font-semibold tabular-nums text-[#0A1124] dark:text-white shrink-0">
+                    {isCopied ? (
+                      <span className="text-emerald-600 dark:text-emerald-400">Copied</span>
+                    ) : (
+                      `${formatted} ${unit.symbol}`
+                    )}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

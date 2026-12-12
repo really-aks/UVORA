@@ -348,41 +348,81 @@ html {
 }
 
 /* ==========================================================================
-   FUTURE SETTINGS RUNTIME HOOKS (Phase 5 SettingsContext will drive these)
+   SETTINGS RUNTIME HOOKS (Driven live by SettingsContext)
    ========================================================================== */
 
 :root[data-accent="violet"] {
   --uvora-accent: #7c3aed;
+  --uvora-accent-hover: #6d28d9;
   --uvora-accent-soft: rgba(124, 58, 237, 0.14);
   --uvora-accent-ring: #8b5cf6;
 }
 .dark[data-accent="violet"] {
   --uvora-accent: #a78bfa;
+  --uvora-accent-hover: #8b5cf6;
   --uvora-accent-ring: #a78bfa;
 }
 
 :root[data-accent="cyan"] {
   --uvora-accent: #0891b2;
+  --uvora-accent-hover: #0e7490;
   --uvora-accent-soft: rgba(6, 182, 212, 0.14);
   --uvora-accent-ring: #06b6d4;
 }
 .dark[data-accent="cyan"] {
   --uvora-accent: #22d3ee;
+  --uvora-accent-hover: #06b6d4;
   --uvora-accent-ring: #22d3ee;
 }
 
 :root[data-accent="indigo"] {
   --uvora-accent: #4f46e5;
+  --uvora-accent-hover: #4338ca;
   --uvora-accent-soft: rgba(79, 70, 229, 0.14);
   --uvora-accent-ring: #6366f1;
 }
 .dark[data-accent="indigo"] {
   --uvora-accent: #818cf8;
+  --uvora-accent-hover: #6366f1;
   --uvora-accent-ring: #818cf8;
 }
 
+/* Semantic accent helper classes so Settings → Accent Palette visibly updates controls */
+.uv-accent-bg {
+  background-color: var(--uvora-accent);
+  color: #ffffff;
+}
+.dark .uv-accent-bg {
+  background-color: var(--uvora-accent);
+  color: #060811;
+}
+:root:not(.dark) .uv-accent-bg:hover {
+  filter: brightness(0.92);
+}
+.dark .uv-accent-bg:hover {
+  filter: brightness(1.08);
+}
+.uv-accent-text {
+  color: var(--uvora-accent);
+}
+.uv-accent-soft {
+  background-color: var(--uvora-accent-soft);
+  color: var(--uvora-accent);
+}
+
 :root[data-density="compact"] {
-  --uvora-density-pad: 0.9rem;
+  --uvora-density-pad: 0.85rem;
+}
+
+:root[data-density="compact"] main > div > div.space-y-8,
+:root[data-density="compact"] main > div > div.space-y-7,
+:root[data-density="compact"] main > div > div.space-y-6 {
+  row-gap: 1.15rem;
+}
+
+:root[data-density="compact"] .surface-solid,
+:root[data-density="compact"] .glass-crystal {
+  --tw-p-scale: 0.85;
 }
 
 :root[data-text-scale="112"] {
@@ -393,6 +433,18 @@ html {
 :root[data-text-scale="125"] {
   --uvora-text-scale: 1.25;
   font-size: 125%;
+}
+
+/* In-app Reduced Motion Override (mirrors OS prefers-reduced-motion) */
+:root[data-motion="reduce"] {
+  scroll-behavior: auto;
+}
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }
 
 /* Reduced Blur Mode for battery saving & older mid-range Android GPUs */
@@ -410,17 +462,17 @@ html {
 
 /* High Contrast Mode */
 :root[data-contrast="high"] {
-  --uvora-surface-border: rgba(15, 23, 42, 0.28);
-  --glass-frosted-border: rgba(15, 23, 42, 0.26);
+  --uvora-surface-border: rgba(15, 23, 42, 0.3);
+  --glass-frosted-border: rgba(15, 23, 42, 0.28);
   --glass-deep-bg: #ffffff;
-  --glass-deep-border: rgba(15, 23, 42, 0.32);
+  --glass-deep-border: rgba(15, 23, 42, 0.34);
 }
 
 .dark[data-contrast="high"] {
-  --uvora-surface-border: rgba(255, 255, 255, 0.3);
-  --glass-frosted-border: rgba(255, 255, 255, 0.28);
+  --uvora-surface-border: rgba(255, 255, 255, 0.32);
+  --glass-frosted-border: rgba(255, 255, 255, 0.3);
   --glass-deep-bg: #070b18;
-  --glass-deep-border: rgba(255, 255, 255, 0.34);
+  --glass-deep-border: rgba(255, 255, 255, 0.36);
 }
 
 :root[data-focus="enhanced"] *:focus-visible {
@@ -459,6 +511,16 @@ html {
     transform 150ms var(--ease-uvora),
     box-shadow 180ms var(--ease-uvora),
     filter 180ms var(--ease-uvora);
+}
+
+:root[data-accent="violet"] .aurora-cta {
+  background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 52%, #9333ea 100%);
+}
+:root[data-accent="cyan"] .aurora-cta {
+  background: linear-gradient(135deg, #0e7490 0%, #0891b2 52%, #0284c7 100%);
+}
+:root[data-accent="indigo"] .aurora-cta {
+  background: linear-gradient(135deg, #3730a3 0%, #4f46e5 52%, #2563eb 100%);
 }
 
 .aurora-cta:hover {
@@ -530,20 +592,20 @@ html {
   }
 }
 
-/* Guaranteed static clearance above single-row floating dock (64-68px) + gesture bar (CLS = 0) */
+/* Guaranteed generous static clearance above floating dock (64-68px) + gesture bar (CLS = 0) */
 .pb-mobile-nav-safe {
-  padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(7.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 375px) {
   .pb-mobile-nav-safe {
-    padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px));
   }
 }
 
 @media (min-width: 768px) {
   .pb-mobile-nav-safe {
-    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
   }
 }
 

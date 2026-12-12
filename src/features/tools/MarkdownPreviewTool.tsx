@@ -1,21 +1,44 @@
-import { Check, Copy, RotateCcw, Sparkles } from 'lucide-react';
-import { Fragment, useMemo, useState } from 'react';
+import {
+  Check,
+  Copy,
+  Download,
+  FileText,
+  ListTree,
+  RotateCcw,
+  Sparkles,
+  Upload,
+} from 'lucide-react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { copyTextSafely } from '../../lib/clipboard';
 import {
+  buildExportFilename,
+  formatFileBytes,
+  triggerTextDownload,
+} from '../../lib/files/downloadHelper';
+import {
   type MarkdownInlineNode,
+  extractMarkdownHeadings,
+  markdownToPlainText,
   parseMarkdownDocument,
 } from '../../lib/tools/markdownParser';
 import { analyzeText } from '../../lib/tools/textTools';
 
 const SAMPLE_MARKDOWN = `# UVORA Release Notes
 
-Draft structured notes with **bold emphasis**, *italics*, and \`inline code\`.
+Draft structured notes with **bold emphasis**, *italics*, ~~strikethrough~~, and \`inline code\`.
 
 ## Core Checklist
-- Runs 100% locally in your browser
-- Renders via safe React nodes (zero raw HTML injection)
-- Blocks unsafe link schemes automatically
+- [x] Runs 100% locally in your browser
+- [x] Renders via safe React nodes (zero raw HTML injection)
+- [ ] Export finished draft as Markdown or plain text
+
+## Tool Capabilities
+
+| Studio | Engine | Offline |
+| --- | --- | --- |
+| JSON Formatter | Path + TypeScript + CSV | Yes |
+| Markdown Editor | GFM Tables + Tasks | Yes |
 
 > Keep documentation concise, scannable, and honest.
 
@@ -23,6 +46,21 @@ Draft structured notes with **bold emphasis**, *italics*, and \`inline code\`.
 const status = "ready";
 \`\`\`
 `;
+
+const TOOLBAR_SNIPPETS: Array<{ label: string; snippet: string }> = [
+  { label: 'H2', snippet: '\n## Section Heading\n' },
+  { label: 'Bold', snippet: '**bold text**' },
+  { label: 'Italic', snippet: '*italic text*' },
+  { label: 'Strike', snippet: '~~strikethrough~~' },
+  { label: 'Code', snippet: '`inlineCode`' },
+  { label: 'Link', snippet: '[Link Label](https://example.com)' },
+  { label: 'Quote', snippet: '\n> Key takeaway note.\n' },
+  { label: 'Checklist', snippet: '\n- [ ] First task\n- [x] Completed item\n' },
+  {
+    label: 'Table',
+    snippet: '\n| Column A | Column B |\n| --- | --- |\n| Value 1 | Value 2 |\n',
+  },
+];
 
 function renderInlineNodes(nodes: MarkdownInlineNode[]) {
   return nodes.map((node, idx) => {
@@ -38,6 +76,12 @@ function renderInlineNodes(nodes: MarkdownInlineNode[]) {
           <em key={idx} className="italic">
             {node.value}
           </em>
+        );
+      case 'del':
+        return (
+          <del key={idx} className="line-through opacity-75">
+            {node.value}
+          </del>
         );
       case 'code':
         return (
@@ -70,27 +114,72 @@ function renderInlineNodes(nodes: MarkdownInlineNode[]) {
 export default function MarkdownPreviewTool() {
   const [source, setSource] = useState(SAMPLE_MARKDOWN);
   const [mobilePane, setMobilePane] = useState<'write' | 'preview'>('write');
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [copyState, setCopyState] = useState<'idle' | 'md' | 'plain' | 'failed'>('idle');
+  const [fileNote, setFileNote] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const blocks = useMemo(() => parseMarkdownDocument(source), [source]);
+  const headings = useMemo(() => extractMarkdownHeadings(blocks), [blocks]);
   const metrics = useMemo(() => analyzeText(source), [source]);
 
-  const handleCopy = async () => {
+  const insertSnippet = (snippet: string) => {
+    const el = textareaRef.current;
+    if (!el) {
+      setSource((prev) => `${prev}${snippet}`);
+      return;
+    }
+    const start = el.selectionStart ?? source.length;
+    const end = el.selectionEnd ?? source.length;
+    const next = `${source.slice(0, start)}${snippet}${source.slice(end)}`;
+    setSource(next);
+    window.requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + snippet.length;
+      el.setSelectionRange(pos, pos);
+    });
+  };
+
+  const handleCopy = async (kind: 'md' | 'plain') => {
     if (!source) return;
-    const res = await copyTextSafely(source);
-    setCopyState(res.ok ? 'copied' : 'failed');
+    const payload = kind === 'md' ? source : markdownToPlainText(source);
+    const res = await copyTextSafely(payload);
+    setCopyState(res.ok ? kind : 'failed');
     if (res.ok) window.setTimeout(() => setCopyState('idle'), 2000);
   };
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".md,.markdown,.txt"
+            className="hidden"
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (f) {
+                setSource(await f.text());
+                setFileName(f.name);
+                setFileNote(`Imported “${f.name}” (${formatFileBytes(f.size)}).`);
+                setCopyState('idle');
+              }
+              e.target.value = '';
+            }}
+          />
+          <Button variant="secondary" size="sm" onClick={() => fileRef.current?.click()}>
+            <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Import .md</span>
+          </Button>
           <Button
             variant="secondary"
             size="sm"
             onClick={() => {
               setSource(SAMPLE_MARKDOWN);
+              setFileName('uvora-notes.md');
+              setFileNote(null);
               setCopyState('idle');
             }}
           >
@@ -102,6 +191,8 @@ export default function MarkdownPreviewTool() {
             size="sm"
             onClick={() => {
               setSource('');
+              setFileName(null);
+              setFileNote(null);
               setCopyState('idle');
             }}
             disabled={!source}
@@ -111,12 +202,43 @@ export default function MarkdownPreviewTool() {
           </Button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-            {metrics.words} words
+            {metrics.words} words · ~{metrics.estimatedReadingMinutes} min read
           </span>
-          <Button variant="primary" size="sm" onClick={handleCopy} disabled={!source}>
-            {copyState === 'copied' ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!source}
+            onClick={() => handleCopy('plain')}
+          >
+            {copyState === 'plain' ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
+                <span>Copied Text</span>
+              </>
+            ) : (
+              <>
+                <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Plain Text</span>
+              </>
+            )}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!source}
+            onClick={() => {
+              const name = buildExportFilename(fileName ?? 'uvora-draft.md', 'edited', 'md');
+              const bytes = triggerTextDownload(source, name, 'text/markdown;charset=utf-8');
+              setFileNote(`Downloaded “${name}” (${formatFileBytes(bytes)}).`);
+            }}
+          >
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Export .md</span>
+          </Button>
+          <Button variant="primary" size="sm" onClick={() => handleCopy('md')} disabled={!source}>
+            {copyState === 'md' ? (
               <>
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Copied</span>
@@ -124,12 +246,35 @@ export default function MarkdownPreviewTool() {
             ) : (
               <>
                 <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Copy Markdown</span>
+                <span>Copy .md</span>
               </>
             )}
           </Button>
         </div>
       </div>
+
+      {/* Quick Formatting Bar */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl surface-subtle px-3 py-2">
+        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">
+          Insert:
+        </span>
+        {TOOLBAR_SNIPPETS.map((btn) => (
+          <button
+            key={btn.label}
+            type="button"
+            onClick={() => insertSnippet(btn.snippet)}
+            className="min-h-[30px] px-2.5 rounded-lg bg-white/80 dark:bg-[#0A1020] border border-slate-900/10 dark:border-white/10 text-xs font-medium text-[#0A1124] dark:text-slate-200 hover:border-[#2563EB] dark:hover:border-cyan-400 transition-colors cursor-pointer"
+          >
+            {btn.label}
+          </button>
+        ))}
+      </div>
+
+      {fileNote && (
+        <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+          {fileNote}
+        </p>
+      )}
 
       {/* Mobile Pane Toggle */}
       <div className="sm:hidden inline-flex rounded-xl surface-subtle p-1">
@@ -140,7 +285,7 @@ export default function MarkdownPreviewTool() {
             onClick={() => setMobilePane(pane)}
             className={`min-h-[36px] px-4 rounded-lg text-xs font-semibold capitalize cursor-pointer ${
               mobilePane === pane
-                ? 'bg-[#2563EB] text-white'
+                ? 'uv-accent-bg'
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >
@@ -159,14 +304,15 @@ export default function MarkdownPreviewTool() {
             Markdown Source
           </label>
           <textarea
+            ref={textareaRef}
             id="uvora-md-editor"
-            rows={12}
+            rows={14}
             value={source}
             onChange={(e) => {
               setSource(e.target.value);
               setCopyState('idle');
             }}
-            placeholder="Write Markdown headings, lists, blockquotes, links, or code blocks…"
+            placeholder="Write Markdown headings, checklists, tables, blockquotes, links, or code blocks…"
             className="w-full rounded-[16px] p-4 font-mono text-xs sm:text-sm leading-relaxed surface-subtle text-[#0A1124] dark:text-white border border-slate-900/12 dark:border-white/12 focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
           />
         </div>
@@ -175,7 +321,7 @@ export default function MarkdownPreviewTool() {
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
             Live Safe Preview
           </p>
-          <div className="min-h-[260px] rounded-[16px] p-4 sm:p-5 surface-subtle border border-slate-900/10 dark:border-white/10 space-y-3 text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+          <div className="min-h-[300px] rounded-[16px] p-4 sm:p-5 surface-subtle border border-slate-900/10 dark:border-white/10 space-y-3 text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
             {blocks.length === 0 ? (
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Preview appears here as you type Markdown.
@@ -217,6 +363,33 @@ export default function MarkdownPreviewTool() {
                   );
                 }
                 if (block.type === 'list') {
+                  if (block.taskStates) {
+                    return (
+                      <ul key={idx} className="space-y-1.5">
+                        {block.items.map((itemNodes, itemIdx) => {
+                          const checked = block.taskStates?.[itemIdx];
+                          return (
+                            <li key={itemIdx} className="flex items-start gap-2">
+                              {checked !== null && checked !== undefined ? (
+                                <input
+                                  type="checkbox"
+                                  readOnly
+                                  checked={checked}
+                                  aria-label={checked ? 'Completed task' : 'Open task'}
+                                  className="mt-1 w-4 h-4 rounded accent-[#2563EB] shrink-0"
+                                />
+                              ) : (
+                                <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
+                              )}
+                              <span className={checked ? 'line-through opacity-75' : undefined}>
+                                {renderInlineNodes(itemNodes)}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    );
+                  }
                   const ListTag = block.ordered ? 'ol' : 'ul';
                   return (
                     <ListTag
@@ -227,6 +400,37 @@ export default function MarkdownPreviewTool() {
                         <li key={itemIdx}>{renderInlineNodes(itemNodes)}</li>
                       ))}
                     </ListTag>
+                  );
+                }
+                if (block.type === 'table') {
+                  return (
+                    <div key={idx} className="overflow-x-auto rounded-xl border border-slate-900/10 dark:border-white/10">
+                      <table className="w-full text-left text-xs border-collapse">
+                        <thead className="bg-slate-900/[0.04] dark:bg-white/[0.05]">
+                          <tr>
+                            {block.headers.map((h, hi) => (
+                              <th
+                                key={hi}
+                                className="px-3 py-2 font-semibold text-[#0A1124] dark:text-white border-b border-slate-900/10 dark:border-white/10"
+                              >
+                                {renderInlineNodes(h)}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-900/8 dark:divide-white/8">
+                          {block.rows.map((row, ri) => (
+                            <tr key={ri}>
+                              {row.map((cell, ci) => (
+                                <td key={ci} className="px-3 py-2 text-slate-700 dark:text-slate-200">
+                                  {renderInlineNodes(cell)}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   );
                 }
                 if (block.type === 'codeblock') {
@@ -246,8 +450,29 @@ export default function MarkdownPreviewTool() {
         </div>
       </div>
 
+      {/* Live Outline (Table of Contents) */}
+      {headings.length > 0 && (
+        <div className="rounded-[14px] surface-subtle px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+          <span className="font-semibold text-[#0A1124] dark:text-white inline-flex items-center gap-1.5">
+            <ListTree className="w-3.5 h-3.5 text-[#2563EB] dark:text-cyan-300" aria-hidden="true" />
+            <span>Outline:</span>
+          </span>
+          {headings.map((h, i) => (
+            <span
+              key={`${h.text}-${i}`}
+              className={`text-slate-600 dark:text-slate-300 ${
+                h.level === 1 ? 'font-semibold text-[#0A1124] dark:text-white' : ''
+              }`}
+            >
+              {h.level > 1 ? `${'·'.repeat(h.level - 1)} ` : ''}
+              {h.text}
+            </span>
+          ))}
+        </div>
+      )}
+
       <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-        Supports headings (H1–H3), bold, italics, inline code, fenced code blocks, lists, blockquotes, horizontal rules, and safe HTTP/HTTPS/mailto links. Raw HTML tags are intentionally treated as plain text.
+        Supports headings (H1–H3), bold, italics, strikethrough, inline code, fenced code blocks, task checklists, GFM tables, blockquotes, and safe links. Raw HTML is intentionally neutralized.
       </p>
     </div>
   );

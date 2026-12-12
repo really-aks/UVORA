@@ -1,5 +1,6 @@
 /**
- * Pure JSON validator, formatter, minifier, and structural inspector.
+ * Pure JSON validator, formatter, minifier, structural inspector, path query,
+ * TypeScript interface generator, CSV converter, and string escape/unescape utility.
  * Uses native JSON.parse / JSON.stringify exclusively (never eval or Function).
  */
 
@@ -13,6 +14,7 @@ export interface JsonStats {
 
 export interface JsonProcessResult {
   ok: boolean;
+  parsed?: unknown;
   output?: string;
   stats?: JsonStats;
   error?: string;
@@ -125,6 +127,7 @@ export function processJson(
     const structure = inspectJsonStructure(normalized);
     return {
       ok: true,
+      parsed: normalized,
       output,
       stats: {
         ...structure,
@@ -139,6 +142,189 @@ export function processJson(
       error: rawMessage,
       errorLine: line,
       errorColumn: column,
+    };
+  }
+}
+
+/**
+ * Evaluates a safe dot/bracket JSON path expression (e.g. `navigation.expandedTabs`, `spaces[0]`, `$.items[1].name`).
+ */
+export function queryJsonByPath(
+  root: unknown,
+  pathExpression: string
+): { ok: true; value: unknown } | { ok: false; error: string } {
+  const cleaned = pathExpression.trim().replace(/^\$\.?/, '');
+  if (!cleaned) {
+    return { ok: true, value: root };
+  }
+
+  const tokenRegex = /([^.[\]]+)|\[(\d+|"[^"]*"|'[^']*')\]/g;
+  const tokens: Array<string | number> = [];
+  let match: RegExpExecArray | null = tokenRegex.exec(cleaned);
+  while (match !== null) {
+    if (match[1] !== undefined) {
+      tokens.push(match[1]);
+    } else if (match[2] !== undefined) {
+      const bracket = match[2];
+      if (/^\d+$/.test(bracket)) {
+        tokens.push(Number(bracket));
+      } else {
+        tokens.push(bracket.slice(1, -1));
+      }
+    }
+    match = tokenRegex.exec(cleaned);
+  }
+
+  if (tokens.length === 0) {
+    return { ok: false, error: 'Enter a valid path such as user.name or items[0].' };
+  }
+
+  let current: unknown = root;
+  for (const token of tokens) {
+    if (current === null || current === undefined) {
+      return { ok: false, error: `Path segment “${token}” not found (reached null/undefined).` };
+    }
+    if (typeof token === 'number') {
+      if (!Array.isArray(current) || token < 0 || token >= current.length) {
+        return { ok: false, error: `Array index [${token}] is out of bounds.` };
+      }
+      current = current[token];
+    } else if (typeof current === 'object' && !Array.isArray(current)) {
+      const rec = current as Record<string, unknown>;
+      if (!(token in rec)) {
+        return { ok: false, error: `Key “${token}” does not exist at this level.` };
+      }
+      current = rec[token];
+    } else {
+      return { ok: false, error: `Cannot read property “${token}” from non-object value.` };
+    }
+  }
+
+  return { ok: true, value: current };
+}
+
+function toSafeTypeName(raw: string): string {
+  const cleaned = raw
+    .replace(/[^a-zA-Z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ''))
+    .join('');
+  return cleaned && /^[A-Za-z]/.test(cleaned) ? cleaned : `Type${cleaned || 'Value'}`;
+}
+
+/**
+ * Generates clean, copy-ready TypeScript interfaces from any parsed JSON value.
+ */
+export function jsonToTypeScript(value: unknown, rootName = 'RootData'): string {
+  const interfaces: string[] = [];
+  const usedNames = new Set<string>();
+
+  const reserveName = (candidate: string): string => {
+    let base = toSafeTypeName(candidate);
+    let unique = base;
+    let counter = 2;
+    while (usedNames.has(unique)) {
+      unique = `${base}${counter++}`;
+    }
+    usedNames.add(unique);
+    return unique;
+  };
+
+  const inferType = (node: unknown, hint: string, depth: number): string => {
+    if (node === null) return 'null';
+    if (depth > 8) return 'unknown';
+    if (Array.isArray(node)) {
+      if (node.length === 0) return 'unknown[]';
+      const itemTypes = Array.from(
+        new Set(node.slice(0, 12).map((item) => inferType(item, `${hint}Item`, depth + 1)))
+      );
+      return itemTypes.length === 1
+        ? `${itemTypes[0]}[]`
+        : `Array<${itemTypes.join(' | ')}>`;
+    }
+    if (typeof node === 'object') {
+      const ifaceName = reserveName(hint);
+      const entries = Object.entries(node as Record<string, unknown>);
+      const lines = entries.map(([key, val]) => {
+        const propKey = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? key : JSON.stringify(key);
+        const childType = inferType(val, key, depth + 1);
+        return `  ${propKey}: ${childType};`;
+      });
+      interfaces.push(`export interface ${ifaceName} {\n${lines.join('\n')}\n}`);
+      return ifaceName;
+    }
+    return typeof node;
+  };
+
+  const rootType = inferType(value, rootName, 0);
+  if (interfaces.length === 0) {
+    return `export type ${toSafeTypeName(rootName)} = ${rootType};`;
+  }
+  return interfaces.reverse().join('\n\n');
+}
+
+/**
+ * Converts a JSON array of objects (or single object) into RFC-4180 CSV text.
+ */
+export function jsonToCsvText(value: unknown): { ok: true; csv: string; rowCount: number } | { ok: false; error: string } {
+  const rows = Array.isArray(value)
+    ? value
+    : value !== null && typeof value === 'object'
+      ? [value]
+      : null;
+
+  if (!rows || rows.length === 0 || !rows.every((r) => r !== null && typeof r === 'object' && !Array.isArray(r))) {
+    return {
+      ok: false,
+      error: 'CSV export requires a JSON object or a non-empty array of JSON objects.',
+    };
+  }
+
+  const headerSet = new Set<string>();
+  for (const row of rows) {
+    for (const key of Object.keys(row as Record<string, unknown>)) {
+      headerSet.add(key);
+    }
+  }
+  const headers = Array.from(headerSet);
+  const escapeCell = (val: unknown): string => {
+    const str =
+      val === null || val === undefined
+        ? ''
+        : typeof val === 'object'
+          ? JSON.stringify(val)
+          : String(val);
+    return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+  };
+
+  const lines = [
+    headers.map(escapeCell).join(','),
+    ...rows.map((row) => {
+      const rec = row as Record<string, unknown>;
+      return headers.map((h) => escapeCell(rec[h])).join(',');
+    }),
+  ];
+  return { ok: true, csv: lines.join('\n'), rowCount: rows.length };
+}
+
+export function escapeJsonAsString(input: string): string {
+  return JSON.stringify(input);
+}
+
+export function unescapeJsonString(input: string): { ok: true; output: string } | { ok: false; error: string } {
+  const trimmed = input.trim();
+  if (!trimmed) return { ok: true, output: '' };
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    if (typeof parsed === 'string') {
+      return { ok: true, output: parsed };
+    }
+    return { ok: true, output: JSON.stringify(parsed, null, 2) };
+  } catch {
+    return {
+      ok: false,
+      error: 'Input is not a valid JSON-escaped string (wrap with double quotes, e.g. "{\\"a\\":1}").',
     };
   }
 }

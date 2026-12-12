@@ -1,14 +1,16 @@
-import { ArrowUpRight, Filter, Search } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Filter, Search } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { usePageContextualAction } from '../app/providers/ContextualActionContext';
 import { GlassCard } from '../components/ui/GlassCard';
+import { SafeImage } from '../components/ui/SafeImage';
 import { EmptyState } from '../components/ui/StateDisplay';
 import { SECTION_VISUALS } from '../components/ui/UvoraBrand';
 import {
   PLATFORM_ENTRIES,
   PLATFORM_SECTIONS,
   getEntriesBySection,
+  getEntryPath,
   getSpacePath,
 } from '../data/platformData';
 
@@ -40,14 +42,14 @@ export default function SpacesPage() {
     <div className="w-full space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold text-[#2563EB] dark:text-cyan-300 tabular-nums">
+          <p className="text-xs font-semibold uppercase tracking-wider uv-accent-text tabular-nums">
             UVORA Ecosystem · {PLATFORM_SECTIONS.length} Spaces · {PLATFORM_ENTRIES.length} Entries
           </p>
           <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0A1124] dark:text-white">
             Spaces
           </h1>
           <p className="mt-2 text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed">
-            Each Space is tailored to its purpose — from interactive browser utilities in Tools and progress-tracked study paths in Education to direct Q&amp;A in Answers and copyable templates in Resources.
+            Six purpose-built environments designed around distinct outcomes — from the local File Workspace and interactive utilities in Tools to structured lessons in Education and downloadable templates in Resources.
           </p>
         </div>
 
@@ -76,12 +78,15 @@ export default function SpacesPage() {
           onAction={() => setFilterText('')}
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredSpaces.map((section) => {
             const visual = SECTION_VISUALS[section.id];
             const Icon = visual.icon;
-            const count = getEntriesBySection(section.id).length;
-            const displayCategories = section.categories.filter((c) => c !== 'All').slice(0, 3);
+            const spaceEntries = getEntriesBySection(section.id);
+            const featuredEntry = spaceEntries[0];
+            const displayCategories = section.categories
+              .filter((c) => c !== 'All')
+              .slice(0, 3);
 
             return (
               <GlassCard
@@ -90,43 +95,77 @@ export default function SpacesPage() {
                 accentEdge={visual.edge}
                 ambientGlow={visual.orbGlow}
                 interactive
-                className="rounded-[24px] group"
+                className="rounded-[24px] overflow-hidden group flex flex-col"
               >
-                <Link
-                  to={getSpacePath(section.id)}
-                  className="flex flex-col justify-between gap-4 h-full p-5 rounded-[24px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6]"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
+                <div className="relative h-32 w-full overflow-hidden bg-[#070B16]">
+                  <SafeImage
+                    src={section.featuredImage ?? ''}
+                    alt={section.featuredImageAlt ?? section.title}
+                    fallbackTitle={section.title}
+                    containerClassName="absolute inset-0 w-full h-full"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050711]/90 via-[#050711]/45 to-transparent"
+                  />
+                  <div className="relative z-10 h-full p-4 flex items-end justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
                       <span
-                        className={`w-11 h-11 rounded-[14px] border flex items-center justify-center shrink-0 ${visual.iconBg}`}
+                        className={`w-9 h-9 rounded-[11px] border flex items-center justify-center shrink-0 backdrop-blur-md ${visual.iconBg}`}
                       >
-                        <Icon className="w-5 h-5" aria-hidden="true" />
+                        <Icon className="w-4 h-4" aria-hidden="true" />
                       </span>
-                      <ArrowUpRight
-                        className="w-4 h-4 text-slate-400 dark:text-slate-500 group-hover:text-[#2563EB] dark:group-hover:text-cyan-300 transition-colors"
-                        aria-hidden="true"
-                      />
+                      <div>
+                        <p className="font-mono text-[10px] text-cyan-300/90">
+                          {section.index} {visual.shortLabel}
+                        </p>
+                        <h2 className="font-display text-lg font-bold text-white leading-tight">
+                          {section.title}
+                        </h2>
+                      </div>
                     </div>
+                    <span className="font-mono text-[11px] text-slate-200 tabular-nums shrink-0">
+                      {spaceEntries.length} {spaceEntries.length === 1 ? 'item' : 'items'}
+                    </span>
+                  </div>
+                </div>
 
-                    <h2 className="mt-4 font-display text-lg font-bold text-[#0A1124] dark:text-white">
-                      {section.title}
-                    </h2>
-                    <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium text-[#0A1124] dark:text-white leading-snug">
                       {section.tagline}
                     </p>
-                    <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {section.description}
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                       {displayCategories.join(' · ')}
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-900/8 dark:border-white/10 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="truncate">{visual.shortLabel}</span>
-                    <span className="font-mono tabular-nums shrink-0">
-                      {count} {count === 1 ? 'item' : 'items'}
-                    </span>
+                  <div className="pt-3 border-t border-slate-900/8 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    {featuredEntry ? (
+                      <Link
+                        to={getEntryPath(featuredEntry)}
+                        className="text-slate-600 dark:text-slate-300 hover:text-[var(--uvora-accent)] truncate max-w-[62%] inline-flex items-center gap-1"
+                      >
+                        <span className="truncate">Start: {featuredEntry.title}</span>
+                        <ArrowRight className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <span />
+                    )}
+
+                    <Link
+                      to={getSpacePath(section.id)}
+                      className="font-semibold uv-accent-text inline-flex items-center gap-1 whitespace-nowrap hover:underline"
+                    >
+                      <span>Open {section.title}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </Link>
                   </div>
-                </Link>
+                </div>
               </GlassCard>
             );
           })}

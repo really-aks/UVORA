@@ -2,21 +2,38 @@ import { RotateCcw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import {
+  addDaysToIsoDate,
   calcPercentChange,
   calcPercentOf,
   calcWhatPercent,
   calculateDateDifference,
+  calculateDiscountAndTax,
   calculateNumberListStats,
   calculateRatio,
 } from '../../lib/tools/calculators';
 
-type CalcTab = 'percentage' | 'average' | 'ratio' | 'dates';
+type CalcTab = 'percentage' | 'average' | 'ratio' | 'dates' | 'discount';
 
 function formatNum(value: number): string {
   return Number(value.toPrecision(8)).toLocaleString('en-US', {
     maximumFractionDigits: 4,
   });
 }
+
+function formatMoney(value: number): string {
+  return value.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+const RATIO_PRESETS = [
+  { label: '16:9 HD', a: '1920', b: '1080' },
+  { label: '4:3 Classic', a: '1600', b: '1200' },
+  { label: '1:1 Square', a: '1080', b: '1080' },
+  { label: '9:16 Vertical', a: '1080', b: '1920' },
+  { label: '21:9 Cinema', a: '2560', b: '1080' },
+];
 
 export default function MathDateCalculatorTool() {
   const [tab, setTab] = useState<CalcTab>('percentage');
@@ -30,16 +47,23 @@ export default function MathDateCalculatorTool() {
   const [toVal, setToVal] = useState('150');
 
   // Average state
-  const [numberList, setNumberList] = useState('12, 18, 24, 30, 42');
+  const [numberList, setNumberList] = useState('12, 18, 24, 24, 30, 42');
 
   // Ratio state
   const [ratioA, setRatioA] = useState('1920');
   const [ratioB, setRatioB] = useState('1080');
   const [targetWidth, setTargetWidth] = useState('1280');
 
-  // Date diff state
+  // Date diff & offset state
   const [startDate, setStartDate] = useState('2026-01-01');
   const [endDate, setEndDate] = useState('2026-12-31');
+  const [offsetBaseDate, setOffsetBaseDate] = useState('2026-06-01');
+  const [offsetDays, setOffsetDays] = useState('45');
+
+  // Discount & Tax state
+  const [basePrice, setBasePrice] = useState('149.99');
+  const [discountPct, setDiscountPct] = useState('20');
+  const [taxPct, setTaxPct] = useState('8.25');
 
   const pctOfRes = useMemo(() => calcPercentOf(Number(pctA), Number(pctB)), [pctA, pctB]);
   const whatPctRes = useMemo(() => calcWhatPercent(Number(partA), Number(wholeB)), [partA, wholeB]);
@@ -58,6 +82,14 @@ export default function MathDateCalculatorTool() {
     () => calculateDateDifference(startDate, endDate),
     [startDate, endDate]
   );
+  const offsetRes = useMemo(
+    () => addDaysToIsoDate(offsetBaseDate, Number(offsetDays)),
+    [offsetBaseDate, offsetDays]
+  );
+  const discountRes = useMemo(
+    () => calculateDiscountAndTax(Number(basePrice), Number(discountPct), Number(taxPct)),
+    [basePrice, discountPct, taxPct]
+  );
 
   return (
     <div className="space-y-5">
@@ -68,7 +100,8 @@ export default function MathDateCalculatorTool() {
             { id: 'percentage', label: 'Percentage' },
             { id: 'average', label: 'Average & Stats' },
             { id: 'ratio', label: 'Ratio & Scale' },
-            { id: 'dates', label: 'Date Duration' },
+            { id: 'dates', label: 'Date & Business Days' },
+            { id: 'discount', label: 'Discount & Tax' },
           ] as const
         ).map((item) => (
           <button
@@ -77,9 +110,9 @@ export default function MathDateCalculatorTool() {
             role="tab"
             aria-selected={tab === item.id}
             onClick={() => setTab(item.id)}
-            className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
               tab === item.id
-                ? 'bg-[#2563EB] text-white'
+                ? 'uv-accent-bg'
                 : 'surface-subtle text-slate-700 dark:text-slate-200'
             }`}
           >
@@ -216,10 +249,18 @@ export default function MathDateCalculatorTool() {
           />
 
           {statsRes.ok && statsRes.data ? (
-            <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
               {[
                 { label: 'Mean (Average)', value: formatNum(statsRes.data.mean) },
                 { label: 'Median', value: formatNum(statsRes.data.median) },
+                { label: 'Std Dev (σ)', value: formatNum(statsRes.data.stdDev) },
+                {
+                  label: 'Mode',
+                  value:
+                    statsRes.data.mode.length > 0
+                      ? statsRes.data.mode.map(formatNum).join(', ')
+                      : 'None',
+                },
                 { label: 'Sum', value: formatNum(statsRes.data.sum) },
                 { label: 'Count', value: String(statsRes.data.count) },
                 { label: 'Minimum', value: formatNum(statsRes.data.min) },
@@ -228,7 +269,7 @@ export default function MathDateCalculatorTool() {
               ].map((stat) => (
                 <div key={stat.label} className="rounded-[14px] surface-subtle p-3">
                   <dt className="text-[11px] text-slate-500 dark:text-slate-400">{stat.label}</dt>
-                  <dd className="mt-0.5 font-mono text-base font-bold tabular-nums text-[#0A1124] dark:text-white">
+                  <dd className="mt-0.5 font-mono text-base font-bold tabular-nums text-[#0A1124] dark:text-white truncate">
                     {stat.value}
                   </dd>
                 </div>
@@ -245,6 +286,25 @@ export default function MathDateCalculatorTool() {
       {/* Ratio Mode */}
       {tab === 'ratio' && (
         <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">
+              Presets:
+            </span>
+            {RATIO_PRESETS.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => {
+                  setRatioA(p.a);
+                  setRatioB(p.b);
+                }}
+                className="min-h-[32px] px-2.5 rounded-lg surface-subtle surface-interactive text-xs font-medium text-[#0A1124] dark:text-slate-200 cursor-pointer"
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label htmlFor="uvora-ratio-a" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
@@ -322,73 +382,213 @@ export default function MathDateCalculatorTool() {
         </div>
       )}
 
-      {/* Date Duration Mode */}
+      {/* Date Duration & Offset Mode */}
       {tab === 'dates' && (
+        <div className="space-y-5">
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="uvora-start-date" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                  Start Date
+                </label>
+                <input
+                  id="uvora-start-date"
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="w-full min-h-[44px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 font-mono text-sm text-[#0A1124] dark:text-white"
+                />
+              </div>
+              <div>
+                <label htmlFor="uvora-end-date" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                  End Date
+                </label>
+                <input
+                  id="uvora-end-date"
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="w-full min-h-[44px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 font-mono text-sm text-[#0A1124] dark:text-white"
+                />
+              </div>
+            </div>
+
+            {dateRes.ok && dateRes.data ? (
+              <dl className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                <div className="rounded-[14px] surface-subtle p-3.5">
+                  <dt className="text-[11px] text-slate-500 dark:text-slate-400">Calendar Days</dt>
+                  <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-[#0A1124] dark:text-white">
+                    {dateRes.data.totalDays.toLocaleString('en-US')}
+                  </dd>
+                </div>
+                <div className="rounded-[14px] surface-subtle p-3.5">
+                  <dt className="text-[11px] text-slate-500 dark:text-slate-400">Business Days</dt>
+                  <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                    {dateRes.data.businessDays.toLocaleString('en-US')}
+                  </dd>
+                </div>
+                <div className="rounded-[14px] surface-subtle p-3.5">
+                  <dt className="text-[11px] text-slate-500 dark:text-slate-400">Weekend Days</dt>
+                  <dd className="mt-0.5 font-mono text-base font-bold tabular-nums text-[#0A1124] dark:text-white">
+                    {dateRes.data.weekendDays.toLocaleString('en-US')}
+                  </dd>
+                </div>
+                <div className="rounded-[14px] surface-subtle p-3.5">
+                  <dt className="text-[11px] text-slate-500 dark:text-slate-400">Weeks + Days</dt>
+                  <dd className="mt-0.5 font-mono text-base font-bold tabular-nums text-[#0A1124] dark:text-white">
+                    {dateRes.data.weeks}w {dateRes.data.remainingDays}d
+                  </dd>
+                </div>
+                <div className="rounded-[14px] surface-subtle p-3.5">
+                  <dt className="text-[11px] text-slate-500 dark:text-slate-400">Total Hours</dt>
+                  <dd className="mt-0.5 font-mono text-base font-bold tabular-nums text-[#0A1124] dark:text-white">
+                    {dateRes.data.totalHours.toLocaleString('en-US')}
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <p role="alert" className="text-xs sm:text-sm text-red-600 dark:text-red-400">
+                {dateRes.error}
+              </p>
+            )}
+          </div>
+
+          {/* Add / Subtract Days Calculator */}
+          <div className="rounded-[16px] surface-subtle border border-slate-900/10 dark:border-white/10 p-4 space-y-3">
+            <p className="text-xs font-semibold text-[#0A1124] dark:text-white">
+              Add or Subtract Days from a Date
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label htmlFor="uvora-offset-base" className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+                  Base Date
+                </label>
+                <input
+                  id="uvora-offset-base"
+                  type="date"
+                  value={offsetBaseDate}
+                  onChange={(e) => setOffsetBaseDate(e.target.value)}
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-[#0A1020] border border-slate-900/12 dark:border-white/12 font-mono text-xs text-[#0A1124] dark:text-white"
+                />
+              </div>
+              <div>
+                <label htmlFor="uvora-offset-days" className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+                  Offset Days (+ or −)
+                </label>
+                <input
+                  id="uvora-offset-days"
+                  type="number"
+                  value={offsetDays}
+                  onChange={(e) => setOffsetDays(e.target.value)}
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-[#0A1020] border border-slate-900/12 dark:border-white/12 font-mono text-xs tabular-nums text-[#0A1124] dark:text-white"
+                />
+              </div>
+              <div className="rounded-xl bg-white/85 dark:bg-[#0A1020] px-3.5 py-2.5 border border-slate-900/10 dark:border-white/10">
+                {offsetRes.ok && offsetRes.data ? (
+                  <>
+                    <span className="block text-[10px] text-slate-500 dark:text-slate-400">
+                      Resulting Date ({offsetRes.data.weekday})
+                    </span>
+                    <span className="font-mono text-sm font-bold text-[#2563EB] dark:text-cyan-300 tabular-nums">
+                      {offsetRes.data.resultIso}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-xs text-red-600 dark:text-red-400">{offsetRes.error}</span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Discount & Tax Mode */}
+      {tab === 'discount' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label htmlFor="uvora-start-date" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
-                Start Date
+              <label htmlFor="uvora-disc-price" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                Original Price
               </label>
               <input
-                id="uvora-start-date"
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 font-mono text-sm text-[#0A1124] dark:text-white"
+                id="uvora-disc-price"
+                type="number"
+                min="0"
+                step="0.01"
+                value={basePrice}
+                onChange={(e) => setBasePrice(e.target.value)}
+                className="w-full min-h-[44px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 font-mono tabular-nums"
               />
             </div>
             <div>
-              <label htmlFor="uvora-end-date" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
-                End Date
+              <label htmlFor="uvora-disc-pct" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                Discount (%)
               </label>
               <input
-                id="uvora-end-date"
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 font-mono text-sm text-[#0A1124] dark:text-white"
+                id="uvora-disc-pct"
+                type="number"
+                min="0"
+                max="100"
+                step="0.5"
+                value={discountPct}
+                onChange={(e) => setDiscountPct(e.target.value)}
+                className="w-full min-h-[44px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 font-mono tabular-nums"
+              />
+            </div>
+            <div>
+              <label htmlFor="uvora-tax-pct" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                Sales Tax / VAT (%)
+              </label>
+              <input
+                id="uvora-tax-pct"
+                type="number"
+                min="0"
+                max="100"
+                step="0.25"
+                value={taxPct}
+                onChange={(e) => setTaxPct(e.target.value)}
+                className="w-full min-h-[44px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 font-mono tabular-nums"
               />
             </div>
           </div>
 
-          {dateRes.ok && dateRes.data ? (
+          {discountRes.ok && discountRes.data ? (
             <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="rounded-[14px] surface-subtle p-3.5">
-                <dt className="text-[11px] text-slate-500 dark:text-slate-400">Calendar Days</dt>
-                <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-[#0A1124] dark:text-white">
-                  {dateRes.data.totalDays.toLocaleString('en-US')}
+                <dt className="text-[11px] text-slate-500 dark:text-slate-400">You Save</dt>
+                <dd className="mt-0.5 font-mono text-lg font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                  −{formatMoney(discountRes.data.discountAmount)}
                 </dd>
               </div>
               <div className="rounded-[14px] surface-subtle p-3.5">
-                <dt className="text-[11px] text-slate-500 dark:text-slate-400">Weeks + Days</dt>
-                <dd className="mt-0.5 font-mono text-base font-bold tabular-nums text-[#0A1124] dark:text-white">
-                  {dateRes.data.weeks}w {dateRes.data.remainingDays}d
+                <dt className="text-[11px] text-slate-500 dark:text-slate-400">Subtotal</dt>
+                <dd className="mt-0.5 font-mono text-lg font-bold tabular-nums text-[#0A1124] dark:text-white">
+                  {formatMoney(discountRes.data.afterDiscount)}
                 </dd>
               </div>
               <div className="rounded-[14px] surface-subtle p-3.5">
-                <dt className="text-[11px] text-slate-500 dark:text-slate-400">Total Hours</dt>
-                <dd className="mt-0.5 font-mono text-base font-bold tabular-nums text-[#0A1124] dark:text-white">
-                  {dateRes.data.totalHours.toLocaleString('en-US')}
+                <dt className="text-[11px] text-slate-500 dark:text-slate-400">Tax Added</dt>
+                <dd className="mt-0.5 font-mono text-lg font-bold tabular-nums text-[#0A1124] dark:text-white">
+                  +{formatMoney(discountRes.data.taxAmount)}
                 </dd>
               </div>
-              <div className="rounded-[14px] surface-subtle p-3.5">
-                <dt className="text-[11px] text-slate-500 dark:text-slate-400">Direction</dt>
-                <dd className="mt-0.5 text-sm font-semibold text-[#2563EB] dark:text-cyan-300 capitalize">
-                  {dateRes.data.direction === 'same' ? 'Same date' : dateRes.data.direction}
+              <div className="rounded-[14px] border border-blue-500/25 bg-blue-500/[0.08] p-3.5">
+                <dt className="text-[11px] text-slate-600 dark:text-slate-300">Final Total</dt>
+                <dd className="mt-0.5 font-mono text-xl font-bold tabular-nums text-[#2563EB] dark:text-cyan-300">
+                  {formatMoney(discountRes.data.finalTotal)}
                 </dd>
               </div>
             </dl>
           ) : (
             <p role="alert" className="text-xs sm:text-sm text-red-600 dark:text-red-400">
-              {dateRes.error}
+              {discountRes.error}
             </p>
           )}
         </div>
       )}
 
       <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-        Date duration compares UTC calendar dates without daylight-saving hour drift. Division-by-zero and invalid dates are caught immediately.
+        Date duration compares UTC calendar dates without daylight-saving drift. Business days count Monday–Friday excluding public holidays.
       </p>
     </div>
   );

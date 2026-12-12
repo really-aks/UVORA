@@ -84,7 +84,7 @@ export default function AnswersPage() {
               onClick={() => setSelectedCategory(cat)}
               className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                 selectedCategory === cat
-                  ? 'bg-[#2563EB] text-white'
+                  ? 'uv-accent-bg'
                   : 'surface-subtle text-slate-700 dark:text-slate-200'
               }`}
             >

@@ -34,7 +34,7 @@ const FAQ_ITEMS: FaqItem[] = [
     category: 'Navigation',
     question: 'How is UVORA organized across the five primary destinations?',
     answer:
-      'UVORA keeps navigation predictable with five primary areas: Home (quick launch and recent history), Discover (editorial highlights, curated collections, and full catalog browsing), Spaces (the six domain hubs: Tools, Education, Technology, Explore, Answers, and Resources), Library (your locally saved bookmarks, collections, and reading history), and More (Settings, Help, Feedback, updates, and platform notes).',
+      'UVORA keeps navigation predictable with five primary areas: Home (quick task launcher, File Workspace spotlight, and recent files/history), Discover (editorial highlights, curated workflows, and full catalog browsing), Spaces (the six domain hubs: Tools, Education, Technology, Explore, Answers, and Resources), Library (your locally saved bookmarks, workspace file snapshots, collections, and reading history), and More (Settings, Help, Feedback, updates, and platform notes).',
     link: { label: 'Open Spaces Overview', to: '/spaces' },
   },
   {
@@ -42,30 +42,38 @@ const FAQ_ITEMS: FaqItem[] = [
     category: 'Navigation',
     question: 'How does the Adaptive Liquid Glass Dock work on mobile screens?',
     answer:
-      'At the top of a page, the floating dock shows all five primary destinations and supports both tapping and continuous drag-to-scrub across tabs. As you scroll down, the dock smoothly compresses into a compact layout showing your active destination circle on the left, a Universal Search pill in the centre, and—only when the current page has a genuine quick action—a contextual action button on the right. Tap the left circle or scroll back up to expand, or lock it to Always Expanded in Settings.',
-    link: { label: 'Configure Dock in Settings', to: '/settings' },
+      'At the top of a page, the floating dock shows all five primary destinations and supports both tapping and continuous finger-tracked drag-to-scrub from anywhere along the dock bar. As you scroll down, the dock smoothly compresses into a compact layout showing your active destination circle on the left, a Universal Search pill in the centre, and—only when the current page has a genuine quick action—a contextual action button on the right. Tap the left circle or scroll back up to expand, or lock it to Always Expanded in Settings.',
+    link: { label: 'Configure Dock in Settings', to: '/settings/personalisation' },
   },
   {
     id: 'tools-local-execution',
     category: 'Tools',
-    question: 'Do UVORA tools upload my text, JSON, or calculations to a server?',
+    question: 'Do UVORA tools or the File Workspace upload my files or text to a server?',
     answer:
-      'No. All seven interactive utilities in the Tools Space—Text Formatter, Unit Converter, JSON Inspector & Formatter, Base64/URL/HTML/UUID Toolkit, Color Converter & WCAG Contrast Checker, Percentage/Ratio/Date Calculator, and Safe Markdown Preview—run entirely inside your browser.',
+      'No. All 15 interactive utilities in the Tools Space—Universal File Workspace, Quick Notes & Scratchpad, Focus Timer & Task Board, QR Code Studio, Password & Passphrase Generator, Regex Tester & Pattern Lab, World Clock & Timestamp Studio, Text & Case Formatter, Text & Draft Compare, Unit Converter, JSON Inspector & Formatter, Encoding/Hash/UUID Toolkit, Color & WCAG Contrast Studio, Percentage/Ratio/Date Calculator, and Safe Markdown Preview—run 100% locally inside your browser.',
     link: { label: 'Open Tools Space', to: '/spaces/tools' },
+  },
+  {
+    id: 'tools-file-workspace',
+    category: 'Tools',
+    question: 'What file formats work in Universal File Workspace, and are originals modified?',
+    answer:
+      'Universal File Workspace inspects and works locally with TXT, MD, JSON, XML, HTML, CSS, JS, TS, JSX, TSX, CSV, XLSX, PDF, PNG, JPG, JPEG, WEBP, SVG, DOCX, PPTX, and RTF files up to 25 MB. Your original file on disk is never overwritten: edits always download as a clean separate copy. Text-based files up to 60 KB can optionally be saved as reopenable local snapshots in Library, while binary PDFs, Office archives, and images stay strictly in temporary session RAM.',
+    link: { label: 'Launch Universal File Workspace', to: '/spaces/tools/universal-file-workspace' },
   },
   {
     id: 'tools-uuid-crypto',
     category: 'Tools',
-    question: 'How are UUIDs generated in the Encoding & UUID Toolkit?',
+    question: 'How are UUIDs and SHA hashes generated in the Encoding, Hash & UUID Toolkit?',
     answer:
-      'UUID v4 values are generated using your browser’s Web Crypto API (crypto.randomUUID or crypto.getRandomValues) rather than predictable Math.random fallbacks. If a restricted browser environment lacks Web Crypto, the tool displays a clear error instead of generating weak identifiers.',
+      'UUID v4 identifiers and SHA-256 / SHA-512 cryptographic digests are computed directly via your browser’s Web Crypto API (crypto.randomUUID, crypto.getRandomValues, and crypto.subtle.digest) rather than predictable Math.random fallbacks.',
   },
   {
     id: 'library-local-storage',
     category: 'Library',
-    question: 'Where are my saved bookmarks, collections, and reading history stored?',
+    question: 'Where are my saved bookmarks, workspace file snapshots, and reading history stored?',
     answer:
-      'Your Library is stored strictly in local browser storage on this device (key: uvora_library_v1). UVORA does not require an account and does not automatically sync your bookmarks or collections to other devices or browsers.',
+      'Your Library is stored strictly in local browser storage on this device (key: uvora_library_v1). UVORA does not require an account and does not automatically sync your bookmarks, collections, or file snapshots to other devices or browsers.',
     link: { label: 'Open Library', to: '/library' },
   },
   {
@@ -88,16 +96,24 @@ const FAQ_ITEMS: FaqItem[] = [
     category: 'Settings & Privacy',
     question: 'Which accessibility and visual comfort settings are available?',
     answer:
-      'Settings provides live controls for Light/Dark/System theme, accent palette, layout density, text size scaling (Small, Default, Large), reduced motion, reduced Liquid Glass transparency, high contrast surfaces, enhanced keyboard focus rings, and always-expanded mobile dock mode.',
+      'Settings includes a live Settings Search bar plus real-time controls for Light/Dark/System theme, four accent palettes, layout density, text scaling (100%, 112%, 125%), in-app reduced motion, reduced Liquid Glass transparency, high contrast borders, enhanced keyboard focus rings, and mobile dock behavior.',
     link: { label: 'Open Settings', to: '/settings' },
+  },
+  {
+    id: 'education-flashcards',
+    category: 'Library',
+    question: 'Can I create my own study flashcards in the Education Space?',
+    answer:
+      'Yes. Open the Education Space to launch the Interactive Study Flashcards studio, flip built-in concept cards, mark cards as mastered, or add your own custom question/answer cards saved privately in local browser storage.',
+    link: { label: 'Open Education Space', to: '/spaces/education' },
   },
   {
     id: 'settings-clear-data',
     category: 'Settings & Privacy',
-    question: 'How do I inspect or clear the data UVORA saves in my browser?',
+    question: 'How do I back up, restore, inspect, or clear the data UVORA saves in my browser?',
     answer:
-      'Go to Settings → Privacy & Storage to view measured byte usage across Library, Settings, and Search History. You can clear individual areas or clear all UVORA keys at once without affecting unrelated websites.',
-    link: { label: 'Open Privacy & Storage', to: '/settings' },
+      'Go to Settings → Privacy & Storage to view measured byte usage across Settings, Library, Quick Notes, Focus Tasks, Flashcards, and Search History. You can export a portable JSON backup of your entire local workspace, restore it later on any browser, or clear specific stores without affecting unrelated websites.',
+    link: { label: 'Open Privacy & Storage', to: '/settings/privacy' },
   },
 ];
 
@@ -135,7 +151,7 @@ export default function HelpPage() {
     <div className="w-full max-w-3xl space-y-6">
       {/* Header */}
       <div>
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#2563EB] dark:text-cyan-300">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider uv-accent-text">
           <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Support</span>
         </div>
@@ -143,7 +159,7 @@ export default function HelpPage() {
           Help Centre &amp; FAQs
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          Practical guidance on UVORA’s navigation, client-side tools, local Library, search, and accessibility controls.
+          Practical guidance on UVORA’s navigation, Universal File Workspace, local browser tools, Library, search, and accessibility controls.
         </p>
       </div>
 
@@ -158,7 +174,7 @@ export default function HelpPage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search help topics (e.g. dock, storage, UUID, shortcuts)…"
+            placeholder="Search help topics (e.g. file workspace, PDF, dock, storage, SHA-256)…"
             aria-label="Search Help Centre FAQs"
             className="w-full min-h-[44px] pl-10 pr-4 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
           />
@@ -175,7 +191,7 @@ export default function HelpPage() {
                 onClick={() => setCategory(cat)}
                 className={`min-h-[38px] px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   active
-                    ? 'bg-[#2563EB] text-white'
+                    ? 'uv-accent-bg'
                     : 'surface-subtle text-slate-700 dark:text-slate-200'
                 }`}
               >
@@ -209,7 +225,7 @@ export default function HelpPage() {
               </button>
               <Link
                 to={`/search?q=${encodeURIComponent(query)}`}
-                className="min-h-[40px] px-3.5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold inline-flex items-center"
+                className="min-h-[40px] px-3.5 rounded-xl uv-accent-bg text-xs font-semibold inline-flex items-center"
               >
                 Search Full Catalog
               </Link>
@@ -250,7 +266,7 @@ export default function HelpPage() {
                     {faq.link && (
                       <Link
                         to={faq.link.to}
-                        className="inline-flex items-center text-xs font-semibold text-[#2563EB] dark:text-cyan-300 hover:underline"
+                        className="inline-flex items-center text-xs font-semibold uv-accent-text hover:underline"
                       >
                         {faq.link.label} →
                       </Link>
@@ -266,7 +282,7 @@ export default function HelpPage() {
       {/* Keyboard Shortcuts */}
       <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-3">
         <div className="flex items-center gap-2">
-          <Keyboard className="w-4 h-4 text-[#2563EB] dark:text-cyan-300" aria-hidden="true" />
+          <Keyboard className="w-4 h-4 uv-accent-text" aria-hidden="true" />
           <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
             Keyboard Shortcuts
           </h2>
@@ -304,7 +320,7 @@ export default function HelpPage() {
           </div>
           <Link
             to="/feedback?from=/help"
-            className="min-h-[40px] px-3.5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold inline-flex items-center shrink-0"
+            className="min-h-[40px] px-3.5 rounded-xl uv-accent-bg text-xs font-semibold inline-flex items-center shrink-0"
           >
             Open Builder
           </Link>

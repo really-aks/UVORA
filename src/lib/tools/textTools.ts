@@ -21,13 +21,24 @@ export type TextTransformKind =
   | 'title'
   | 'sentence'
   | 'alternating'
+  | 'inverse'
+  | 'camel'
+  | 'pascal'
+  | 'snake'
+  | 'constant'
+  | 'kebab'
   | 'slug'
   | 'trim-whitespace'
   | 'remove-blank-lines'
   | 'dedupe-lines'
   | 'dedupe-lines-ci'
   | 'sort-asc'
-  | 'sort-desc';
+  | 'sort-desc'
+  | 'reverse-lines'
+  | 'number-lines'
+  | 'strip-html'
+  | 'extract-emails'
+  | 'extract-urls';
 
 export interface TextTransformOptions {
   /** When true, Sentence case preserves standalone 2+ letter ALL-CAPS acronyms (e.g. UVORA, API) in mixed-case text. */
@@ -273,6 +284,123 @@ export function sortLines(input: string, direction: 'asc' | 'desc' = 'asc'): str
   return (direction === 'desc' ? sorted.reverse() : sorted).join('\n');
 }
 
+function splitIdentifierWords(line: string): string[] {
+  return line
+    .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replace(/[_\-/.]+/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function transformLines(input: string, fn: (line: string) => string): string {
+  return input
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) => (line.trim().length === 0 ? '' : fn(line)))
+    .join('\n');
+}
+
+export function toCamelCase(input: string): string {
+  return transformLines(input, (line) => {
+    const words = splitIdentifierWords(line);
+    return words
+      .map((w, idx) => {
+        const lower = w.toLocaleLowerCase();
+        return idx === 0 ? lower : lower.charAt(0).toLocaleUpperCase() + lower.slice(1);
+      })
+      .join('');
+  });
+}
+
+export function toPascalCase(input: string): string {
+  return transformLines(input, (line) => {
+    const words = splitIdentifierWords(line);
+    return words
+      .map((w) => {
+        const lower = w.toLocaleLowerCase();
+        return lower.charAt(0).toLocaleUpperCase() + lower.slice(1);
+      })
+      .join('');
+  });
+}
+
+export function toSnakeCase(input: string): string {
+  return transformLines(input, (line) =>
+    splitIdentifierWords(line)
+      .map((w) => w.toLocaleLowerCase())
+      .join('_')
+  );
+}
+
+export function toConstantCase(input: string): string {
+  return transformLines(input, (line) =>
+    splitIdentifierWords(line)
+      .map((w) => w.toLocaleUpperCase())
+      .join('_')
+  );
+}
+
+export function toKebabCase(input: string): string {
+  return transformLines(input, (line) =>
+    splitIdentifierWords(line)
+      .map((w) => w.toLocaleLowerCase())
+      .join('-')
+  );
+}
+
+export function toInverseCase(input: string): string {
+  return Array.from(input)
+    .map((ch) => {
+      if (/\p{Lu}/u.test(ch)) return ch.toLocaleLowerCase();
+      if (/\p{Ll}/u.test(ch)) return ch.toLocaleUpperCase();
+      return ch;
+    })
+    .join('');
+}
+
+export function reverseLines(input: string): string {
+  return input.replace(/\r\n?/g, '\n').split('\n').reverse().join('\n');
+}
+
+export function numberLines(input: string): string {
+  const lines = input.replace(/\r\n?/g, '\n').split('\n');
+  const pad = String(lines.length).length;
+  return lines.map((line, i) => `${String(i + 1).padStart(pad, ' ')}. ${line}`).join('\n');
+}
+
+export function stripHtmlTags(input: string): string {
+  return input
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6]|tr)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+export function extractEmails(input: string): string {
+  const matches = input.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) ?? [];
+  const unique = Array.from(new Set(matches));
+  return unique.join('\n');
+}
+
+export function extractUrls(input: string): string {
+  const matches = input.match(/https?:\/\/[^\s<>"')\]}]+/gi) ?? [];
+  const cleaned = matches.map((url) => url.replace(/[.,;:!?]+$/, ''));
+  const unique = Array.from(new Set(cleaned));
+  return unique.join('\n');
+}
+
 export function applyTextTransform(
   input: string,
   kind: TextTransformKind,
@@ -290,6 +418,18 @@ export function applyTextTransform(
       return toSentenceCase(input, { preserveAcronyms: options.preserveAcronyms });
     case 'alternating':
       return toAlternatingCase(input);
+    case 'inverse':
+      return toInverseCase(input);
+    case 'camel':
+      return toCamelCase(input);
+    case 'pascal':
+      return toPascalCase(input);
+    case 'snake':
+      return toSnakeCase(input);
+    case 'constant':
+      return toConstantCase(input);
+    case 'kebab':
+      return toKebabCase(input);
     case 'slug':
       return toUrlSlug(input);
     case 'trim-whitespace':
@@ -304,6 +444,16 @@ export function applyTextTransform(
       return sortLines(input, 'asc');
     case 'sort-desc':
       return sortLines(input, 'desc');
+    case 'reverse-lines':
+      return reverseLines(input);
+    case 'number-lines':
+      return numberLines(input);
+    case 'strip-html':
+      return stripHtmlTags(input);
+    case 'extract-emails':
+      return extractEmails(input);
+    case 'extract-urls':
+      return extractUrls(input);
   }
 }
 

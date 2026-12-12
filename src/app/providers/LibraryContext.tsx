@@ -10,14 +10,18 @@ import {
   type HistoryRecord,
   type LibraryCollection,
   type LibraryState,
+  type WorkspaceFileRecord,
   addEntryToCollectionInState,
+  clearWorkspaceFilesInState,
   createCollectionInState,
   createEmptyLibraryState,
   deleteCollectionInState,
   loadLibraryFromStorage,
   recordEntryViewInState,
+  recordWorkspaceFileInState,
   removeEntryFromCollectionInState,
   removeSavedEntry,
+  removeWorkspaceFileInState,
   renameCollectionInState,
   saveLibraryToStorage,
   toggleLessonCompletedInState,
@@ -29,6 +33,7 @@ export interface LibraryContextValue {
   collections: LibraryCollection[];
   history: HistoryRecord[];
   completedLessonIds: string[];
+  recentFiles: WorkspaceFileRecord[];
   storageError: string | null;
   isSaved: (entryId: string) => boolean;
   toggleSaved: (entryId: string) => boolean;
@@ -44,6 +49,17 @@ export interface LibraryContextValue {
   isLessonCompleted: (lessonId: string) => boolean;
   toggleLessonCompleted: (lessonId: string) => void;
   resetLessonProgress: () => void;
+  recordWorkspaceFile: (file: {
+    id?: string;
+    fileName: string;
+    extension: string;
+    category: string;
+    sizeBytes: number;
+    snapshotText?: string;
+  }) => { record: WorkspaceFileRecord; snapshotTruncated: boolean };
+  removeWorkspaceFile: (fileId: string) => void;
+  clearWorkspaceFiles: () => void;
+  getWorkspaceFileById: (fileId: string) => WorkspaceFileRecord | undefined;
   clearSavedLibrary: () => void;
   resetAllLibraryData: () => void;
 }
@@ -161,6 +177,53 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     commit((prev) => ({ ...prev, completedLessonIds: [] }));
   }, [commit]);
 
+  const recordWorkspaceFile = useCallback(
+    (file: {
+      id?: string;
+      fileName: string;
+      extension: string;
+      category: string;
+      sizeBytes: number;
+      snapshotText?: string;
+    }) => {
+      let result: { record: WorkspaceFileRecord; snapshotTruncated: boolean } = {
+        record: {
+          id: file.id ?? 'file-temp',
+          fileName: file.fileName,
+          extension: file.extension,
+          category: file.category,
+          sizeBytes: file.sizeBytes,
+          editedAt: Date.now(),
+          storageMode: 'memory-only',
+        },
+        snapshotTruncated: false,
+      };
+      commit((prev) => {
+        const res = recordWorkspaceFileInState(prev, file);
+        result = { record: res.record, snapshotTruncated: res.snapshotTruncated };
+        return res.state;
+      });
+      return result;
+    },
+    [commit]
+  );
+
+  const removeWorkspaceFile = useCallback(
+    (fileId: string) => {
+      commit((prev) => removeWorkspaceFileInState(prev, fileId));
+    },
+    [commit]
+  );
+
+  const clearWorkspaceFiles = useCallback(() => {
+    commit((prev) => clearWorkspaceFilesInState(prev));
+  }, [commit]);
+
+  const getWorkspaceFileById = useCallback(
+    (fileId: string) => state.recentFiles.find((f) => f.id === fileId),
+    [state.recentFiles]
+  );
+
   const clearSavedLibrary = useCallback(() => {
     commit((prev) => ({ ...prev, savedIds: [], collections: [] }));
   }, [commit]);
@@ -175,6 +238,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       collections: state.collections,
       history: state.history,
       completedLessonIds: state.completedLessonIds,
+      recentFiles: state.recentFiles,
       storageError,
       isSaved,
       toggleSaved,
@@ -190,6 +254,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       isLessonCompleted,
       toggleLessonCompleted,
       resetLessonProgress,
+      recordWorkspaceFile,
+      removeWorkspaceFile,
+      clearWorkspaceFiles,
+      getWorkspaceFileById,
       clearSavedLibrary,
       resetAllLibraryData,
     }),
@@ -210,6 +278,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       isLessonCompleted,
       toggleLessonCompleted,
       resetLessonProgress,
+      recordWorkspaceFile,
+      removeWorkspaceFile,
+      clearWorkspaceFiles,
+      getWorkspaceFileById,
       clearSavedLibrary,
       resetAllLibraryData,
     ]

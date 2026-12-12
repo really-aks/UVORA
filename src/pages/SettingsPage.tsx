@@ -2,14 +2,18 @@ import {
   Accessibility,
   Check,
   Database,
+  Download,
   HelpCircle,
   Palette,
   RotateCcw,
   Search,
   Sliders,
+  Sparkles,
   Trash2,
+  Upload,
+  X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { type ChangeEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { usePageContextualAction } from '../app/providers/ContextualActionContext';
 import { useLibrary } from '../app/providers/LibraryContext';
@@ -19,6 +23,7 @@ import { SurfaceCard } from '../components/ui/SurfaceCard';
 import { SEARCH_SCOPES } from '../data/platformData';
 import type { DockScrollMode } from '../hooks/useAdaptiveDockScroll';
 import { clearStoredRecentSearches } from '../hooks/useUniversalSearch';
+import { triggerTextDownload } from '../lib/files/downloadHelper';
 import {
   type AccentPreset,
   type InterfaceDensity,
@@ -26,8 +31,14 @@ import {
   type TextScaleOption,
   type ThemePreference,
   clearAllUvoraStorage,
+  createDefaultSettings,
   measureUvoraStorage,
 } from '../lib/storage/settingsStorage';
+import {
+  applyUvoraBackupPayload,
+  buildUvoraBackupJson,
+  parseUvoraBackupJson,
+} from '../lib/storage/workspaceAppsStorage';
 import type { CoreSpaceId } from '../types/content';
 
 type SettingsSectionId =
@@ -45,9 +56,26 @@ const SECTIONS: Array<{ id: SettingsSectionId; label: string; icon: typeof Palet
   { id: 'privacy', label: 'Privacy & Storage', icon: Database },
 ];
 
+const ACCENT_PRESETS: Array<{ id: AccentPreset; label: string; swatch: string }> = [
+  { id: 'aurora-blue', label: 'Aurora Blue', swatch: '#2563EB' },
+  { id: 'violet', label: 'Nebula Violet', swatch: '#7C3AED' },
+  { id: 'cyan', label: 'Glacier Cyan', swatch: '#0891B2' },
+  { id: 'indigo', label: 'Deep Indigo', swatch: '#4F46E5' },
+];
+
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   return `${(bytes / 1024).toFixed(2)} KB`;
+}
+
+interface SearchableSettingItem {
+  id: string;
+  sectionId: SettingsSectionId;
+  sectionLabel: string;
+  title: string;
+  currentValue: string;
+  keywords: string;
+  render: () => ReactNode;
 }
 
 export default function SettingsPage() {
@@ -55,8 +83,10 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const { settings, resolvedTheme, updateSetting, resetSettings } = useSettings();
   const {
+    recentFiles,
     clearHistory,
     clearSavedLibrary,
+    clearWorkspaceFiles,
     resetLessonProgress,
     resetAllLibraryData,
   } = useLibrary();
@@ -64,9 +94,13 @@ export default function SettingsPage() {
   const initialSection: SettingsSectionId =
     SECTIONS.find((s) => s.id === category)?.id ?? 'appearance';
   const [activeSection, setActiveSection] = useState<SettingsSectionId>(initialSection);
+  const [settingsQuery, setSettingsQuery] = useState('');
   const [storageReport, setStorageReport] = useState(() => measureUvoraStorage());
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [backupError, setBackupError] = useState<string | null>(null);
+  const [needsReloadAfterRestore, setNeedsReloadAfterRestore] = useState(false);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const backupFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const matched = SECTIONS.find((s) => s.id === category)?.id;
@@ -79,7 +113,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     refreshStorage();
-  }, [settings, activeSection, refreshStorage]);
+  }, [settings, activeSection, recentFiles.length, refreshStorage]);
 
   usePageContextualAction({
     id: 'settings-help-centre',
@@ -88,55 +122,720 @@ export default function SettingsPage() {
     onAction: () => navigate('/help'),
   });
 
-  const announce = (msg: string) => {
-    setStatusMessage(msg);
-    refreshStorage();
-  };
+  const announce = useCallback(
+    (msg: string) => {
+      setStatusMessage(msg);
+      refreshStorage();
+    },
+    [refreshStorage]
+  );
 
-  const handleClearSearchHistory = () => {
+  const savedSnapshotsCount = useMemo(
+    () => recentFiles.filter((file) => file.storageMode === 'saved-snapshot').length,
+    [recentFiles]
+  );
+
+  const activeAccentMeta = useMemo(
+    () => ACCENT_PRESETS.find((preset) => preset.id === settings.accent) ?? ACCENT_PRESETS[0],
+    [settings.accent]
+  );
+
+  const handleResetSection = useCallback(
+    (section: SettingsSectionId) => {
+      const defaults = createDefaultSettings();
+      if (section === 'appearance') {
+        updateSetting('themePreference', defaults.themePreference);
+        updateSetting('accent', defaults.accent);
+        updateSetting('reducedGlass', defaults.reducedGlass);
+        updateSetting('highContrast', defaults.highContrast);
+        announce('Restored Appearance settings to defaults.');
+      } else if (section === 'personalisation') {
+        updateSetting('density', defaults.density);
+        updateSetting('dockMode', defaults.dockMode);
+        announce('Restored Personalisation settings to defaults.');
+      } else if (section === 'accessibility') {
+        updateSetting('textScale', defaults.textScale);
+        updateSetting('reducedMotion', defaults.reducedMotion);
+        updateSetting('enhancedFocus', defaults.enhancedFocus);
+        announce('Restored Accessibility settings to defaults.');
+      } else if (section === 'search') {
+        updateSetting('saveSearchHistory', defaults.saveSearchHistory);
+        updateSetting('defaultSearchScope', defaults.defaultSearchScope);
+        announce('Restored Search preferences to defaults.');
+      }
+    },
+    [updateSetting, announce]
+  );
+
+  const handleClearSearchHistory = useCallback(() => {
     clearStoredRecentSearches();
     announce('Cleared local recent search queries.');
-  };
+  }, [announce]);
 
-  const handleClearReadingHistory = () => {
+  const handleClearReadingHistory = useCallback(() => {
     clearHistory();
     announce('Cleared local reading history.');
-  };
+  }, [clearHistory, announce]);
 
-  const handleClearLibrary = () => {
+  const handleClearWorkspaceFiles = useCallback(() => {
+    clearWorkspaceFiles();
+    announce('Cleared local workspace file history and saved text snapshots.');
+  }, [clearWorkspaceFiles, announce]);
+
+  const handleClearLibrary = useCallback(() => {
     clearSavedLibrary();
     announce('Cleared saved bookmarks and custom collections.');
-  };
+  }, [clearSavedLibrary, announce]);
 
-  const handleResetLessons = () => {
+  const handleResetLessons = useCallback(() => {
     resetLessonProgress();
     announce('Reset local Education lesson progress.');
-  };
+  }, [resetLessonProgress, announce]);
 
-  const handleResetPreferences = () => {
+  const handleResetPreferences = useCallback(() => {
     resetSettings();
     announce('Restored all preferences to defaults.');
-  };
+  }, [resetSettings, announce]);
 
-  const handleClearAllUvoraData = () => {
+  const handleClearAllUvoraData = useCallback(() => {
     clearAllUvoraStorage();
     resetAllLibraryData();
     resetSettings();
     clearStoredRecentSearches();
     setConfirmClearAll(false);
+    setBackupError(null);
+    setNeedsReloadAfterRestore(false);
     announce('Cleared all UVORA local browser data (unrelated website data untouched).');
-  };
+  }, [resetAllLibraryData, resetSettings, announce]);
+
+  const handleExportWorkspaceBackup = useCallback(() => {
+    setBackupError(null);
+    const json = buildUvoraBackupJson();
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    triggerTextDownload(json, `uvora-workspace-backup-${dateStamp}.json`, 'application/json;charset=utf-8');
+    announce('Exported portable UVORA workspace backup (.json) with your local data.');
+  }, [announce]);
+
+  const handleImportWorkspaceBackup = useCallback(
+    async (event: ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+      setBackupError(null);
+      if (file.size > 5 * 1024 * 1024) {
+        setBackupError('Backup file exceeds the 5 MB safety limit.');
+        return;
+      }
+      try {
+        const rawText = await file.text();
+        const parsed = parseUvoraBackupJson(rawText);
+        if (!parsed.ok) {
+          setBackupError(parsed.error);
+          return;
+        }
+        const applied = applyUvoraBackupPayload(parsed.payload);
+        if (!applied.ok) {
+          setBackupError(applied.error ?? 'Unable to restore backup into browser storage.');
+          return;
+        }
+        setNeedsReloadAfterRestore(true);
+        announce(
+          `Restored ${applied.restoredKeys} workspace data ${applied.restoredKeys === 1 ? 'store' : 'stores'} from ${file.name}. Reload to apply across all tabs.`
+        );
+      } catch {
+        setBackupError('Could not read the selected backup file.');
+      }
+    },
+    [announce]
+  );
+
+  const renderThemeControl = () => (
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          Theme Mode
+        </h3>
+        <span className="font-mono text-xs text-slate-500 dark:text-slate-400 capitalize">
+          Active: {resolvedTheme}
+        </span>
+      </div>
+      <p className="text-xs text-slate-500 dark:text-slate-400">
+        Switch between Midnight Aurora, Daylight Crystal, or follow your operating system automatically.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            { id: 'dark', label: 'Midnight Aurora (Dark)' },
+            { id: 'light', label: 'Daylight Crystal (Light)' },
+            { id: 'system', label: 'Follow System' },
+          ] as Array<{ id: ThemePreference; label: string }>
+        ).map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            aria-pressed={settings.themePreference === opt.id}
+            onClick={() => updateSetting('themePreference', opt.id)}
+            className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+              settings.themePreference === opt.id
+                ? 'uv-accent-bg'
+                : 'surface-subtle text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  const renderAccentControl = () => (
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          Accent Palette
+        </h3>
+        <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+          {activeAccentMeta.label}
+        </span>
+      </div>
+      <p className="text-xs text-slate-500 dark:text-slate-400">
+        Updates active controls, primary actions, and semantic accent tokens across UVORA while keeping AA readability.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {ACCENT_PRESETS.map((preset) => {
+          const selected = settings.accent === preset.id;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => updateSetting('accent', preset.id)}
+              className={`min-h-[42px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors ${
+                selected
+                  ? 'uv-accent-bg'
+                  : 'surface-subtle text-slate-700 dark:text-slate-200'
+              }`}
+            >
+              <span
+                className="w-3.5 h-3.5 rounded-full shrink-0 ring-1 ring-white/50"
+                style={{ backgroundColor: preset.swatch }}
+                aria-hidden="true"
+              />
+              <span>{preset.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const renderGlassAndContrastControl = () => (
+    <div className="space-y-4">
+      <label className="flex items-start justify-between gap-4 cursor-pointer">
+        <div>
+          <p className="text-sm font-semibold text-[#0A1124] dark:text-white">
+            Reduced Glass Transparency
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Replaces translucent backdrop blur with solid high-legibility surfaces and lowers GPU load on older phones.
+          </p>
+        </div>
+        <input
+          type="checkbox"
+          checked={settings.reducedGlass}
+          onChange={(e) => updateSetting('reducedGlass', e.target.checked)}
+          className="w-5 h-5 mt-0.5 rounded accent-[#2563EB] shrink-0"
+        />
+      </label>
+
+      <label className="flex items-start justify-between gap-4 cursor-pointer">
+        <div>
+          <p className="text-sm font-semibold text-[#0A1124] dark:text-white">
+            High Contrast Borders &amp; Surfaces
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Increases border contrast on cards, navigation docks, inputs, and interactive surfaces.
+          </p>
+        </div>
+        <input
+          type="checkbox"
+          checked={settings.highContrast}
+          onChange={(e) => updateSetting('highContrast', e.target.checked)}
+          className="w-5 h-5 mt-0.5 rounded accent-[#2563EB] shrink-0"
+        />
+      </label>
+    </div>
+  );
+
+  const renderDensityControl = () => (
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          Interface Density
+        </h3>
+        <span className="font-mono text-xs text-slate-500 dark:text-slate-400 capitalize">
+          {settings.density}
+        </span>
+      </div>
+      <p className="text-xs text-slate-500 dark:text-slate-400">
+        Adjusts spacing rhythm and card compactness across workspace views.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            { id: 'comfortable', label: 'Comfortable (Default)' },
+            { id: 'compact', label: 'Compact' },
+          ] as Array<{ id: InterfaceDensity; label: string }>
+        ).map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            aria-pressed={settings.density === opt.id}
+            onClick={() => updateSetting('density', opt.id)}
+            className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
+              settings.density === opt.id
+                ? 'uv-accent-bg'
+                : 'surface-subtle text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  const renderDockControl = () => (
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          Mobile Adaptive Dock Behavior
+        </h3>
+        <span className="font-mono text-xs text-slate-500 dark:text-slate-400 capitalize">
+          {settings.dockMode}
+        </span>
+      </div>
+      <p className="text-xs text-slate-500 dark:text-slate-400">
+        Controls whether the mobile floating glass dock morphs on scroll, stays expanded with five tabs, or stays compact with the search pill.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            { id: 'auto', label: 'Adaptive on Scroll (Default)' },
+            { id: 'expanded', label: 'Always Expanded (5 Tabs)' },
+            { id: 'compact', label: 'Always Compact (Search Pill)' },
+          ] as Array<{ id: DockScrollMode; label: string }>
+        ).map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            aria-pressed={settings.dockMode === opt.id}
+            onClick={() => updateSetting('dockMode', opt.id)}
+            className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
+              settings.dockMode === opt.id
+                ? 'uv-accent-bg'
+                : 'surface-subtle text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  const renderTextScaleControl = () => (
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          Text Scale
+        </h3>
+        <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+          {settings.textScale}%
+        </span>
+      </div>
+      <p className="text-xs text-slate-500 dark:text-slate-400">
+        Scales root rem typography across all UVORA pages, reading guides, and interactive tools.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {([100, 112, 125] as TextScaleOption[]).map((scale) => (
+          <button
+            key={scale}
+            type="button"
+            aria-pressed={settings.textScale === scale}
+            onClick={() => updateSetting('textScale', scale)}
+            className={`min-h-[42px] px-4 py-2 rounded-xl font-mono text-xs font-semibold tabular-nums cursor-pointer ${
+              settings.textScale === scale
+                ? 'uv-accent-bg'
+                : 'surface-subtle text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            {scale}%
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  const renderMotionControl = () => (
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          Motion Preference
+        </h3>
+        <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+          {settings.reducedMotion === 'reduce' ? 'Always Reduced' : 'Follow OS'}
+        </span>
+      </div>
+      <p className="text-xs text-slate-500 dark:text-slate-400">
+        Suppresses transitions and spring animations immediately across UVORA when set to Always Reduce Motion.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            { id: 'system', label: 'Follow OS Reduced-Motion' },
+            { id: 'reduce', label: 'Always Reduce Motion' },
+          ] as Array<{ id: ReducedMotionPreference; label: string }>
+        ).map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            aria-pressed={settings.reducedMotion === opt.id}
+            onClick={() => updateSetting('reducedMotion', opt.id)}
+            className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
+              settings.reducedMotion === opt.id
+                ? 'uv-accent-bg'
+                : 'surface-subtle text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  const renderFocusRingControl = () => (
+    <label className="flex items-start justify-between gap-4 cursor-pointer">
+      <div>
+        <p className="text-sm font-semibold text-[#0A1124] dark:text-white">
+          Enhanced Keyboard Focus Rings
+        </p>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          Applies a high-visibility 3px accent outline around focused interactive elements.
+        </p>
+      </div>
+      <input
+        type="checkbox"
+        checked={settings.enhancedFocus}
+        onChange={(e) => updateSetting('enhancedFocus', e.target.checked)}
+        className="w-5 h-5 mt-0.5 rounded accent-[#2563EB] shrink-0"
+      />
+    </label>
+  );
+
+  const renderSearchControls = () => (
+    <div className="space-y-5">
+      <label className="flex items-start justify-between gap-4 cursor-pointer">
+        <div>
+          <p className="text-sm font-semibold text-[#0A1124] dark:text-white">
+            Save Recent Search Queries Locally
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            When turned off, new searches are never saved to browser localStorage.
+          </p>
+        </div>
+        <input
+          type="checkbox"
+          checked={settings.saveSearchHistory}
+          onChange={(e) => updateSetting('saveSearchHistory', e.target.checked)}
+          className="w-5 h-5 mt-0.5 rounded accent-[#2563EB] shrink-0"
+        />
+      </label>
+
+      <div className="pt-4 border-t border-slate-900/8 dark:border-white/10 space-y-2">
+        <label
+          htmlFor="uvora-default-search-scope"
+          className="block text-sm font-semibold text-[#0A1124] dark:text-white"
+        >
+          Default Search Scope
+        </label>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Pre-selects a Space whenever you open Universal Search or visit /search without query parameters.
+        </p>
+        <select
+          id="uvora-default-search-scope"
+          value={settings.defaultSearchScope}
+          onChange={(e) =>
+            updateSetting('defaultSearchScope', e.target.value as 'all' | CoreSpaceId)
+          }
+          className="w-full sm:w-64 min-h-[42px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white"
+        >
+          {SEARCH_SCOPES.map((s) => (
+            <option key={s.id} value={s.id} className="bg-white dark:bg-[#0D1324]">
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+
+  const renderWorkspaceBackupControl = () => (
+    <div className="space-y-3">
+      <div>
+        <h3 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          Portable Workspace Backup &amp; Restore
+        </h3>
+        <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          Export your Preferences, Library bookmarks, Collections, Quick Notes, Focus Tasks, and Education Flashcards into one portable <code className="font-mono">.json</code> file—or restore a previous backup onto another browser without creating an account.
+        </p>
+      </div>
+      <input
+        ref={backupFileInputRef}
+        type="file"
+        accept=".json,application/json"
+        onChange={handleImportWorkspaceBackup}
+        className="sr-only"
+        aria-label="Import UVORA workspace backup JSON file"
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="primary" size="sm" onClick={handleExportWorkspaceBackup}>
+          <Download className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Export Backup (.json)</span>
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => backupFileInputRef.current?.click()}
+        >
+          <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Restore from Backup</span>
+        </Button>
+        {needsReloadAfterRestore && (
+          <Button variant="secondary" size="sm" onClick={() => window.location.reload()}>
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Reload Workspace Now</span>
+          </Button>
+        )}
+      </div>
+      {backupError && (
+        <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+          {backupError}
+        </p>
+      )}
+    </div>
+  );
+
+  const renderGranularClearControls = () => (
+    <div className="space-y-3">
+      <p className="text-xs text-slate-600 dark:text-slate-300">
+        Clear specific local areas without wiping unrelated settings or bookmarks.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" size="sm" onClick={handleClearSearchHistory}>
+          Clear Search History
+        </Button>
+        <Button variant="secondary" size="sm" onClick={handleClearReadingHistory}>
+          Clear Reading History
+        </Button>
+        <Button variant="secondary" size="sm" onClick={handleClearWorkspaceFiles}>
+          Clear Workspace Files ({recentFiles.length})
+        </Button>
+        <Button variant="secondary" size="sm" onClick={handleResetLessons}>
+          Reset Lesson Progress
+        </Button>
+        <Button variant="secondary" size="sm" onClick={handleClearLibrary}>
+          Clear Saved Library
+        </Button>
+        <Button variant="secondary" size="sm" onClick={handleResetPreferences}>
+          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Reset All Preferences</span>
+        </Button>
+      </div>
+    </div>
+  );
+
+  const searchableItems: SearchableSettingItem[] = [
+    {
+      id: 'theme-mode',
+      sectionId: 'appearance',
+      sectionLabel: 'Appearance',
+      title: 'Theme Mode',
+      currentValue: `${resolvedTheme} (${settings.themePreference})`,
+      keywords: 'theme dark light system midnight aurora daylight crystal mode appearance',
+      render: renderThemeControl,
+    },
+    {
+      id: 'accent-palette',
+      sectionId: 'appearance',
+      sectionLabel: 'Appearance',
+      title: 'Accent Palette',
+      currentValue: activeAccentMeta.label,
+      keywords: 'accent color blue violet cyan indigo palette highlight button appearance',
+      render: renderAccentControl,
+    },
+    {
+      id: 'glass-contrast',
+      sectionId: 'appearance',
+      sectionLabel: 'Appearance',
+      title: 'Reduced Glass Transparency & High Contrast',
+      currentValue: `${settings.reducedGlass ? 'Solid' : 'Glass'} · ${settings.highContrast ? 'High Contrast' : 'Standard'}`,
+      keywords: 'glass blur transparency reduced solid gpu battery contrast borders high legibility',
+      render: renderGlassAndContrastControl,
+    },
+    {
+      id: 'density',
+      sectionId: 'personalisation',
+      sectionLabel: 'Personalisation',
+      title: 'Interface Density',
+      currentValue: settings.density,
+      keywords: 'density compact comfortable spacing layout rhythm personalisation',
+      render: renderDensityControl,
+    },
+    {
+      id: 'dock-behavior',
+      sectionId: 'personalisation',
+      sectionLabel: 'Personalisation',
+      title: 'Mobile Adaptive Dock Behavior',
+      currentValue: settings.dockMode,
+      keywords: 'dock mobile bottom navigation bar scroll adaptive compact expanded five tabs search pill',
+      render: renderDockControl,
+    },
+    {
+      id: 'text-scale',
+      sectionId: 'accessibility',
+      sectionLabel: 'Accessibility',
+      title: 'Text Scale',
+      currentValue: `${settings.textScale}%`,
+      keywords: 'font size text scale zoom readable large typography 100 112 125 accessibility',
+      render: renderTextScaleControl,
+    },
+    {
+      id: 'motion-preference',
+      sectionId: 'accessibility',
+      sectionLabel: 'Accessibility',
+      title: 'Motion Preference',
+      currentValue: settings.reducedMotion === 'reduce' ? 'Always Reduced' : 'Follow OS',
+      keywords: 'motion animation reduce spring transition accessibility vestibular',
+      render: renderMotionControl,
+    },
+    {
+      id: 'focus-rings',
+      sectionId: 'accessibility',
+      sectionLabel: 'Accessibility',
+      title: 'Enhanced Keyboard Focus Rings',
+      currentValue: settings.enhancedFocus ? 'Enabled' : 'Standard',
+      keywords: 'keyboard focus ring outline tab accessibility navigation',
+      render: renderFocusRingControl,
+    },
+    {
+      id: 'search-preferences',
+      sectionId: 'search',
+      sectionLabel: 'Search',
+      title: 'Search History & Default Scope',
+      currentValue: `${settings.saveSearchHistory ? 'Saving history' : 'Private'} · ${settings.defaultSearchScope}`,
+      keywords: 'search history recent queries scope filter default privacy',
+      render: renderSearchControls,
+    },
+    {
+      id: 'workspace-backup',
+      sectionId: 'privacy',
+      sectionLabel: 'Privacy & Storage',
+      title: 'Portable Workspace Backup & Restore',
+      currentValue: 'JSON Export / Import',
+      keywords: 'backup export import restore transfer json portable notes focus flashcards library settings',
+      render: renderWorkspaceBackupControl,
+    },
+    {
+      id: 'storage-controls',
+      sectionId: 'privacy',
+      sectionLabel: 'Privacy & Storage',
+      title: 'Clear Local Data & Workspace Files',
+      currentValue: formatBytes(storageReport.totalBytes),
+      keywords: 'storage localstorage clear reset delete files snapshots library privacy cache data',
+      render: renderGranularClearControls,
+    },
+  ];
+
+  const trimmedQuery = settingsQuery.trim().toLowerCase();
+  const matchedSettings = trimmedQuery
+    ? searchableItems.filter((item) =>
+        `${item.title} ${item.sectionLabel} ${item.keywords} ${item.currentValue}`
+          .toLowerCase()
+          .includes(trimmedQuery)
+      )
+    : [];
 
   return (
     <div className="w-full space-y-6">
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0A1124] dark:text-white">
-          Settings
-        </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          Every control below takes effect immediately and saves locally in this browser.
-        </p>
+      {/* Header + Live Settings Search */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0A1124] dark:text-white">
+            Settings
+          </h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            Every preference applies immediately and persists locally in this browser.
+          </p>
+        </div>
+
+        <div className="relative w-full lg:w-80">
+          <Search
+            className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={settingsQuery}
+            onChange={(e) => setSettingsQuery(e.target.value)}
+            placeholder="Find a setting (e.g. dock, motion, accent)…"
+            aria-label="Search settings controls"
+            className="w-full min-h-[44px] pl-10 pr-9 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+          />
+          {settingsQuery && (
+            <button
+              type="button"
+              onClick={() => setSettingsQuery('')}
+              aria-label="Clear settings search"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* Live Visual Workspace Preview Strip */}
+      <SurfaceCard variant="solid" className="p-4 sm:p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span
+              className="w-10 h-10 rounded-[13px] uv-accent-bg flex items-center justify-center shrink-0"
+              aria-hidden="true"
+            >
+              <Sparkles className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Active Workspace Profile
+              </p>
+              <p className="mt-0.5 text-sm font-semibold text-[#0A1124] dark:text-white truncate">
+                {resolvedTheme === 'dark' ? 'Midnight Aurora' : 'Daylight Crystal'} ·{' '}
+                {activeAccentMeta.label} · {settings.textScale}% Text ·{' '}
+                {settings.density === 'compact' ? 'Compact' : 'Comfortable'}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-500 dark:text-slate-400 shrink-0">
+            <span>{settings.reducedGlass ? 'Solid surfaces' : 'Liquid Glass'}</span>
+            <span aria-hidden="true">·</span>
+            <span>{settings.reducedMotion === 'reduce' ? 'Reduced motion' : 'OS motion'}</span>
+            <span aria-hidden="true">·</span>
+            <span className="capitalize">Dock: {settings.dockMode}</span>
+          </div>
+        </div>
+      </SurfaceCard>
 
       {statusMessage && (
         <div
@@ -149,463 +848,320 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {/* Category Switcher */}
-      <div
-        role="tablist"
-        aria-label="Settings categories"
-        className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"
-      >
-        {SECTIONS.map((sec) => {
-          const Icon = sec.icon;
-          const active = activeSection === sec.id;
-          return (
+      {/* LIVE SEARCH RESULTS VIEW */}
+      {trimmedQuery ? (
+        <section aria-label="Matching settings" className="space-y-3.5">
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span>
+              {matchedSettings.length}{' '}
+              {matchedSettings.length === 1 ? 'control matches' : 'controls match'} “{settingsQuery}”
+            </span>
             <button
-              key={sec.id}
               type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setActiveSection(sec.id)}
-              className={`min-h-[42px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
-                active
-                  ? 'bg-[#2563EB] text-white'
-                  : 'surface-subtle text-slate-700 dark:text-slate-200'
-              }`}
+              onClick={() => setSettingsQuery('')}
+              className="font-semibold uv-accent-text hover:underline cursor-pointer"
             >
-              <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{sec.label}</span>
+              Return to categories
             </button>
-          );
-        })}
-      </div>
-
-      {/* 1. APPEARANCE */}
-      {activeSection === 'appearance' && (
-        <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-6">
-          <div className="space-y-2.5">
-            <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
-              Theme Mode
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Current active theme: <span className="font-semibold capitalize">{resolvedTheme}</span>.
-              System follows your device appearance automatically.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { id: 'dark', label: 'Midnight Aurora (Dark)' },
-                  { id: 'light', label: 'Daylight Crystal (Light)' },
-                  { id: 'system', label: 'Follow System' },
-                ] as Array<{ id: ThemePreference; label: string }>
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={settings.themePreference === opt.id}
-                  onClick={() => updateSetting('themePreference', opt.id)}
-                  className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
-                    settings.themePreference === opt.id
-                      ? 'bg-[#2563EB] text-white'
-                      : 'surface-subtle text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
           </div>
 
-          <div className="pt-5 border-t border-slate-900/8 dark:border-white/10 space-y-2.5">
-            <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
-              Accent Palette
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Adjusts UVORA’s CSS accent tokens while preserving AA contrast.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { id: 'aurora-blue', label: 'Aurora Blue', swatch: '#2563EB' },
-                  { id: 'violet', label: 'Nebula Violet', swatch: '#7C3AED' },
-                  { id: 'cyan', label: 'Glacier Cyan', swatch: '#0891B2' },
-                  { id: 'indigo', label: 'Deep Indigo', swatch: '#4F46E5' },
-                ] as Array<{ id: AccentPreset; label: string; swatch: string }>
-              ).map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  aria-pressed={settings.accent === preset.id}
-                  onClick={() => updateSetting('accent', preset.id)}
-                  className={`min-h-[42px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors ${
-                    settings.accent === preset.id
-                      ? 'border-2 border-[#2563EB] dark:border-cyan-300 surface-subtle text-[#0A1124] dark:text-white'
-                      : 'surface-subtle text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  <span
-                    className="w-3.5 h-3.5 rounded-full shrink-0"
-                    style={{ backgroundColor: preset.swatch }}
-                    aria-hidden="true"
-                  />
-                  <span>{preset.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="pt-5 border-t border-slate-900/8 dark:border-white/10 space-y-4">
-            <label className="flex items-start justify-between gap-4 cursor-pointer">
-              <div>
-                <p className="text-sm font-semibold text-[#0A1124] dark:text-white">
-                  Reduced Glass Transparency
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Replaces translucent backdrop blur with solid high-legibility surfaces and lowers GPU load on older phones.
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={settings.reducedGlass}
-                onChange={(e) => updateSetting('reducedGlass', e.target.checked)}
-                className="w-5 h-5 mt-0.5 rounded accent-[#2563EB] shrink-0"
-              />
-            </label>
-
-            <label className="flex items-start justify-between gap-4 cursor-pointer">
-              <div>
-                <p className="text-sm font-semibold text-[#0A1124] dark:text-white">
-                  High Contrast Borders & Surfaces
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Increases border contrast on cards, navigation bars, and controls.
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={settings.highContrast}
-                onChange={(e) => updateSetting('highContrast', e.target.checked)}
-                className="w-5 h-5 mt-0.5 rounded accent-[#2563EB] shrink-0"
-              />
-            </label>
-          </div>
-        </SurfaceCard>
-      )}
-
-      {/* 2. PERSONALISATION */}
-      {activeSection === 'personalisation' && (
-        <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-6">
-          <div className="space-y-2.5">
-            <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
-              Interface Density
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Adjusts vertical spacing rhythm across pages.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { id: 'comfortable', label: 'Comfortable (Default)' },
-                  { id: 'compact', label: 'Compact' },
-                ] as Array<{ id: InterfaceDensity; label: string }>
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={settings.density === opt.id}
-                  onClick={() => updateSetting('density', opt.id)}
-                  className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
-                    settings.density === opt.id
-                      ? 'bg-[#2563EB] text-white'
-                      : 'surface-subtle text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="pt-5 border-t border-slate-900/8 dark:border-white/10 space-y-2.5">
-            <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
-              Mobile Adaptive Dock Behavior
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Controls how the mobile bottom navigation dock responds while scrolling.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { id: 'auto', label: 'Adaptive on Scroll (Default)' },
-                  { id: 'expanded', label: 'Always Expanded (5 Tabs)' },
-                  { id: 'compact', label: 'Always Compact (Search Pill)' },
-                ] as Array<{ id: DockScrollMode; label: string }>
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={settings.dockMode === opt.id}
-                  onClick={() => updateSetting('dockMode', opt.id)}
-                  className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
-                    settings.dockMode === opt.id
-                      ? 'bg-[#2563EB] text-white'
-                      : 'surface-subtle text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="pt-5 border-t border-slate-900/8 dark:border-white/10 space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <p className="font-semibold text-[#0A1124] dark:text-white">
-              Language & Notifications Notice
-            </p>
-            <p>
-              UVORA V1.0 is currently available in English only. Push notifications and cloud account sync are intentionally omitted because UVORA runs locally without an external backend.
-            </p>
-          </div>
-        </SurfaceCard>
-      )}
-
-      {/* 3. ACCESSIBILITY */}
-      {activeSection === 'accessibility' && (
-        <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-6">
-          <div className="space-y-2.5">
-            <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
-              Text Scale
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Scales root rem typography across all UVORA pages and tools.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {([100, 112, 125] as TextScaleOption[]).map((scale) => (
-                <button
-                  key={scale}
-                  type="button"
-                  aria-pressed={settings.textScale === scale}
-                  onClick={() => updateSetting('textScale', scale)}
-                  className={`min-h-[42px] px-4 py-2 rounded-xl font-mono text-xs font-semibold tabular-nums cursor-pointer ${
-                    settings.textScale === scale
-                      ? 'bg-[#2563EB] text-white'
-                      : 'surface-subtle text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  {scale}%
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="pt-5 border-t border-slate-900/8 dark:border-white/10 space-y-2.5">
-            <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
-              Motion Preference
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { id: 'system', label: 'Follow OS Reduced-Motion' },
-                  { id: 'reduce', label: 'Always Reduce Motion' },
-                ] as Array<{ id: ReducedMotionPreference; label: string }>
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={settings.reducedMotion === opt.id}
-                  onClick={() => updateSetting('reducedMotion', opt.id)}
-                  className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
-                    settings.reducedMotion === opt.id
-                      ? 'bg-[#2563EB] text-white'
-                      : 'surface-subtle text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="pt-5 border-t border-slate-900/8 dark:border-white/10">
-            <label className="flex items-start justify-between gap-4 cursor-pointer">
-              <div>
-                <p className="text-sm font-semibold text-[#0A1124] dark:text-white">
-                  Enhanced Keyboard Focus Rings
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Applies a high-visibility 3px accent outline around focused interactive elements.
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={settings.enhancedFocus}
-                onChange={(e) => updateSetting('enhancedFocus', e.target.checked)}
-                className="w-5 h-5 mt-0.5 rounded accent-[#2563EB] shrink-0"
-              />
-            </label>
-          </div>
-        </SurfaceCard>
-      )}
-
-      {/* 4. SEARCH PREFERENCES */}
-      {activeSection === 'search' && (
-        <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-6">
-          <label className="flex items-start justify-between gap-4 cursor-pointer">
-            <div>
+          {matchedSettings.length === 0 ? (
+            <SurfaceCard variant="solid" className="p-6 text-center space-y-2">
               <p className="text-sm font-semibold text-[#0A1124] dark:text-white">
-                Save Recent Search Queries Locally
+                No settings matched “{settingsQuery}”
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                When turned off, new searches are never saved to browser localStorage.
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Try searching for theme, accent, glass, contrast, density, dock, text scale, motion, focus, search, or storage.
               </p>
-            </div>
-            <input
-              type="checkbox"
-              checked={settings.saveSearchHistory}
-              onChange={(e) => updateSetting('saveSearchHistory', e.target.checked)}
-              className="w-5 h-5 mt-0.5 rounded accent-[#2563EB] shrink-0"
-            />
-          </label>
-
-          <div className="pt-5 border-t border-slate-900/8 dark:border-white/10 space-y-2">
-            <label
-              htmlFor="uvora-default-search-scope"
-              className="block text-sm font-semibold text-[#0A1124] dark:text-white"
-            >
-              Default Search Scope
-            </label>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Pre-selects a Space whenever you open Universal Search or visit /search without parameters.
-            </p>
-            <select
-              id="uvora-default-search-scope"
-              value={settings.defaultSearchScope}
-              onChange={(e) =>
-                updateSetting('defaultSearchScope', e.target.value as 'all' | CoreSpaceId)
-              }
-              className="w-full sm:w-64 min-h-[42px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white"
-            >
-              {SEARCH_SCOPES.map((s) => (
-                <option key={s.id} value={s.id} className="bg-white dark:bg-[#0D1324]">
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="pt-5 border-t border-slate-900/8 dark:border-white/10">
-            <Button variant="secondary" size="sm" onClick={handleClearSearchHistory}>
-              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Clear Recent Search History</span>
-            </Button>
-          </div>
-        </SurfaceCard>
-      )}
-
-      {/* 5. PRIVACY & LOCAL STORAGE */}
-      {activeSection === 'privacy' && (
-        <div className="space-y-4">
-          <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-4">
-            <div>
-              <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
-                Local Browser Storage Summary
-              </h2>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                UVORA stores preferences, Library bookmarks, collections, reading history, and optional search history exclusively inside your browser’s `localStorage`. No data is uploaded to any server or synced across devices.
-              </p>
-            </div>
-
-            {storageReport.available ? (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs font-semibold text-[#0A1124] dark:text-white px-1">
-                  <span>Measured UVORA Local Storage</span>
-                  <span className="font-mono tabular-nums">
-                    {formatBytes(storageReport.totalBytes)}
-                  </span>
-                </div>
-                <div className="divide-y divide-slate-900/8 dark:divide-white/8 rounded-[14px] surface-subtle px-3.5">
-                  {storageReport.items.map((item) => (
-                    <div
-                      key={item.key}
-                      className="py-2.5 flex items-center justify-between gap-2 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-medium text-[#0A1124] dark:text-white truncate">
-                          {item.label}
-                        </p>
-                        <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                          {item.key}
-                        </p>
-                      </div>
-                      <span className="font-mono tabular-nums text-slate-600 dark:text-slate-300 shrink-0">
-                        {item.present ? formatBytes(item.bytes) : 'Empty'}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+              <div className="pt-2">
+                <Button variant="secondary" size="sm" onClick={() => setSettingsQuery('')}>
+                  Clear Search
+                </Button>
               </div>
-            ) : (
-              <p className="text-xs text-amber-700 dark:text-amber-300">
-                Browser localStorage could not be measured in this browsing mode.
-              </p>
-            )}
-          </SurfaceCard>
-
-          <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-4">
-            <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
-              Granular Data Controls
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" size="sm" onClick={handleClearSearchHistory}>
-                Clear Search History
-              </Button>
-              <Button variant="secondary" size="sm" onClick={handleClearReadingHistory}>
-                Clear Reading History
-              </Button>
-              <Button variant="secondary" size="sm" onClick={handleResetLessons}>
-                Reset Lesson Progress
-              </Button>
-              <Button variant="secondary" size="sm" onClick={handleClearLibrary}>
-                Clear Saved Library
-              </Button>
-              <Button variant="secondary" size="sm" onClick={handleResetPreferences}>
-                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Reset Preferences</span>
-              </Button>
-            </div>
-
-            <div className="pt-4 border-t border-slate-900/8 dark:border-white/10 space-y-2.5">
-              <p className="text-xs text-slate-600 dark:text-slate-300">
-                Remove every `uvora_*` storage key from this browser without touching any unrelated site storage.
-              </p>
-              {confirmClearAll ? (
-                <div className="flex flex-wrap items-center gap-2">
+            </SurfaceCard>
+          ) : (
+            matchedSettings.map((item) => (
+              <SurfaceCard key={item.id} variant="solid" className="p-5 sm:p-6 space-y-3">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-900/8 dark:border-white/8">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider uv-accent-text">
+                    {item.sectionLabel}
+                  </span>
                   <button
                     type="button"
-                    onClick={handleClearAllUvoraData}
-                    className="min-h-[40px] px-4 rounded-xl bg-red-600 text-white text-xs font-semibold cursor-pointer"
+                    onClick={() => {
+                      setActiveSection(item.sectionId);
+                      setSettingsQuery('');
+                    }}
+                    className="text-xs text-slate-500 dark:text-slate-400 hover:underline cursor-pointer"
                   >
-                    Yes, Clear All UVORA Local Data
+                    Open {item.sectionLabel} →
                   </button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setConfirmClearAll(false)}
-                  >
-                    Cancel
-                  </Button>
                 </div>
-              ) : (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setConfirmClearAll(true)}
+                {item.render()}
+              </SurfaceCard>
+            ))
+          )}
+        </section>
+      ) : (
+        <>
+          {/* Category Switcher */}
+          <div
+            role="tablist"
+            aria-label="Settings categories"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"
+          >
+            {SECTIONS.map((sec) => {
+              const Icon = sec.icon;
+              const active = activeSection === sec.id;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveSection(sec.id)}
+                  className={`min-h-[42px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                    active
+                      ? 'uv-accent-bg'
+                      : 'surface-subtle text-slate-700 dark:text-slate-200'
+                  }`}
                 >
-                  <Trash2 className="w-3.5 h-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
-                  <span className="text-red-600 dark:text-red-400">Clear All Local UVORA Data</span>
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{sec.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 1. APPEARANCE */}
+          {activeSection === 'appearance' && (
+            <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-6">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-900/8 dark:border-white/10">
+                <h2 className="font-display text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Appearance Controls
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => handleResetSection('appearance')}
+                  className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-[#0A1124] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                  <span>Reset section</span>
+                </button>
+              </div>
+
+              {renderThemeControl()}
+
+              <div className="pt-5 border-t border-slate-900/8 dark:border-white/10">
+                {renderAccentControl()}
+              </div>
+
+              <div className="pt-5 border-t border-slate-900/8 dark:border-white/10">
+                {renderGlassAndContrastControl()}
+              </div>
+            </SurfaceCard>
+          )}
+
+          {/* 2. PERSONALISATION */}
+          {activeSection === 'personalisation' && (
+            <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-6">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-900/8 dark:border-white/10">
+                <h2 className="font-display text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Workspace Personalisation
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => handleResetSection('personalisation')}
+                  className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-[#0A1124] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                  <span>Reset section</span>
+                </button>
+              </div>
+
+              {renderDensityControl()}
+
+              <div className="pt-5 border-t border-slate-900/8 dark:border-white/10">
+                {renderDockControl()}
+              </div>
+
+              <div className="pt-5 border-t border-slate-900/8 dark:border-white/10 space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+                <p className="font-semibold text-[#0A1124] dark:text-white">
+                  Honest Scope Notice
+                </p>
+                <p>
+                  UVORA V1.0 is currently English-only and intentionally runs locally in your browser without accounts, push notifications, or background cloud sync.
+                </p>
+              </div>
+            </SurfaceCard>
+          )}
+
+          {/* 3. ACCESSIBILITY */}
+          {activeSection === 'accessibility' && (
+            <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-6">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-900/8 dark:border-white/10">
+                <h2 className="font-display text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Accessibility &amp; Comfort
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => handleResetSection('accessibility')}
+                  className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-[#0A1124] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                  <span>Reset section</span>
+                </button>
+              </div>
+
+              {renderTextScaleControl()}
+
+              <div className="pt-5 border-t border-slate-900/8 dark:border-white/10">
+                {renderMotionControl()}
+              </div>
+
+              <div className="pt-5 border-t border-slate-900/8 dark:border-white/10">
+                {renderFocusRingControl()}
+              </div>
+            </SurfaceCard>
+          )}
+
+          {/* 4. SEARCH PREFERENCES */}
+          {activeSection === 'search' && (
+            <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-6">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-900/8 dark:border-white/10">
+                <h2 className="font-display text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Search Preferences
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => handleResetSection('search')}
+                  className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-[#0A1124] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                  <span>Reset section</span>
+                </button>
+              </div>
+
+              {renderSearchControls()}
+
+              <div className="pt-5 border-t border-slate-900/8 dark:border-white/10">
+                <Button variant="secondary" size="sm" onClick={handleClearSearchHistory}>
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Clear Recent Search History</span>
                 </Button>
-              )}
+              </div>
+            </SurfaceCard>
+          )}
+
+          {/* 5. PRIVACY & LOCAL STORAGE */}
+          {activeSection === 'privacy' && (
+            <div className="space-y-4">
+              <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-4">
+                <div>
+                  <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+                    Local Browser Storage Summary
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    UVORA stores preferences, Library bookmarks, collections, reading history, Quick Notes, Focus Tasks, Education Flashcards, optional text file snapshots ({savedSnapshotsCount} saved / {recentFiles.length} recent), and optional search history exclusively inside your browser’s localStorage. Uploaded binary files (PDF, DOCX, XLSX, PPTX, images) are processed strictly in temporary browser RAM.
+                  </p>
+                </div>
+
+                {storageReport.available ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs font-semibold text-[#0A1124] dark:text-white px-1">
+                      <span>Measured UVORA Local Storage</span>
+                      <span className="font-mono tabular-nums">
+                        {formatBytes(storageReport.totalBytes)}
+                      </span>
+                    </div>
+                    <div className="divide-y divide-slate-900/8 dark:divide-white/8 rounded-[14px] surface-subtle px-3.5">
+                      {storageReport.items.map((item) => (
+                        <div
+                          key={item.key}
+                          className="py-2.5 flex items-center justify-between gap-2 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-medium text-[#0A1124] dark:text-white truncate">
+                              {item.label}
+                            </p>
+                            <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                              {item.key}
+                            </p>
+                          </div>
+                          <span className="font-mono tabular-nums text-slate-600 dark:text-slate-300 shrink-0">
+                            {item.present ? formatBytes(item.bytes) : 'Empty'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-amber-700 dark:text-amber-300">
+                    Browser localStorage could not be measured in this browsing mode.
+                  </p>
+                )}
+              </SurfaceCard>
+
+              <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-4">
+                {renderWorkspaceBackupControl()}
+              </SurfaceCard>
+
+              <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-4">
+                <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+                  Granular Data Controls
+                </h2>
+                {renderGranularClearControls()}
+
+                <div className="pt-4 border-t border-slate-900/8 dark:border-white/10 space-y-2.5">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Remove every <code className="font-mono">uvora_*</code> storage key from this browser without touching any unrelated site storage.
+                  </p>
+                  {confirmClearAll ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleClearAllUvoraData}
+                        className="min-h-[40px] px-4 rounded-xl bg-red-600 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Yes, Clear All UVORA Local Data
+                      </button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setConfirmClearAll(false)}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setConfirmClearAll(true)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
+                      <span className="text-red-600 dark:text-red-400">Clear All Local UVORA Data</span>
+                    </Button>
+                  )}
+                </div>
+              </SurfaceCard>
+
+              <SurfaceCard variant="solid" className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-sm font-bold text-[#0A1124] dark:text-white">
+                    About UVORA V1.0 (Yoo-VOR-ah)
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                    One place. Endless possibilities. 15 client-side utilities, Universal File Workspace, Interactive Flashcards, Portable Backup, six Spaces, and private local Library storage.
+                  </p>
+                </div>
+                <Button variant="secondary" size="sm" onClick={() => navigate('/whats-new')}>
+                  What’s Built
+                </Button>
+              </SurfaceCard>
             </div>
-          </SurfaceCard>
-        </div>
+          )}
+        </>
       )}
     </div>
   );

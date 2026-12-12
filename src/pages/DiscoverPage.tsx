@@ -1,4 +1,11 @@
-import { ArrowRight, Bookmark, BookmarkCheck, Search, SlidersHorizontal } from 'lucide-react';
+import {
+  ArrowRight,
+  Bookmark,
+  BookmarkCheck,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+} from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { usePageContextualAction } from '../app/providers/ContextualActionContext';
@@ -44,7 +51,11 @@ export default function DiscoverPage() {
     icon: SlidersHorizontal,
     label: 'Filter Discover catalog',
     onAction: jumpToFilters,
-    isActive: spaceFilter !== 'all' || categoryFilter !== 'all' || Boolean(activeTag) || Boolean(query.trim()),
+    isActive:
+      spaceFilter !== 'all' ||
+      categoryFilter !== 'all' ||
+      Boolean(activeTag) ||
+      Boolean(query.trim()),
   });
 
   const popularCatalogTags = useMemo(() => getContentDerivedSuggestions(10), []);
@@ -54,7 +65,9 @@ export default function DiscoverPage() {
       spaceFilter === 'all'
         ? PLATFORM_ENTRIES
         : PLATFORM_ENTRIES.filter((entry) => entry.spaceId === spaceFilter);
-    return Array.from(new Set(scoped.map((e) => e.category))).sort((a, b) => a.localeCompare(b));
+    return Array.from(new Set(scoped.map((e) => e.category))).sort((a, b) =>
+      a.localeCompare(b)
+    );
   }, [spaceFilter]);
 
   const filteredEntries = useMemo(() => {
@@ -62,7 +75,10 @@ export default function DiscoverPage() {
     const list = PLATFORM_ENTRIES.filter((entry) => {
       if (spaceFilter !== 'all' && entry.spaceId !== spaceFilter) return false;
       if (categoryFilter !== 'all' && entry.category !== categoryFilter) return false;
-      if (activeTag && !entry.tags.some((t) => t.toLowerCase() === activeTag.toLowerCase())) {
+      if (
+        activeTag &&
+        !entry.tags.some((t) => t.toLowerCase() === activeTag.toLowerCase())
+      ) {
         return false;
       }
       if (!q) return true;
@@ -92,50 +108,58 @@ export default function DiscoverPage() {
 
   return (
     <div className="w-full space-y-8">
-      {/* Header */}
+      {/* Editorial Header */}
       <div className="max-w-2xl">
-        <p className="text-xs font-semibold text-[#2563EB] dark:text-cyan-300">
-          Editorial Picks & Catalog Browser · {PLATFORM_ENTRIES.length} entries across 6 Spaces
+        <p className="text-xs font-semibold uppercase tracking-wider uv-accent-text">
+          Editorial Discovery · {PLATFORM_ENTRIES.length} entries across 6 Spaces
         </p>
         <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0A1124] dark:text-white">
           Discover
         </h1>
         <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-          Explore curated collections, interactive browser tools, structured lessons, and reusable reference kits selected editorially from UVORA’s catalog.
+          Browse outcome-driven workflows, editorial highlights, and the full searchable UVORA catalog across every Space.
         </p>
       </div>
 
-      {/* 1. Editorial Featured Highlights */}
+      {/* 1. Editorial Highlights with Bespoke Midnight Aurora Visuals */}
       <section aria-labelledby="discover-featured-heading" className="space-y-3.5">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 id="discover-featured-heading" className="font-display text-lg font-bold text-[#0A1124] dark:text-white">
+          <h2
+            id="discover-featured-heading"
+            className="font-display text-lg font-bold text-[#0A1124] dark:text-white"
+          >
             Editorial Highlights
           </h2>
           <span className="text-xs text-slate-500 dark:text-slate-400">
-            Curated by UVORA
+            Featured across Spaces
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {EDITORIAL_HIGHLIGHTS.map((item) => (
-            <GlassCard key={item.id} material="frosted" interactive className="rounded-[24px] group flex flex-col">
+            <GlassCard
+              key={item.id}
+              material="frosted"
+              interactive
+              className="rounded-[24px] group flex flex-col overflow-hidden"
+            >
               <Link
                 to={getSpacePath(item.primarySection)}
                 className="flex-1 flex flex-col rounded-[24px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6]"
               >
-                <div className="aspect-[16/9] w-full overflow-hidden">
+                <div className="aspect-[16/9] w-full overflow-hidden bg-[#070B16]">
                   <SafeImage
                     src={item.image}
                     alt={item.imageAlt}
                     fallbackTitle={item.eyebrow}
                     subtleDarkScrim
-                    containerClassName="relative w-full h-full bg-slate-200 dark:bg-slate-900"
+                    containerClassName="relative w-full h-full"
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />
                 </div>
                 <div className="p-4 flex-1 flex flex-col justify-between gap-2">
                   <div>
-                    <p className="text-[11px] font-semibold text-[#2563EB] dark:text-cyan-300">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider uv-accent-text">
                       {item.eyebrow}
                     </p>
                     <h3 className="mt-1 font-display text-sm sm:text-base font-bold text-[#0A1124] dark:text-white leading-snug">
@@ -152,10 +176,13 @@ export default function DiscoverPage() {
         </div>
       </section>
 
-      {/* 2. Curated Collections */}
+      {/* 2. Curated Outcome Workflows */}
       <section aria-labelledby="discover-collections-heading" className="space-y-3.5">
-        <h2 id="discover-collections-heading" className="font-display text-lg font-bold text-[#0A1124] dark:text-white">
-          Curated Collections
+        <h2
+          id="discover-collections-heading"
+          className="font-display text-lg font-bold text-[#0A1124] dark:text-white"
+        >
+          Curated Outcome Workflows
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -166,8 +193,11 @@ export default function DiscoverPage() {
             return (
               <SurfaceCard key={col.id} variant="solid" className="p-5 space-y-3.5">
                 <div>
-                  <p className="text-xs font-medium text-[#2563EB] dark:text-cyan-300">
-                    {col.eyebrow} · {entries.length} entries
+                  <p className="inline-flex items-center gap-1.5 text-xs font-semibold uv-accent-text">
+                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>
+                      {col.eyebrow} · {entries.length} linked entries
+                    </span>
                   </p>
                   <h3 className="mt-1 font-display text-base sm:text-lg font-bold text-[#0A1124] dark:text-white">
                     {col.title}
@@ -184,7 +214,7 @@ export default function DiscoverPage() {
                       <li key={entry.id}>
                         <Link
                           to={getEntryPath(entry)}
-                          className="min-h-[44px] py-2.5 flex items-center justify-between gap-2 text-xs hover:text-[#2563EB] dark:hover:text-cyan-300 transition-colors"
+                          className="min-h-[44px] py-2.5 flex items-center justify-between gap-2 text-xs hover:text-[var(--uvora-accent)] transition-colors"
                         >
                           <span className="font-medium text-[#0A1124] dark:text-slate-100 truncate">
                             {entry.title}
@@ -203,11 +233,18 @@ export default function DiscoverPage() {
         </div>
       </section>
 
-      {/* 3. Browse Full Catalog with Space, Category, Tag & Sort Controls */}
-      <section ref={filterSectionRef} aria-labelledby="discover-browse-heading" className="space-y-4">
+      {/* 3. Full Catalog Browser */}
+      <section
+        ref={filterSectionRef}
+        aria-labelledby="discover-browse-heading"
+        className="space-y-4"
+      >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="discover-browse-heading" className="font-display text-lg font-bold text-[#0A1124] dark:text-white">
-            Browse All Entries
+          <h2
+            id="discover-browse-heading"
+            className="font-display text-lg font-bold text-[#0A1124] dark:text-white"
+          >
+            Browse Complete Catalog
           </h2>
           <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
             Showing {filteredEntries.length} of {PLATFORM_ENTRIES.length}
@@ -215,8 +252,11 @@ export default function DiscoverPage() {
         </div>
 
         <SurfaceCard variant="solid" className="p-4 sm:p-5 space-y-3.5">
-          {/* Space Tabs */}
-          <div role="tablist" aria-label="Filter by Space" className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <div
+            role="tablist"
+            aria-label="Filter by Space"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+          >
             {SEARCH_SCOPES.map((item) => (
               <button
                 key={item.id}
@@ -229,7 +269,7 @@ export default function DiscoverPage() {
                 }}
                 className={`min-h-[38px] px-3.5 py-1 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                   spaceFilter === item.id
-                    ? 'bg-[#2563EB] text-white'
+                    ? 'uv-accent-bg'
                     : 'surface-subtle text-slate-700 dark:text-slate-200'
                 }`}
               >
@@ -238,16 +278,18 @@ export default function DiscoverPage() {
             ))}
           </div>
 
-          {/* Search, Category & Honest Sort */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
             <div className="sm:col-span-6 relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+              <Search
+                className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
               <input
                 ref={searchInputRef}
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter catalog by title, tag, or topic…"
+                placeholder="Filter by title, file format, tag, or topic…"
                 aria-label="Filter Discover entries"
                 className="w-full min-h-[42px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
               />
@@ -260,7 +302,9 @@ export default function DiscoverPage() {
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="w-full min-h-[42px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-xs text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
               >
-                <option value="all" className="bg-white dark:bg-[#0D1324]">All Categories</option>
+                <option value="all" className="bg-white dark:bg-[#0D1324]">
+                  All Categories
+                </option>
                 {availableCategories.map((cat) => (
                   <option key={cat} value={cat} className="bg-white dark:bg-[#0D1324]">
                     {cat}
@@ -276,14 +320,19 @@ export default function DiscoverPage() {
                 onChange={(e) => setSortBy(e.target.value as DiscoverSort)}
                 className="w-full min-h-[42px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-xs text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
               >
-                <option value="featured" className="bg-white dark:bg-[#0D1324]">Editorially Featured</option>
-                <option value="alpha" className="bg-white dark:bg-[#0D1324]">Alphabetical (A–Z)</option>
-                <option value="space" className="bg-white dark:bg-[#0D1324]">Group by Space</option>
+                <option value="featured" className="bg-white dark:bg-[#0D1324]">
+                  Editorially Featured
+                </option>
+                <option value="alpha" className="bg-white dark:bg-[#0D1324]">
+                  Alphabetical (A–Z)
+                </option>
+                <option value="space" className="bg-white dark:bg-[#0D1324]">
+                  Group by Space
+                </option>
               </select>
             </div>
           </div>
 
-          {/* Tag Quick-Filter Buttons */}
           <div className="flex items-center gap-1.5 flex-wrap pt-1">
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">
               Tags:
@@ -298,7 +347,7 @@ export default function DiscoverPage() {
                   onClick={() => setActiveTag(selected ? null : tag)}
                   className={`min-h-[32px] px-2.5 rounded-lg font-mono text-[11px] cursor-pointer transition-colors ${
                     selected
-                      ? 'bg-[#2563EB] text-white font-semibold'
+                      ? 'uv-accent-bg font-semibold'
                       : 'surface-subtle text-slate-600 dark:text-slate-300 hover:text-[#0A1124] dark:hover:text-white'
                   }`}
                 >
@@ -310,7 +359,7 @@ export default function DiscoverPage() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="min-h-[32px] px-2 text-xs font-semibold text-[#2563EB] dark:text-cyan-300 hover:underline cursor-pointer"
+                className="min-h-[32px] px-2 text-xs font-semibold uv-accent-text hover:underline cursor-pointer"
               >
                 Clear filters
               </button>
@@ -332,26 +381,41 @@ export default function DiscoverPage() {
               const visual = SECTION_VISUALS[entry.spaceId];
               const saved = isSaved(entry.id);
               return (
-                <SurfaceCard key={entry.id} variant="solid" interactive className="p-5 flex flex-col justify-between gap-3.5">
+                <SurfaceCard
+                  key={entry.id}
+                  variant="solid"
+                  interactive
+                  className="p-5 flex flex-col justify-between gap-3.5"
+                >
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        <span className={`font-semibold ${visual.accentText}`}>{space.title}</span>
-                        <span className="mx-1.5" aria-hidden="true">·</span>
+                        <span className={`font-semibold ${visual.accentText}`}>
+                          {space.title}
+                        </span>
+                        <span className="mx-1.5" aria-hidden="true">
+                          ·
+                        </span>
                         <span>{entry.category}</span>
-                        <span className="mx-1.5" aria-hidden="true">·</span>
+                        <span className="mx-1.5" aria-hidden="true">
+                          ·
+                        </span>
                         <span>{entry.readingTime}</span>
                       </p>
 
                       <button
                         type="button"
-                        aria-label={saved ? `Remove ${entry.title} from Library` : `Save ${entry.title} to Library`}
+                        aria-label={
+                          saved
+                            ? `Remove ${entry.title} from Library`
+                            : `Save ${entry.title} to Library`
+                        }
                         aria-pressed={saved}
                         onClick={() => toggleSaved(entry.id)}
                         className="min-h-[36px] min-w-[36px] -mt-1 -mr-1 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/8 flex items-center justify-center text-slate-500 cursor-pointer shrink-0"
                       >
                         {saved ? (
-                          <BookmarkCheck className="w-4 h-4 text-[#2563EB] dark:text-cyan-300" aria-hidden="true" />
+                          <BookmarkCheck className="w-4 h-4 uv-accent-text" aria-hidden="true" />
                         ) : (
                           <Bookmark className="w-4 h-4" aria-hidden="true" />
                         )}
@@ -360,7 +424,7 @@ export default function DiscoverPage() {
 
                     <Link
                       to={getEntryPath(entry)}
-                      className="mt-1.5 block font-display text-base font-bold text-[#0A1124] dark:text-white hover:text-[#2563EB] dark:hover:text-cyan-300 transition-colors"
+                      className="mt-1.5 block font-display text-base font-bold text-[#0A1124] dark:text-white hover:text-[var(--uvora-accent)] transition-colors"
                     >
                       {entry.title}
                     </Link>
@@ -370,10 +434,12 @@ export default function DiscoverPage() {
                   </div>
 
                   <div className="pt-3 border-t border-slate-900/8 dark:border-white/10 flex items-center justify-between gap-2 text-xs">
-                    <span className="text-slate-500 dark:text-slate-400">{entry.updatedLabel}</span>
+                    <span className="text-slate-500 dark:text-slate-400">
+                      {entry.updatedLabel}
+                    </span>
                     <Link
                       to={getEntryPath(entry)}
-                      className="font-semibold text-[#2563EB] dark:text-cyan-300 inline-flex items-center gap-1 hover:underline"
+                      className="font-semibold uv-accent-text inline-flex items-center gap-1 hover:underline"
                     >
                       <span>{entry.contentType === 'tool' ? 'Launch Tool' : 'Open'}</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

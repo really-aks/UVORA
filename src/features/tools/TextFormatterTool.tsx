@@ -2,6 +2,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Download,
   FilePlus2,
   History,
   Redo2,
@@ -9,10 +10,16 @@ import {
   Sparkles,
   Trash2,
   Undo2,
+  Upload,
 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { copyTextSafely } from '../../lib/clipboard';
+import {
+  buildExportFilename,
+  formatFileBytes,
+  triggerTextDownload,
+} from '../../lib/files/downloadHelper';
 import {
   applySessionTransform,
   createEmptyTextSession,
@@ -42,7 +49,16 @@ const CASE_ACTIONS: { kind: TextTransformKind; label: string; hint: string }[] =
   { kind: 'uppercase', label: 'UPPERCASE', hint: 'All capital letters' },
   { kind: 'lowercase', label: 'lowercase', hint: 'All small letters' },
   { kind: 'alternating', label: 'aLtErNaTiNg', hint: 'Alternating letter case' },
-  { kind: 'slug', label: 'url-slug', hint: 'Lowercase URL identifier' },
+  { kind: 'inverse', label: 'iNVERSE cASE', hint: 'Flip upper & lower letters' },
+];
+
+const DEV_CASE_ACTIONS: { kind: TextTransformKind; label: string; hint: string }[] = [
+  { kind: 'camel', label: 'camelCase', hint: 'JS/TS variable naming' },
+  { kind: 'pascal', label: 'PascalCase', hint: 'Component & class names' },
+  { kind: 'snake', label: 'snake_case', hint: 'Python & SQL identifiers' },
+  { kind: 'constant', label: 'CONSTANT_CASE', hint: 'Env vars & constants' },
+  { kind: 'kebab', label: 'kebab-case', hint: 'CSS classes & filenames' },
+  { kind: 'slug', label: 'url-slug', hint: 'ASCII-normalized URL slug' },
 ];
 
 const CLEAN_ACTIONS: { kind: TextTransformKind; label: string }[] = [
@@ -51,6 +67,11 @@ const CLEAN_ACTIONS: { kind: TextTransformKind; label: string }[] = [
   { kind: 'dedupe-lines-ci', label: 'Deduplicate Lines' },
   { kind: 'sort-asc', label: 'Sort A → Z' },
   { kind: 'sort-desc', label: 'Sort Z → A' },
+  { kind: 'reverse-lines', label: 'Reverse Line Order' },
+  { kind: 'number-lines', label: 'Number Lines' },
+  { kind: 'strip-html', label: 'Strip HTML Tags' },
+  { kind: 'extract-emails', label: 'Extract Emails' },
+  { kind: 'extract-urls', label: 'Extract URLs' },
 ];
 
 export default function TextFormatterTool() {
@@ -69,8 +90,10 @@ export default function TextFormatterTool() {
   const [confirmClear, setConfirmClear] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [statusNote, setStatusNote] = useState<string | null>(null);
+  const [importedFileName, setImportedFileName] = useState<string | null>(null);
 
   const editorRef = useRef<HTMLTextAreaElement | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   const metrics = useMemo(() => analyzeText(session.workingText), [session.workingText]);
 
@@ -207,6 +230,31 @@ export default function TextFormatterTool() {
     }
   };
 
+  const handleImportTextFile = async (file: File) => {
+    if (file.size > 5 * 1024 * 1024) {
+      setStatusNote('Files larger than 5 MB should be opened in the Universal File Workspace.');
+      return;
+    }
+    const content = await file.text();
+    setImportedFileName(file.name);
+    setSession(
+      startNewSourceSession(
+        content,
+        `Imported “${file.name}” (${formatFileBytes(file.size)}) as preserved original.`
+      )
+    );
+    setCopyState('idle');
+    setStatusNote(null);
+    setConfirmClear(false);
+  };
+
+  const handleDownloadResult = () => {
+    if (!session.workingText) return;
+    const filename = buildExportFilename(importedFileName ?? 'uvora-formatted.txt', 'formatted', 'txt');
+    const bytes = triggerTextDownload(session.workingText, filename);
+    setStatusNote(`Exported separate copy “${filename}” (${formatFileBytes(bytes)}).`);
+  };
+
   return (
     <div className="space-y-5">
       {/* 1. Primary Action Bar: History, Restore Original, Copy Result */}
@@ -249,25 +297,37 @@ export default function TextFormatterTool() {
           </button>
         </div>
 
-        <Button
-          variant="primary"
-          size="md"
-          onClick={handleCopy}
-          disabled={!session.workingText}
-          className="min-h-[44px]"
-        >
-          {copyState === 'copied' ? (
-            <>
-              <Check className="w-4 h-4" aria-hidden="true" />
-              <span>Copied Result</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-4 h-4" aria-hidden="true" />
-              <span>Copy Result</span>
-            </>
-          )}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={handleDownloadResult}
+            disabled={!session.workingText}
+            className="min-h-[44px]"
+          >
+            <Download className="w-4 h-4" aria-hidden="true" />
+            <span>Download .txt</span>
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            onClick={handleCopy}
+            disabled={!session.workingText}
+            className="min-h-[44px]"
+          >
+            {copyState === 'copied' ? (
+              <>
+                <Check className="w-4 h-4" aria-hidden="true" />
+                <span>Copied Result</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-4 h-4" aria-hidden="true" />
+                <span>Copy Result</span>
+              </>
+            )}
+          </Button>
+        </div>
       </div>
 
       {/* 2. Working Text Editor with Clear Session Status & Compact Live Counts */}
@@ -307,6 +367,27 @@ export default function TextFormatterTool() {
         {/* Secondary Session Controls Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <div className="flex flex-wrap items-center gap-3 text-xs">
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".txt,.md,.csv,.log,.json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handleImportTextFile(file);
+                e.target.value = '';
+              }}
+            />
+
+            <button
+              type="button"
+              onClick={() => importInputRef.current?.click()}
+              className="min-h-[38px] inline-flex items-center gap-1.5 font-semibold uv-accent-text hover:underline cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Import File</span>
+            </button>
+
             <button
               type="button"
               onClick={handleLoadSample}
@@ -511,19 +592,44 @@ export default function TextFormatterTool() {
         </div>
       </div>
 
-      {/* 4. Whitespace & Line Cleanup Controls */}
+      {/* 3b. Developer Identifier Cases */}
       <div className="space-y-2">
         <h3 className="text-xs font-semibold text-[#0A1124] dark:text-white">
-          Whitespace &amp; Line Tools
+          Developer &amp; Identifier Cases
         </h3>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          {DEV_CASE_ACTIONS.map((action) => (
+            <button
+              key={action.kind}
+              type="button"
+              onClick={() => handleTransform(action.kind, action.label)}
+              disabled={!session.workingText}
+              className="min-h-[50px] px-3 py-2 rounded-[14px] surface-subtle surface-interactive text-left disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+            >
+              <span className="block font-mono text-xs font-semibold text-[#0A1124] dark:text-white truncate">
+                {action.label}
+              </span>
+              <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                {action.hint}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 4. Whitespace, Line & Extraction Tools */}
+      <div className="space-y-2">
+        <h3 className="text-xs font-semibold text-[#0A1124] dark:text-white">
+          Whitespace, Line &amp; Extraction Tools
+        </h3>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
           {CLEAN_ACTIONS.map((action) => (
             <button
               key={action.kind}
               type="button"
               onClick={() => handleTransform(action.kind, action.label)}
               disabled={!session.workingText}
-              className="min-h-[44px] px-3 py-2 rounded-xl surface-subtle surface-interactive text-xs font-semibold text-[#0A1124] dark:text-slate-100 text-left disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+              className="min-h-[42px] px-3 py-2 rounded-xl surface-subtle surface-interactive text-xs font-semibold text-[#0A1124] dark:text-slate-100 text-left disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
             >
               {action.label}
             </button>

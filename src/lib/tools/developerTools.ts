@@ -1,8 +1,11 @@
 /**
- * Pure developer encoding & cryptographic UUID utilities.
- * - UTF-8 safe Base64 encode/decode
+ * Pure developer encoding, JWT inspection, hex/binary conversion, hashing & UUID utilities.
+ * - UTF-8 safe Base64 & Base64URL encode/decode
  * - URL component encode/decode
  * - HTML entity encode/decode
+ * - Hexadecimal & Binary UTF-8 encode/decode
+ * - JWT Header/Payload inspector with exp/iat claim formatting (no signature verification claim)
+ * - Web Crypto SHA-1, SHA-256, SHA-384, SHA-512 hashing + Checksum verifier
  * - Web Crypto UUID v4 generator
  */
 
@@ -12,7 +15,7 @@ export interface TransformOutcome {
   error?: string;
 }
 
-export function encodeBase64Utf8(input: string): TransformOutcome {
+export function encodeBase64Utf8(input: string, urlSafe = false): TransformOutcome {
   try {
     const bytes = new TextEncoder().encode(input);
     let binary = '';
@@ -21,20 +24,29 @@ export function encodeBase64Utf8(input: string): TransformOutcome {
       const slice = bytes.subarray(i, i + chunkSize);
       binary += String.fromCharCode(...slice);
     }
-    if (typeof btoa === 'function') {
-      return { ok: true, output: btoa(binary) };
+    let b64 =
+      typeof btoa === 'function'
+        ? btoa(binary)
+        : Buffer.from(bytes).toString('base64');
+    if (urlSafe) {
+      b64 = b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
     }
-    return { ok: true, output: Buffer.from(bytes).toString('base64') };
+    return { ok: true, output: b64 };
   } catch {
     return { ok: false, error: 'Unable to encode input as Base64.' };
   }
 }
 
 export function decodeBase64Utf8(input: string): TransformOutcome {
-  const cleaned = input.replace(/\s+/g, '');
+  let cleaned = input.replace(/\s+/g, '');
   if (!cleaned) {
     return { ok: true, output: '' };
   }
+  // Automatically accept Base64URL as well as standard Base64
+  cleaned = cleaned.replace(/-/g, '+').replace(/_/g, '/');
+  if (cleaned.length % 4 === 2) cleaned += '==';
+  else if (cleaned.length % 4 === 3) cleaned += '=';
+
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned) || cleaned.length % 4 === 1) {
     return {
       ok: false,
@@ -59,6 +71,31 @@ export function decodeBase64Utf8(input: string): TransformOutcome {
       ok: false,
       error: 'Could not decode Base64 as valid UTF-8 text.',
     };
+  }
+}
+
+export function encodeHexUtf8(input: string): TransformOutcome {
+  const bytes = new TextEncoder().encode(input);
+  return {
+    ok: true,
+    output: Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(' '),
+  };
+}
+
+export function decodeHexUtf8(input: string): TransformOutcome {
+  const cleaned = input.replace(/0x/gi, '').replace(/[^0-9a-fA-F]/g, '');
+  if (!cleaned) return { ok: true, output: '' };
+  if (cleaned.length % 2 !== 0) {
+    return { ok: false, error: 'Hex input must contain an even number of hexadecimal characters.' };
+  }
+  try {
+    const bytes = new Uint8Array(cleaned.length / 2);
+    for (let i = 0; i < cleaned.length; i += 2) {
+      bytes[i / 2] = Number.parseInt(cleaned.slice(i, i + 2), 16);
+    }
+    return { ok: true, output: new TextDecoder('utf-8', { fatal: true }).decode(bytes) };
+  } catch {
+    return { ok: false, error: 'Hex bytes could not be decoded as valid UTF-8 text.' };
   }
 }
 
@@ -117,6 +154,63 @@ export function decodeHtmlEntities(input: string): string {
   );
 }
 
+export interface DecodedJwtResult {
+  ok: true;
+  headerJson: string;
+  payloadJson: string;
+  signaturePart: string;
+  algorithm: string;
+  issuedAt?: string;
+  expiresAt?: string;
+  isExpired?: boolean;
+}
+
+/**
+ * Inspects a JSON Web Token locally without sending tokens to any server.
+ * Note: Decodes header & payload only; does not verify cryptographic signatures without secret keys.
+ */
+export function inspectJwtToken(
+  token: string,
+  nowMs = Date.now()
+): DecodedJwtResult | { ok: false; error: string } {
+  const cleaned = token.trim().replace(/^Bearer\s+/i, '');
+  if (!cleaned) {
+    return { ok: false, error: 'Paste a JWT string (header.payload.signature) to inspect.' };
+  }
+  const parts = cleaned.split('.');
+  if (parts.length < 2 || parts.length > 3) {
+    return {
+      ok: false,
+      error: 'A valid JWT has 3 dot-separated segments (header.payload.signature).',
+    };
+  }
+  const headerDec = decodeBase64Utf8(parts[0]);
+  const payloadDec = decodeBase64Utf8(parts[1]);
+  if (!headerDec.ok || !headerDec.output || !payloadDec.ok || !payloadDec.output) {
+    return { ok: false, error: 'Could not Base64URL-decode JWT header or payload.' };
+  }
+  try {
+    const headerObj = JSON.parse(headerDec.output) as Record<string, unknown>;
+    const payloadObj = JSON.parse(payloadDec.output) as Record<string, unknown>;
+
+    const iat = typeof payloadObj.iat === 'number' ? new Date(payloadObj.iat * 1000) : null;
+    const exp = typeof payloadObj.exp === 'number' ? new Date(payloadObj.exp * 1000) : null;
+
+    return {
+      ok: true,
+      headerJson: JSON.stringify(headerObj, null, 2),
+      payloadJson: JSON.stringify(payloadObj, null, 2),
+      signaturePart: parts[2] ?? '',
+      algorithm: typeof headerObj.alg === 'string' ? headerObj.alg : 'unknown',
+      issuedAt: iat && !Number.isNaN(iat.getTime()) ? iat.toISOString() : undefined,
+      expiresAt: exp && !Number.isNaN(exp.getTime()) ? exp.toISOString() : undefined,
+      isExpired: exp && !Number.isNaN(exp.getTime()) ? exp.getTime() < nowMs : undefined,
+    };
+  } catch {
+    return { ok: false, error: 'JWT header or payload did not contain valid JSON.' };
+  }
+}
+
 export interface UuidBatchResult {
   ok: boolean;
   uuids: string[];
@@ -165,4 +259,32 @@ export function generateSecureUuids(
   }
 
   return { ok: true, uuids };
+}
+
+export type SupportedHashAlgorithm = 'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512';
+
+export async function computeShaDigest(
+  input: string,
+  algorithm: SupportedHashAlgorithm = 'SHA-256'
+): Promise<TransformOutcome> {
+  const subtle = typeof globalThis !== 'undefined' ? globalThis.crypto?.subtle : undefined;
+  if (!subtle) {
+    return {
+      ok: false,
+      error: 'Web Crypto SubtleCrypto is unavailable in this environment (requires HTTPS or localhost).',
+    };
+  }
+  try {
+    const bytes = new TextEncoder().encode(input);
+    const digest = await subtle.digest(algorithm, bytes);
+    const hex = Array.from(new Uint8Array(digest), (b) =>
+      b.toString(16).padStart(2, '0')
+    ).join('');
+    return { ok: true, output: hex };
+  } catch {
+    return {
+      ok: false,
+      error: `Unable to compute ${algorithm} hash in this browser.`,
+    };
+  }
 }

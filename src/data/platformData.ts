@@ -18,6 +18,7 @@ export {
   HERO_MEDIA,
   PLATFORM_SECTIONS,
   SEARCH_SCOPES,
+  STUDIO_MEDIA,
   VALID_SPACE_IDS,
   getSectionById,
   getSpacePath,

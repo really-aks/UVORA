@@ -2,15 +2,17 @@ import {
   ArrowRight,
   Bookmark,
   Clock,
+  FileCode2,
   FolderOpen,
   FolderPlus,
   HardDrive,
   Search,
   Trash2,
+  Upload,
   Wrench,
 } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { usePageContextualAction } from '../app/providers/ContextualActionContext';
 import { useLibrary } from '../app/providers/LibraryContext';
 import { Button } from '../components/ui/Button';
@@ -23,10 +25,20 @@ import {
   getEntryPath,
   getSectionById,
 } from '../data/platformData';
+import { formatFileBytes } from '../lib/files/downloadHelper';
 import type { ContentEntry, CoreSpaceId } from '../types/platform';
 
-type LibraryTab = 'saved' | 'collections' | 'history' | 'tools' | 'resources';
+type LibraryTab = 'saved' | 'files' | 'collections' | 'history' | 'tools' | 'resources';
 type SavedSort = 'saved-order' | 'alpha' | 'space';
+
+const VALID_TABS: readonly LibraryTab[] = [
+  'saved',
+  'files',
+  'collections',
+  'history',
+  'tools',
+  'resources',
+];
 
 function formatRelativeTime(timestamp: number): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
@@ -38,19 +50,28 @@ function formatRelativeTime(timestamp: number): string {
 
 export default function LibraryPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const {
     savedIds,
     collections,
     history,
+    recentFiles,
     storageError,
     removeSaved,
     createCollection,
     deleteCollection,
     clearHistory,
+    removeWorkspaceFile,
+    clearWorkspaceFiles,
   } = useLibrary();
 
-  const [activeTab, setActiveTab] = useState<LibraryTab>('saved');
+  const tabFromUrl = searchParams.get('tab') as LibraryTab | null;
+  const initialTab: LibraryTab =
+    tabFromUrl && VALID_TABS.includes(tabFromUrl) ? tabFromUrl : 'saved';
+
+  const [activeTab, setActiveTab] = useState<LibraryTab>(initialTab);
   const [searchTerm, setSearchTerm] = useState('');
+  const [fileSearchTerm, setFileSearchTerm] = useState('');
   const [spaceFilter, setSpaceFilter] = useState<'all' | CoreSpaceId>('all');
   const [sortBy, setSortBy] = useState<SavedSort>('saved-order');
 
@@ -59,15 +80,37 @@ export default function LibraryPage() {
   const [newColDesc, setNewColDesc] = useState('');
   const [confirmDeleteColId, setConfirmDeleteColId] = useState<string | null>(null);
   const [confirmClearHistory, setConfirmClearHistory] = useState(false);
+  const [confirmClearFiles, setConfirmClearFiles] = useState(false);
 
   const newCollectionInputRef = useRef<HTMLInputElement | null>(null);
 
+  useEffect(() => {
+    const param = searchParams.get('tab') as LibraryTab | null;
+    if (param && VALID_TABS.includes(param) && param !== activeTab) {
+      setActiveTab(param);
+    }
+  }, [searchParams, activeTab]);
+
+  const handleSelectTab = useCallback(
+    (tab: LibraryTab) => {
+      setActiveTab(tab);
+      const next = new URLSearchParams(searchParams);
+      if (tab === 'saved') {
+        next.delete('tab');
+      } else {
+        next.set('tab', tab);
+      }
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams]
+  );
+
   const jumpToCreateCollection = useCallback(() => {
-    setActiveTab('collections');
+    handleSelectTab('collections');
     window.requestAnimationFrame(() => {
       newCollectionInputRef.current?.focus();
     });
-  }, []);
+  }, [handleSelectTab]);
 
   usePageContextualAction({
     id: 'library-new-collection',
@@ -113,6 +156,21 @@ export default function LibraryPage() {
     return filtered;
   }, [savedEntries, searchTerm, spaceFilter, sortBy]);
 
+  const filteredFiles = useMemo(() => {
+    const q = fileSearchTerm.trim().toLowerCase();
+    if (!q) return recentFiles;
+    return recentFiles.filter((file) =>
+      `${file.fileName} ${file.extension} ${file.category} ${file.storageMode}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [recentFiles, fileSearchTerm]);
+
+  const savedSnapshotCount = useMemo(
+    () => recentFiles.filter((file) => file.storageMode === 'saved-snapshot').length,
+    [recentFiles]
+  );
+
   const historyEntries = useMemo(() => {
     return history
       .map((record) => {
@@ -141,26 +199,36 @@ export default function LibraryPage() {
             Library
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            Your saved entries, custom collections, and reading history stored locally on this device.
+            Your saved entries, local workspace file snapshots, custom collections, and reading history on this device.
           </p>
         </div>
 
-        <Link
-          to="/settings"
-          className="text-xs font-semibold text-[#2563EB] dark:text-cyan-300 hover:underline self-start sm:self-auto"
-        >
-          Manage local storage in Settings
-        </Link>
+        <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+          <Link
+            to="/spaces/tools/universal-file-workspace"
+            className="text-xs font-semibold uv-accent-text hover:underline inline-flex items-center gap-1"
+          >
+            <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Open File Studio</span>
+          </Link>
+          <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
+          <Link
+            to="/settings/privacy"
+            className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:underline"
+          >
+            Manage storage
+          </Link>
+        </div>
       </div>
 
       {/* Honest Local-Only Notice */}
       <div className="rounded-[16px] surface-subtle px-4 py-3 flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-        <HardDrive className="w-4 h-4 text-[#2563EB] dark:text-cyan-300 shrink-0 mt-0.5" aria-hidden="true" />
+        <HardDrive className="w-4 h-4 uv-accent-text shrink-0 mt-0.5" aria-hidden="true" />
         <p>
           <span className="font-semibold text-[#0A1124] dark:text-white">
             Stored locally in this browser.
           </span>{' '}
-          Bookmarks, collections, and history stay private on your device and do not automatically synchronize across devices.
+          Bookmarks, collections, reading history, and saved text file snapshots (up to 60 KB each) remain private on this device and never sync to external servers.
         </p>
       </div>
 
@@ -182,6 +250,7 @@ export default function LibraryPage() {
         {(
           [
             { id: 'saved', label: `Saved (${savedEntries.length})`, icon: Bookmark },
+            { id: 'files', label: `Workspace Files (${recentFiles.length})`, icon: FileCode2 },
             { id: 'collections', label: `Collections (${collections.length})`, icon: FolderOpen },
             { id: 'history', label: `Recently Viewed (${historyEntries.length})`, icon: Clock },
             { id: 'tools', label: `Saved Tools (${savedTools.length})`, icon: Wrench },
@@ -195,10 +264,10 @@ export default function LibraryPage() {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleSelectTab(tab.id)}
               className={`min-h-[42px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
                 active
-                  ? 'bg-[#2563EB] text-white'
+                  ? 'uv-accent-bg'
                   : 'surface-subtle text-slate-700 dark:text-slate-200'
               }`}
             >
@@ -324,7 +393,170 @@ export default function LibraryPage() {
         </section>
       )}
 
-      {/* TAB 2: COLLECTIONS */}
+      {/* TAB 2: WORKSPACE FILES */}
+      {activeTab === 'files' && (
+        <section aria-label="Workspace files" className="space-y-4">
+          <SurfaceCard variant="solid" className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-[#0A1124] dark:text-white">
+                Local File Workspace History &amp; Saved Text Snapshots
+              </p>
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                {recentFiles.length === 0
+                  ? 'Upload documents, PDFs, spreadsheets, images, or code in Universal File Workspace to inspect, edit, and save text snapshots here.'
+                  : `${recentFiles.length} recent file ${recentFiles.length === 1 ? 'record' : 'records'} (${savedSnapshotCount} reopenable text ${savedSnapshotCount === 1 ? 'snapshot' : 'snapshots'}). Binary PDFs, Office files, and images remain in temporary RAM only.`}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => navigate('/spaces/tools/universal-file-workspace')}
+              >
+                <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Open File Studio</span>
+              </Button>
+              {recentFiles.length > 0 &&
+                (confirmClearFiles ? (
+                  <>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        clearWorkspaceFiles();
+                        setConfirmClearFiles(false);
+                      }}
+                    >
+                      Confirm Clear
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setConfirmClearFiles(false)}
+                    >
+                      Cancel
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setConfirmClearFiles(true)}
+                  >
+                    Clear All
+                  </Button>
+                ))}
+            </div>
+          </SurfaceCard>
+
+          {recentFiles.length > 0 && (
+            <div className="relative">
+              <Search
+                className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={fileSearchTerm}
+                onChange={(e) => setFileSearchTerm(e.target.value)}
+                placeholder="Filter workspace files by filename, format, or storage mode…"
+                aria-label="Filter workspace files"
+                className="w-full min-h-[42px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+              />
+            </div>
+          )}
+
+          {recentFiles.length === 0 ? (
+            <EmptyState
+              title="No workspace files recorded yet"
+              description="Open Universal File Workspace to inspect PDFs, spreadsheets, images, Office documents, or save editable text snapshots locally."
+              actionLabel="Launch File Workspace"
+              onAction={() => navigate('/spaces/tools/universal-file-workspace')}
+            />
+          ) : filteredFiles.length === 0 ? (
+            <EmptyState
+              title="No matching workspace files"
+              description="Clear your filter text to view all recorded files and snapshots."
+              actionLabel="Clear Filter"
+              onAction={() => setFileSearchTerm('')}
+            />
+          ) : (
+            <div className="space-y-2.5">
+              {filteredFiles.map((file) => {
+                const isSnapshot =
+                  file.storageMode === 'saved-snapshot' && typeof file.snapshotText === 'string';
+                const targetUrl = isSnapshot
+                  ? `/spaces/tools/universal-file-workspace?snapshot=${encodeURIComponent(file.id)}`
+                  : '/spaces/tools/universal-file-workspace';
+                return (
+                  <SurfaceCard
+                    key={file.id}
+                    variant="solid"
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md surface-subtle text-[#0A1124] dark:text-white">
+                          {file.extension || 'FILE'}
+                        </span>
+                        <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                          {formatFileBytes(file.sizeBytes)}
+                        </span>
+                        <span className="text-slate-400" aria-hidden="true">·</span>
+                        <span className="text-slate-500 dark:text-slate-400">
+                          {formatRelativeTime(file.editedAt)}
+                        </span>
+                        <span className="text-slate-400" aria-hidden="true">·</span>
+                        <span
+                          className={
+                            isSnapshot
+                              ? 'font-semibold text-emerald-700 dark:text-emerald-300'
+                              : 'text-slate-500 dark:text-slate-400'
+                          }
+                        >
+                          {isSnapshot ? 'Saved Snapshot (Reopenable)' : 'Session Metadata Only'}
+                        </span>
+                      </div>
+                      <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white truncate">
+                        {file.fileName}
+                      </h2>
+                      {file.snapshotText && (
+                        <p className="text-xs font-mono text-slate-600 dark:text-slate-300 line-clamp-1">
+                          {file.snapshotText.replace(/\s+/g, ' ').trim().slice(0, 140)}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Link
+                        to={targetUrl}
+                        className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                          isSnapshot
+                            ? 'uv-accent-bg'
+                            : 'surface-subtle text-slate-700 dark:text-slate-200 hover:text-[#0A1124] dark:hover:text-white'
+                        }`}
+                      >
+                        <span>{isSnapshot ? 'Reopen Snapshot' : 'Open File Studio'}</span>
+                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => removeWorkspaceFile(file.id)}
+                        aria-label={`Remove ${file.fileName} from Workspace Files`}
+                        className="min-h-[40px] min-w-[40px] rounded-xl surface-subtle hover:text-red-600 dark:hover:text-red-400 flex items-center justify-center shrink-0 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </SurfaceCard>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB 3: COLLECTIONS */}
       {activeTab === 'collections' && (
         <section aria-label="Local collections" className="space-y-5">
           <SurfaceCard variant="solid" className="p-5">
@@ -409,7 +641,7 @@ export default function LibraryPage() {
                   <div className="pt-3 border-t border-slate-900/8 dark:border-white/8 flex items-center justify-between gap-2">
                     <Link
                       to={`/library/collections/${col.id}`}
-                      className="text-xs font-semibold text-[#2563EB] dark:text-cyan-300 inline-flex items-center gap-1 hover:underline"
+                      className="text-xs font-semibold uv-accent-text inline-flex items-center gap-1 hover:underline"
                     >
                       <span>Open Collection</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -452,7 +684,7 @@ export default function LibraryPage() {
         </section>
       )}
 
-      {/* TAB 3: RECENTLY VIEWED / READING HISTORY */}
+      {/* TAB 4: RECENTLY VIEWED / READING HISTORY */}
       {activeTab === 'history' && (
         <section aria-label="Recently viewed entries" className="space-y-4">
           {historyEntries.length > 0 && (
@@ -536,7 +768,7 @@ export default function LibraryPage() {
         </section>
       )}
 
-      {/* TAB 4: SAVED TOOLS */}
+      {/* TAB 5: SAVED TOOLS */}
       {activeTab === 'tools' && (
         <section aria-label="Saved tools" className="space-y-3">
           {savedTools.length === 0 ? (
@@ -569,13 +801,13 @@ export default function LibraryPage() {
         </section>
       )}
 
-      {/* TAB 5: SAVED RESOURCES */}
+      {/* TAB 6: SAVED RESOURCES */}
       {activeTab === 'resources' && (
         <section aria-label="Saved resources" className="space-y-3">
           {savedResources.length === 0 ? (
             <EmptyState
               title="No saved resources yet"
-              description="Save checklists, token specifications, or module templates from Resources to access them quickly here."
+              description="Save checklists, workflow templates, or reference kits from Resources to access them quickly here."
               actionLabel="Open Resources Space"
               onAction={() => navigate('/spaces/resources')}
             />

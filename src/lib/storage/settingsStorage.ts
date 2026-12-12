@@ -163,7 +163,10 @@ export interface UvoraStorageReport {
 const KNOWN_UVORA_KEYS: Array<{ key: string; label: string }> = [
   { key: SETTINGS_STORAGE_KEY, label: 'Preferences & Accessibility' },
   { key: THEME_LEGACY_KEY, label: 'Theme preference' },
-  { key: LIBRARY_STORAGE_KEY, label: 'Library (Bookmarks, Collections, History, Progress)' },
+  { key: LIBRARY_STORAGE_KEY, label: 'Library (Bookmarks, Files, Collections, History)' },
+  { key: 'uvora_notes_v1', label: 'Quick Notes & Scratchpad' },
+  { key: 'uvora_focus_v1', label: 'Focus Timer & Task Board' },
+  { key: 'uvora_flashcards_v1', label: 'Education Study Flashcards' },
   { key: RECENT_SEARCHES_KEY, label: 'Recent search queries' },
 ];
 

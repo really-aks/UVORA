@@ -1,8 +1,17 @@
 import type { CoreSpaceId, SearchFilterScope, SpaceConfig } from '../types/content';
 
 export const HERO_MEDIA = {
-  src: '/src/assets/images/hero_uvora_workspace_1796749407497.jpg',
-  alt: 'Sunlit oak desk with a minimalist aluminum tablet, open linen notebook, and ceramic mug representing UVORA',
+  src: '/assets/images/aurora_workspace_hero_1797012911971.jpg',
+  alt: 'Midnight anodized studio workspace with smoked glass planes reflecting soft violet, cobalt, and cyan aurora light',
+} as const;
+
+export const STUDIO_MEDIA = {
+  fileStudio: '/assets/images/aurora_file_studio_1797012913271.jpg',
+  fileStudioAlt: 'Layered frosted glass document sheets suspended above dark obsidian slate with subtle cyan edge refraction',
+  learningEditorial: '/assets/images/aurora_learning_editorial_1797012913817.jpg',
+  learningEditorialAlt: 'Linen-bound study notebooks, drafting pen, and an acrylic prism casting cool blue light across charcoal stone',
+  techSystems: '/assets/images/aurora_tech_systems_1797012913628.jpg',
+  techSystemsAlt: 'Interlocking dark titanium modules and clear optical glass lenses arranged in geometric rhythm on midnight slate',
 } as const;
 
 export const PLATFORM_SECTIONS: SpaceConfig[] = [
@@ -11,85 +20,93 @@ export const PLATFORM_SECTIONS: SpaceConfig[] = [
     index: '01.',
     slug: 'tools',
     title: 'Tools',
-    tagline: 'Focused utilities built for daily work without clutter.',
+    tagline: 'Clean text, transform files, inspect data, and calculate locally.',
     description:
-      'Everyday browser utilities, calculators, formatters, and productivity helpers designed to open quickly on both phones and desktops.',
+      'Private browser-native utilities and a local file studio for documents, PDFs, spreadsheets, images, structured data, and daily calculations.',
     purposeNote:
-      'Every utility below runs directly in your browser with real validation, instant output, and zero external uploads.',
-    categories: ['All', 'Text & Writing', 'Calculation', 'Formatting', 'Developer', 'Design'],
-    featuredImage: '/src/assets/images/pillar_tools_craft_1796749408771.jpg',
-    featuredImageAlt: 'Precision silver drafting instruments and slate ruler on pale stone',
+      'Every utility runs directly inside your browser memory with live validation, original-state safety, and clean export—never uploading your work to an external server.',
+    categories: [
+      'All',
+      'Files & Media',
+      'Productivity',
+      'Security & Sharing',
+      'Text & Writing',
+      'Data & Dev',
+      'Calculation',
+      'Design',
+    ],
+    featuredImage: STUDIO_MEDIA.fileStudio,
+    featuredImageAlt: STUDIO_MEDIA.fileStudioAlt,
   },
   {
     id: 'education',
     index: '02.',
     slug: 'education',
     title: 'Education',
-    tagline: 'Structured learning paths written in clear language.',
+    tagline: 'Structured learning paths with worked examples and practice.',
     description:
-      'Step-by-step study guides, foundational primers, and practical frameworks structured for steady reading on smaller screens.',
+      'Practical study frameworks, technical literacy lessons, and hands-on exercises paired directly with interactive UVORA utilities and local progress tracking.',
     purposeNote:
-      'This foundation includes core introductory primers demonstrating how UVORA organizes lessons, summaries, and key takeaways.',
-    categories: ['All', 'Foundations', 'Study Methods', 'Digital Literacy'],
-    featuredImage: '/src/assets/images/pillar_education_knowledge_1796749409207.jpg',
-    featuredImageAlt:
-      'Cloth-bound reference books and an open notebook beside a glass carafe on a sunlit birch table',
+      'Follow focused self-paced lessons built around concrete mental models, practical takeaways, and connected hands-on tools.',
+    categories: ['All', 'Study Methods', 'Foundations', 'Digital Literacy'],
+    featuredImage: STUDIO_MEDIA.learningEditorial,
+    featuredImageAlt: STUDIO_MEDIA.learningEditorialAlt,
   },
   {
     id: 'technology',
     index: '03.',
     slug: 'technology',
     title: 'Technology',
-    tagline: 'Plain-language breakdowns of how modern software works.',
+    tagline: 'Clear explainers on how modern web, file, and software systems work.',
     description:
-      'Architecture notes, web standards, mobile-first engineering patterns, and honest explanations of tools shaping modern computing.',
+      'Plain-language technology briefings covering browser-local computing, structured data formats, mobile ergonomics, and resilient software design.',
     purposeNote:
-      'Contains readable architecture notes detailing how UVORA itself is structured for maintainability and mobile accessibility.',
-    categories: ['All', 'Architecture', 'Web Standards', 'Mobile Craft'],
-    featuredImage: '/src/assets/images/pillar_tools_craft_1796749408771.jpg',
-    featuredImageAlt: 'Precision architectural tools representing structured software engineering',
+      'Written for curious readers and builders alike—pairing beginner-friendly mental models with deeper technical clarity and linked utilities.',
+    categories: ['All', 'Web & Privacy', 'Mobile Craft', 'Data & Formats'],
+    featuredImage: STUDIO_MEDIA.techSystems,
+    featuredImageAlt: STUDIO_MEDIA.techSystemsAlt,
   },
   {
     id: 'explore',
     index: '04.',
     slug: 'explore',
     title: 'Explore',
-    tagline: 'Curated collections linking ideas across every section.',
+    tagline: 'Outcome-led playbooks that connect guides, tools, and templates.',
     description:
-      'Cross-topic pathways that connect related tools, reading guides, technology briefs, and reference sheets in one place.',
+      'End-to-end editorial pathways built around real tasks—from preparing clean documents for publishing to auditing structured data and visual contrast.',
     purposeNote:
-      'Explore surfaces curated starting points across the entire UVORA catalog so visitors can navigate by goal rather than by folder.',
-    categories: ['All', 'Starting Paths', 'Collections', 'Platform Map'],
-    featuredImage: '/src/assets/images/pillar_explore_discovery_1796749409771.jpg',
-    featuredImageAlt: 'Bright limestone architectural atrium with skylights representing open discovery',
+      'Each pathway links knowledge directly to action so you can move from learning a workflow to executing it in seconds.',
+    categories: ['All', 'Document Workflows', 'Data & Craft', 'Workspace Guides'],
+    featuredImage: HERO_MEDIA.src,
+    featuredImageAlt: HERO_MEDIA.alt,
   },
   {
     id: 'answers',
     index: '05.',
     slug: 'answers',
     title: 'Answers',
-    tagline: 'Direct, well-verified answers to common questions.',
+    tagline: 'Direct, verified explanations to practical product and file questions.',
     description:
-      'A calm, searchable knowledge base answering platform questions, technical concepts, and workflow decisions without filler.',
+      'Question-led answers covering local file privacy, browser processing limits, search workflows, and practical data/format questions—without filler.',
     purposeNote:
-      'Every answer in this milestone is real, searchable documentation about UVORA, its design system, and its phased roadmap.',
-    categories: ['All', 'Platform', 'Design System', 'Roadmap'],
-    featuredImage: '/src/assets/images/pillar_explore_discovery_1796749409771.jpg',
-    featuredImageAlt: 'Open sunlit atrium walkways representing clear answers and direction',
+      'Every entry leads with a clear direct answer, followed by real-world context, edge-case limitations, and related tools.',
+    categories: ['All', 'Privacy & Files', 'Workspace', 'Formats & Web'],
+    featuredImage: STUDIO_MEDIA.techSystems,
+    featuredImageAlt: STUDIO_MEDIA.techSystemsAlt,
   },
   {
     id: 'resources',
     index: '06.',
     slug: 'resources',
     title: 'Resources',
-    tagline: 'Reusable checklists, templates, and reference kits.',
+    tagline: 'Practical checklists, templates, and downloadable reference sheets.',
     description:
-      'Practical reference material you can read, copy directly to your clipboard, and reuse across study or project work.',
+      'Ready-to-use editing checklists, study templates, accessibility references, and project briefs you can copy or download as clean Markdown or text files.',
     purposeNote:
-      'Foundation resources include real copyable checklists and specifications you can use immediately.',
-    categories: ['All', 'Checklists', 'Specifications', 'Templates'],
-    featuredImage: '/src/assets/images/pillar_education_knowledge_1796749409207.jpg',
-    featuredImageAlt: 'Reference monographs and open study notebook in natural daylight',
+      'Every kit can be copied in one tap, downloaded locally as a file, or opened directly inside UVORA’s Text Formatter.',
+    categories: ['All', 'Checklists', 'References', 'Templates'],
+    featuredImage: STUDIO_MEDIA.learningEditorial,
+    featuredImageAlt: STUDIO_MEDIA.learningEditorialAlt,
   },
 ];
 

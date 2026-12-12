@@ -48,7 +48,7 @@ export const LENS_SNAP_SPRING = {
   mass: 0.7,
 } as const;
 
-const SCRUB_AXIS_THRESHOLD_PX = 8;
+const SCRUB_AXIS_THRESHOLD_PX = 7;
 const SCRUB_AXIS_RATIO = 1.15;
 const EDGE_RUBBER_BAND_FACTOR = 0.16;
 
@@ -78,9 +78,10 @@ export function classifyPointerGesture(
 
 /**
  * Pure helper: computes the initial finger offset relative to the currently
- * active lens center when a drag begins on the active slot.
- * Prevents the lens from abruptly jumping toward the fingertip the frame
- * horizontal scrubbing activates.
+ * active lens center when a drag begins on the dock track.
+ * - Touching inside the active slot preserves exact finger offset (0px jump).
+ * - Touching another slot and dragging horizontally returns a bounded catch-up offset
+ *   that decays smoothly over the first slot of travel so the lens glides instead of teleporting.
  */
 export function computeDragGrabOffset(
   startClientX: number,
@@ -95,15 +96,17 @@ export function computeDragGrabOffset(
   const slotWidth = trackWidth / count;
   const activeSlotLeft = trackLeft + activeIndex * slotWidth;
   const activeSlotRight = activeSlotLeft + slotWidth;
+  const activeCenter = activeSlotLeft + slotWidth / 2;
+  const rawOffset = startClientX - activeCenter;
 
   if (startClientX >= activeSlotLeft && startClientX <= activeSlotRight) {
-    const activeCenter = activeSlotLeft + slotWidth / 2;
-    const rawOffset = startClientX - activeCenter;
     const maxOffset = slotWidth * 0.48;
     return Math.max(-maxOffset, Math.min(maxOffset, rawOffset));
   }
 
-  return 0;
+  // Starting a drag outside the active slot still blends smoothly from the active
+  // lens toward the finger rather than snapping abruptly across multiple tabs.
+  return Math.max(-trackWidth * 0.75, Math.min(trackWidth * 0.75, rawOffset));
 }
 
 /**
@@ -126,9 +129,10 @@ export function computeContinuousScrubPosition(
   const slotWidth = trackWidth / count;
   const maxX = Math.max(0, trackWidth - slotWidth);
 
-  // Decay any initial grab offset smoothly over the first 1 slot of travel
-  // so there is zero jump at drag start and exact finger-centering as you glide.
-  const decay = Math.max(0, 1 - Math.abs(totalDx) / Math.max(slotWidth, 1));
+  // Decay any initial grab offset smoothly over the first ~1 slot of travel
+  // so there is zero jump at drag start and exact 1:1 finger-centering as you glide.
+  const decayDistance = Math.max(slotWidth * 0.9, 1);
+  const decay = Math.max(0, 1 - Math.abs(totalDx) / decayDistance);
   const effectiveGrabOffset = grabOffset * decay;
 
   const rawX = clientX - trackLeft - slotWidth / 2 - effectiveGrabOffset;

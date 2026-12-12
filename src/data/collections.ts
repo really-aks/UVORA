@@ -1,9 +1,11 @@
 import type { EditorialHighlight } from '../types/content';
+import { HERO_MEDIA, STUDIO_MEDIA } from './spaces';
 
 export interface CuratedCollection {
   id: string;
   title: string;
   eyebrow: string;
+  outcome: string;
   description: string;
   entryIds: string[];
 }
@@ -12,77 +14,80 @@ export const EDITORIAL_HIGHLIGHTS: EditorialHighlight[] = [
   {
     id: 'highlight-tools-tech',
     slug: 'tools-and-technology',
-    eyebrow: 'Tools & Technology',
-    title: 'Engineered for clarity and fast daily execution',
+    eyebrow: 'Files & Utilities',
+    title: 'Transform documents, images, PDFs, and data privately in your browser',
     description:
-      'Shared design tokens, strict TypeScript interfaces, and zero-bloat layouts prepare UVORA for practical utilities and technical guides.',
+      'Open local files, clean messy drafts, inspect JSON or CSV tables, and export fresh copies without uploading anything to external servers.',
     primarySection: 'tools',
     secondarySection: 'technology',
-    image: '/src/assets/images/pillar_tools_craft_1796749408771.jpg',
-    imageAlt: 'Precision drafting instruments and brushed metal dial on pale limestone',
+    image: STUDIO_MEDIA.fileStudio,
+    imageAlt: STUDIO_MEDIA.fileStudioAlt,
   },
   {
     id: 'highlight-edu-resources',
     slug: 'education-and-resources',
-    eyebrow: 'Education & Resources',
-    title: 'Readable study structures paired with reusable kits',
+    eyebrow: 'Learning & Templates',
+    title: 'Pair structured study systems with practical checklists and briefs',
     description:
-      'Calm typography, balanced line lengths, and copyable reference checklists make long-form learning comfortable on mobile screens.',
+      'Read focused lessons with worked examples, track your study progress locally, and copy or download reusable templates for your own projects.',
     primarySection: 'education',
     secondarySection: 'resources',
-    image: '/src/assets/images/pillar_education_knowledge_1796749409207.jpg',
-    imageAlt: 'Stacked linen books and an open notebook in soft morning window light',
+    image: STUDIO_MEDIA.learningEditorial,
+    imageAlt: STUDIO_MEDIA.learningEditorialAlt,
   },
   {
     id: 'highlight-explore-answers',
     slug: 'explore-and-answers',
-    eyebrow: 'Explore & Answers',
-    title: 'One search bar connecting every corner of the platform',
+    eyebrow: 'Workflows & Clarity',
+    title: 'Move from a real-world question straight into a working tool',
     description:
-      'Jump straight to a direct explanation, browse curated cross-section tracks, or filter the entire index from anywhere in UVORA.',
+      'Follow curated task playbooks in Explore or read direct, honest explanations in Answers—all linked through one unified search bar.',
     primarySection: 'explore',
     secondarySection: 'answers',
-    image: '/src/assets/images/pillar_explore_discovery_1796749409771.jpg',
-    imageAlt: 'Bright modern limestone gallery atrium illuminated by skylights',
+    image: HERO_MEDIA.src,
+    imageAlt: HERO_MEDIA.alt,
   },
 ];
 
 /**
- * Editorially curated collections built strictly from verified existing catalog IDs.
+ * Outcome-driven collections linking guides, utilities, and reusable templates.
  */
 export const CURATED_COLLECTIONS: CuratedCollection[] = [
   {
     id: 'collection-everyday-tools',
-    eyebrow: 'Editorial Collection',
-    title: 'Useful Everyday Browser Tools',
+    eyebrow: 'Prepare & Publish',
+    outcome: 'Clean drafts, compare revisions, and export ready-to-share documents.',
+    title: 'Prepare a Document for Publishing',
     description:
-      'Clean drafts, convert measurements, check WCAG contrast, or run quick percentage and date math without leaving UVORA.',
+      'Fix capitalization without losing original text, compare draft revisions line by line, preview Markdown safely, and export polished files.',
     entryIds: [
+      'tool-file-workspace',
       'tool-text-formatter-spec',
-      'tool-unit-converter-spec',
-      'tool-math-date-calc',
-      'tool-color-contrast',
+      'tool-text-diff',
+      'tool-markdown-preview',
     ],
   },
   {
     id: 'collection-developer-workbench',
-    eyebrow: 'Editorial Collection',
-    title: 'Developer & Formatting Essentials',
+    eyebrow: 'Inspect & Validate',
+    outcome: 'Format structured payloads, inspect CSV/JSON files, and verify hashes.',
+    title: 'Understand & Inspect Structured Data',
     description:
-      'Validate JSON, encode UTF-8 Base64 or URLs, generate Web Crypto UUIDs, and preview safe Markdown locally.',
+      'Validate JSON, edit CSV spreadsheets locally, encode UTF-8 Base64 or URLs, generate Web Crypto UUIDs, and understand how local-first tools protect data.',
     entryIds: [
       'tool-json-inspector-spec',
       'tool-encoding-uuid',
-      'tool-markdown-preview',
+      'tool-file-workspace',
       'tech-uvora-architecture',
     ],
   },
   {
     id: 'collection-study-workflow',
-    eyebrow: 'Editorial Collection',
+    eyebrow: 'Learn & Retain',
+    outcome: 'Build a repeatable study routine backed by downloadable checklists.',
     title: 'Study Systems & Reusable Checklists',
     description:
-      'Structured self-study guides paired with practical templates you can copy straight into your notes.',
+      'Structured self-study guides paired with practical note-taking habits and reusable templates you can copy or download.',
     entryIds: [
       'edu-structured-learning',
       'edu-reading-technical-docs',
@@ -92,15 +97,16 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
   },
   {
     id: 'collection-design-foundation',
-    eyebrow: 'Editorial Collection',
-    title: 'Design Tokens & Mobile Ergonomics',
+    eyebrow: 'Measure & Verify',
+    outcome: 'Check color contrast, convert units, and build legible mobile interfaces.',
+    title: 'Accessibility, Contrast & Mobile Craft',
     description:
-      'Understand UVORA’s Aurora Liquid Glass tokens, touch target rules, and verified WCAG color contrast pairings.',
+      'Verify WCAG 2.1 AA/AAA color pairs, convert CSS and everyday units accurately, and apply proven mobile touch-target ergonomics.',
     entryIds: [
-      'explore-design-tokens-tour',
-      'resource-token-reference',
+      'tool-color-contrast',
+      'tool-unit-converter-spec',
       'tech-mobile-first-ergonomics',
-      'answer-why-modular-tokens',
+      'resource-token-reference',
     ],
   },
 ];

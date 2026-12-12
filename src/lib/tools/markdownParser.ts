@@ -8,6 +8,7 @@ export type MarkdownInlineNode =
   | { type: 'text'; value: string }
   | { type: 'strong'; value: string }
   | { type: 'em'; value: string }
+  | { type: 'del'; value: string }
   | { type: 'code'; value: string }
   | { type: 'link'; label: string; href: string };
 
@@ -15,7 +16,17 @@ export type MarkdownBlockNode =
   | { type: 'heading'; level: 1 | 2 | 3; children: MarkdownInlineNode[] }
   | { type: 'paragraph'; children: MarkdownInlineNode[] }
   | { type: 'blockquote'; children: MarkdownInlineNode[] }
-  | { type: 'list'; ordered: boolean; items: MarkdownInlineNode[][] }
+  | {
+      type: 'list';
+      ordered: boolean;
+      items: MarkdownInlineNode[][];
+      taskStates?: (boolean | null)[];
+    }
+  | {
+      type: 'table';
+      headers: MarkdownInlineNode[][];
+      rows: MarkdownInlineNode[][][];
+    }
   | { type: 'codeblock'; language: string; code: string }
   | { type: 'hr' };
 
@@ -43,7 +54,7 @@ export function sanitizeMarkdownUrl(rawUrl: string): string | null {
 export function parseInlineMarkdown(text: string): MarkdownInlineNode[] {
   const nodes: MarkdownInlineNode[] = [];
   const tokenRegex =
-    /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g;
+    /(`[^`]+`|~~[^~]+~~|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g;
 
   let lastIndex = 0;
   let match: RegExpExecArray | null = tokenRegex.exec(text);
@@ -56,6 +67,8 @@ export function parseInlineMarkdown(text: string): MarkdownInlineNode[] {
 
     if (token.startsWith('`') && token.endsWith('`')) {
       nodes.push({ type: 'code', value: token.slice(1, -1) });
+    } else if (token.startsWith('~~') && token.endsWith('~~')) {
+      nodes.push({ type: 'del', value: token.slice(2, -2) });
     } else if (token.startsWith('**') && token.endsWith('**')) {
       nodes.push({ type: 'strong', value: token.slice(2, -2) });
     } else if (token.startsWith('*') && token.endsWith('*')) {
@@ -83,6 +96,18 @@ export function parseInlineMarkdown(text: string): MarkdownInlineNode[] {
   }
 
   return nodes;
+}
+
+function splitTableRow(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, '').replace(/\|$/, '');
+  return trimmed.split('|').map((cell) => cell.trim());
+}
+
+function isTableSeparatorLine(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed.includes('|') && !trimmed.includes('-')) return false;
+  const cells = splitTableRow(trimmed);
+  return cells.length >= 2 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
 }
 
 export function parseMarkdownDocument(source: string): MarkdownBlockNode[] {
@@ -133,6 +158,31 @@ export function parseMarkdownDocument(source: string): MarkdownBlockNode[] {
       continue;
     }
 
+    // GFM Pipe Table
+    if (
+      trimmed.includes('|') &&
+      i + 1 < lines.length &&
+      isTableSeparatorLine(lines[i + 1])
+    ) {
+      const headerCells = splitTableRow(trimmed).map((cell) => parseInlineMarkdown(cell));
+      i += 2; // Skip header + separator
+      const rows: MarkdownInlineNode[][][] = [];
+      while (
+        i < lines.length &&
+        lines[i].trim() !== '' &&
+        lines[i].trim().includes('|')
+      ) {
+        const rowCells = splitTableRow(lines[i]).map((cell) => parseInlineMarkdown(cell));
+        while (rowCells.length < headerCells.length) {
+          rowCells.push([{ type: 'text', value: '' }]);
+        }
+        rows.push(rowCells.slice(0, headerCells.length));
+        i += 1;
+      }
+      blocks.push({ type: 'table', headers: headerCells, rows });
+      continue;
+    }
+
     // Blockquote
     if (trimmed.startsWith('>')) {
       const quoteLines: string[] = [];
@@ -147,14 +197,30 @@ export function parseMarkdownDocument(source: string): MarkdownBlockNode[] {
       continue;
     }
 
-    // Unordered list
+    // Unordered list (including GFM task checkboxes `- [ ]` / `- [x]`)
     if (/^[-*+]\s+/.test(trimmed)) {
       const items: MarkdownInlineNode[][] = [];
+      const taskStates: (boolean | null)[] = [];
+      let hasAnyTask = false;
       while (i < lines.length && /^[-*+]\s+/.test(lines[i].trim())) {
-        items.push(parseInlineMarkdown(lines[i].trim().replace(/^[-*+]\s+/, '')));
+        const rawBody = lines[i].trim().replace(/^[-*+]\s+/, '');
+        const taskMatch = rawBody.match(/^\[( |x|X)\]\s+(.*)$/);
+        if (taskMatch) {
+          hasAnyTask = true;
+          taskStates.push(taskMatch[1].toLowerCase() === 'x');
+          items.push(parseInlineMarkdown(taskMatch[2]));
+        } else {
+          taskStates.push(null);
+          items.push(parseInlineMarkdown(rawBody));
+        }
         i += 1;
       }
-      blocks.push({ type: 'list', ordered: false, items });
+      blocks.push({
+        type: 'list',
+        ordered: false,
+        items,
+        ...(hasAnyTask ? { taskStates } : {}),
+      });
       continue;
     }
 
@@ -179,7 +245,8 @@ export function parseMarkdownDocument(source: string): MarkdownBlockNode[] {
       !lines[i].trim().startsWith('>') &&
       !/^[-*+]\s+/.test(lines[i].trim()) &&
       !/^\d+\.\s+/.test(lines[i].trim()) &&
-      !/^(-{3,}|\*{3,}|_{3,})$/.test(lines[i].trim())
+      !/^(-{3,}|\*{3,}|_{3,})$/.test(lines[i].trim()) &&
+      !(lines[i].trim().includes('|') && i + 1 < lines.length && isTableSeparatorLine(lines[i + 1]))
     ) {
       paraLines.push(lines[i].trim());
       i += 1;
@@ -191,4 +258,63 @@ export function parseMarkdownDocument(source: string): MarkdownBlockNode[] {
   }
 
   return blocks;
+}
+
+export function inlineNodesToText(nodes: MarkdownInlineNode[]): string {
+  return nodes
+    .map((node) => (node.type === 'link' ? node.label : node.value))
+    .join('');
+}
+
+export function extractMarkdownHeadings(
+  blocks: MarkdownBlockNode[]
+): Array<{ level: 1 | 2 | 3; text: string }> {
+  const headings: Array<{ level: 1 | 2 | 3; text: string }> = [];
+  for (const block of blocks) {
+    if (block.type === 'heading') {
+      headings.push({ level: block.level, text: inlineNodesToText(block.children) });
+    }
+  }
+  return headings;
+}
+
+export function markdownToPlainText(source: string): string {
+  const blocks = parseMarkdownDocument(source);
+  const parts: string[] = [];
+  for (const block of blocks) {
+    switch (block.type) {
+      case 'heading':
+      case 'paragraph':
+      case 'blockquote':
+        parts.push(inlineNodesToText(block.children));
+        break;
+      case 'list':
+        parts.push(
+          block.items
+            .map((item, idx) => {
+              const task = block.taskStates?.[idx];
+              const prefix =
+                task === true ? '[x] ' : task === false ? '[ ] ' : block.ordered ? `${idx + 1}. ` : '- ';
+              return `${prefix}${inlineNodesToText(item)}`;
+            })
+            .join('\n')
+        );
+        break;
+      case 'table':
+        parts.push(
+          [
+            block.headers.map(inlineNodesToText).join('\t'),
+            ...block.rows.map((r) => r.map(inlineNodesToText).join('\t')),
+          ].join('\n')
+        );
+        break;
+      case 'codeblock':
+        parts.push(block.code);
+        break;
+      case 'hr':
+        parts.push('---');
+        break;
+    }
+  }
+  return parts.join('\n\n');
 }
