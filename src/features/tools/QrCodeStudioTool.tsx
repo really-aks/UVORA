@@ -32,7 +32,7 @@ const QR_MODES: Array<{ id: QrMode; label: string }> = [
 
 export default function QrCodeStudioTool() {
   const [mode, setMode] = useState<QrMode>('url');
-  const [urlValue, setUrlValue] = useState('https://uvora.app');
+  const [urlValue, setUrlValue] = useState('https://uvora.pages.dev');
   const [textValue, setTextValue] = useState('UVORA — One place. Endless possibilities.');
 
   // Wi-Fi fields
@@ -188,6 +188,8 @@ export default function QrCodeStudioTool() {
         setQrError(null);
       } catch (err) {
         if (!active) return;
+        setPngDataUrl('');
+        setSvgMarkup('');
         setQrError(
           err instanceof Error
             ? err.message

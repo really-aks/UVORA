@@ -12,7 +12,6 @@ import {
   FlipHorizontal2,
   FlipVertical2,
   FolderOpen,
-  Layers,
   Plus,
   RotateCcw,
   RotateCw,
@@ -25,6 +24,10 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useLibrary } from '../../app/providers/LibraryContext';
+import {
+  type MergeablePdfOption,
+  VisualPdfStudio,
+} from '../../components/files/VisualPdfStudio';
 import { Button } from '../../components/ui/Button';
 import { copyTextSafely } from '../../lib/clipboard';
 import {
@@ -52,7 +55,7 @@ import {
 } from '../../lib/files/officeEngine';
 import {
   type PdfInspectionSummary,
-  buildTransformedPdf,
+  createSampleDemoPdf,
   inspectPdfBuffer,
 } from '../../lib/files/pdfEngine';
 import { processJson } from '../../lib/tools/jsonTools';
@@ -142,13 +145,6 @@ export default function UniversalFileWorkspaceTool() {
   // Table filter
   const [tableFilter, setTableFilter] = useState('');
 
-  // PDF studio options
-  const [pdfRangeExpr, setPdfRangeExpr] = useState('');
-  const [pdfRotate, setPdfRotate] = useState<0 | 90 | 180 | 270>(0);
-  const [pdfPageNumbers, setPdfPageNumbers] = useState(false);
-  const [pdfWatermark, setPdfWatermark] = useState('');
-  const [pdfMergeIds, setPdfMergeIds] = useState<string[]>([]);
-
   // Image studio options
   const [imgNatural, setImgNatural] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const [imgWidth, setImgWidth] = useState<number>(0);
@@ -161,6 +157,7 @@ export default function UniversalFileWorkspaceTool() {
   const [imgFormat, setImgFormat] = useState<ImageOutputFormat>('image/png');
   const [imgQuality, setImgQuality] = useState(90);
   const [imgPreviewBytes, setImgPreviewBytes] = useState<number | null>(null);
+  const [imgCompareMode, setImgCompareMode] = useState<'edited' | 'original'>('edited');
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -231,18 +228,12 @@ export default function UniversalFileWorkspaceTool() {
             : activeItem.info.extension;
     setExportFilenameInput(buildExportFilename(activeItem.fileName, 'edited', defaultExt));
     setTableFilter('');
-    setPdfRangeExpr(
-      activeItem.pdfSummary ? `1-${activeItem.pdfSummary.pageCount}` : ''
-    );
-    setPdfRotate(0);
-    setPdfPageNumbers(false);
-    setPdfWatermark('');
-    setPdfMergeIds([]);
     setImgRotation(0);
     setImgFlipH(false);
     setImgFlipV(false);
     setImgCrop('original');
     setImgPreviewBytes(null);
+    setImgCompareMode('edited');
     if (activeItem.info.category === 'image') {
       const fmt: ImageOutputFormat =
         activeItem.info.extension === 'webp'
@@ -510,10 +501,75 @@ export default function UniversalFileWorkspaceTool() {
     [recordWorkspaceFile]
   );
 
-  const loadSampleFile = (kind: 'csv' | 'json' | 'md') => {
+  const loadSampleFile = async (kind: 'pdf' | 'image' | 'csv' | 'json' | 'md') => {
     setErrorMsg(null);
     const id = `ws-sample-${kind}-${Date.now().toString(36)}`;
-    if (kind === 'csv') {
+    if (kind === 'pdf') {
+      setIsBusy(true);
+      try {
+        const { bytes, fileName } = await createSampleDemoPdf();
+        const copy = new Uint8Array(bytes.byteLength);
+        copy.set(bytes);
+        const buffer = copy.buffer;
+        const summary = await inspectPdfBuffer(buffer.slice(0));
+        const info = classifySupportedFile(fileName);
+        const item: WorkspaceItem = {
+          id,
+          fileName,
+          sizeBytes: bytes.byteLength,
+          info,
+          rawBuffer: buffer,
+          pdfSummary: summary,
+        };
+        setItems((prev) => [item, ...prev]);
+        setActiveId(id);
+        setStatusMsg('Loaded sample 3-page PDF into Visual PDF Studio.');
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error ? err.message : 'Could not generate sample PDF.'
+        );
+      } finally {
+        setIsBusy(false);
+      }
+    } else if (kind === 'image') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 960;
+      canvas.height = 600;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        const grad = ctx.createLinearGradient(0, 0, 960, 600);
+        grad.addColorStop(0, '#0F172A');
+        grad.addColorStop(0.5, '#1D4ED8');
+        grad.addColorStop(1, '#0891B2');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 960, 600);
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.beginPath();
+        ctx.arc(740, 180, 150, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 46px sans-serif';
+        ctx.fillText('UVORA Image Studio', 72, 260);
+        ctx.fillStyle = '#BAE6FD';
+        ctx.font = '24px sans-serif';
+        ctx.fillText('960 x 600 Sample PNG · Resize, Crop, Rotate & Convert Locally', 72, 315);
+      }
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const objectUrl = URL.createObjectURL(blob);
+        const info = classifySupportedFile('uvora-sample-banner.png');
+        const item: WorkspaceItem = {
+          id,
+          fileName: 'uvora-sample-banner.png',
+          sizeBytes: blob.size,
+          info,
+          objectUrl,
+        };
+        setItems((prev) => [item, ...prev]);
+        setActiveId(id);
+        setStatusMsg('Loaded sample 960×600 PNG into Image Studio.');
+      }, 'image/png');
+    } else if (kind === 'csv') {
       const info = classifySupportedFile('uvora-project-tracker.csv');
       const table = parseCsvText(SAMPLE_CSV);
       const item: WorkspaceItem = {
@@ -662,45 +718,6 @@ export default function UniversalFileWorkspaceTool() {
     );
   };
 
-  const handleExportPdf = async () => {
-    if (!activeItem?.rawBuffer) return;
-    setIsBusy(true);
-    setErrorMsg(null);
-    try {
-      const mergeBuffers = items
-        .filter((it) => pdfMergeIds.includes(it.id) && it.rawBuffer)
-        .map((it) => it.rawBuffer!.slice(0));
-
-      const { bytes, pageCount } = await buildTransformedPdf(
-        activeItem.rawBuffer.slice(0),
-        {
-          pageRangeExpr: pdfRangeExpr,
-          rotateDegrees: pdfRotate,
-          addPageNumbers: pdfPageNumbers,
-          watermarkText: pdfWatermark,
-          extraMergeBuffers: mergeBuffers,
-        }
-      );
-
-      const filename =
-        exportFilenameInput.trim().endsWith('.pdf')
-          ? exportFilenameInput.trim()
-          : buildExportFilename(activeItem.fileName, 'edited', 'pdf');
-
-      const copyBuffer = new Uint8Array(bytes.byteLength);
-      copyBuffer.set(bytes);
-      const blob = new Blob([copyBuffer.buffer], { type: 'application/pdf' });
-      triggerBlobDownload(blob, filename);
-      setStatusMsg(
-        `Exported new PDF “${filename}” (${pageCount} ${pageCount === 1 ? 'page' : 'pages'} · ${formatFileBytes(blob.size)}).`
-      );
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'PDF export failed.');
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
   const jsonValidation = useMemo(() => {
     if (activeItem?.info.category !== 'json') return null;
     return processJson(activeItem.workingText ?? '', {
@@ -715,13 +732,25 @@ export default function UniversalFileWorkspaceTool() {
     return analyzeText(activeItem.workingText);
   }, [activeItem?.workingText]);
 
-  const otherPdfItems = useMemo(
+  const otherPdfOptions = useMemo<MergeablePdfOption[]>(
     () =>
-      items.filter(
-        (it) => it.info.category === 'pdf' && it.id !== activeItem?.id
-      ),
+      items
+        .filter(
+          (it) =>
+            it.info.category === 'pdf' &&
+            it.id !== activeItem?.id &&
+            Boolean(it.rawBuffer)
+        )
+        .map((it) => ({
+          id: it.id,
+          fileName: it.fileName,
+          pageCount: it.pdfSummary?.pageCount ?? 0,
+          rawBuffer: it.rawBuffer!,
+        })),
     [items, activeItem?.id]
   );
+
+  const requestedMode = searchParams.get('mode');
 
   const filteredTableRows = useMemo(() => {
     if (!activeItem?.table) return [];
@@ -811,24 +840,48 @@ export default function UniversalFileWorkspaceTool() {
           </span>
           <button
             type="button"
-            onClick={() => loadSampleFile('csv')}
+            disabled={isBusy}
+            onClick={() => void loadSampleFile('pdf')}
+            className={`min-h-[34px] px-3 rounded-lg font-semibold cursor-pointer ${
+              requestedMode === 'pdf' && !activeItem
+                ? 'uv-accent-bg'
+                : 'surface-subtle surface-interactive text-[#0A1124] dark:text-slate-100'
+            }`}
+          >
+            Sample 3-Page PDF
+          </button>
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => void loadSampleFile('image')}
+            className={`min-h-[34px] px-3 rounded-lg font-semibold cursor-pointer ${
+              requestedMode === 'image' && !activeItem
+                ? 'uv-accent-bg'
+                : 'surface-subtle surface-interactive text-[#0A1124] dark:text-slate-100'
+            }`}
+          >
+            Sample PNG Image
+          </button>
+          <button
+            type="button"
+            onClick={() => void loadSampleFile('csv')}
             className="min-h-[34px] px-3 rounded-lg surface-subtle surface-interactive font-semibold text-[#0A1124] dark:text-slate-100 cursor-pointer"
           >
             Sample CSV Table
           </button>
           <button
             type="button"
-            onClick={() => loadSampleFile('json')}
+            onClick={() => void loadSampleFile('json')}
             className="min-h-[34px] px-3 rounded-lg surface-subtle surface-interactive font-semibold text-[#0A1124] dark:text-slate-100 cursor-pointer"
           >
-            Sample JSON Config
+            Sample JSON
           </button>
           <button
             type="button"
-            onClick={() => loadSampleFile('md')}
+            onClick={() => void loadSampleFile('md')}
             className="min-h-[34px] px-3 rounded-lg surface-subtle surface-interactive font-semibold text-[#0A1124] dark:text-slate-100 cursor-pointer"
           >
-            Sample Markdown Draft
+            Sample Markdown
           </button>
         </div>
       </div>
@@ -1424,14 +1477,54 @@ export default function UniversalFileWorkspaceTool() {
           {/* 3. RASTER IMAGE STUDIO (CANVAS RESIZE, ROTATE, FLIP, CROP, FORMAT, QUALITY) */}
           {activeItem.info.category === 'image' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-7 rounded-2xl bg-slate-900/[0.06] dark:bg-[#060A14] border border-slate-900/10 dark:border-white/10 p-4 flex flex-col items-center justify-center min-h-[260px]">
+              <div className="lg:col-span-7 rounded-2xl bg-slate-900/[0.06] dark:bg-[#060A14] border border-slate-900/10 dark:border-white/10 p-4 flex flex-col items-center justify-center min-h-[280px] gap-3">
+                <div className="w-full flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">
+                    {imgCompareMode === 'edited' ? 'After (Edited Output)' : 'Before (Original)'}
+                  </span>
+                  <div className="inline-flex rounded-lg border border-slate-900/10 dark:border-white/10 overflow-hidden bg-white dark:bg-[#090E1C]">
+                    <button
+                      type="button"
+                      onClick={() => setImgCompareMode('edited')}
+                      className={`px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                        imgCompareMode === 'edited'
+                          ? 'uv-accent-bg'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      After
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setImgCompareMode('original')}
+                      className={`px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                        imgCompareMode === 'original'
+                          ? 'uv-accent-bg'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      Before
+                    </button>
+                  </div>
+                </div>
+
                 <canvas
                   ref={canvasRef}
-                  className="max-w-full max-h-[340px] rounded-xl object-contain shadow-sm"
+                  className={`max-w-full max-h-[340px] rounded-xl object-contain shadow-sm ${
+                    imgCompareMode === 'original' ? 'hidden' : 'block'
+                  }`}
                 />
+                {imgCompareMode === 'original' && activeItem.objectUrl && (
+                  <img
+                    src={activeItem.objectUrl}
+                    alt={`Original ${activeItem.fileName}`}
+                    className="max-w-full max-h-[340px] rounded-xl object-contain shadow-sm"
+                  />
+                )}
                 {imgNatural.w > 0 && (
-                  <p className="mt-3 font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-                    Original: {imgNatural.w}×{imgNatural.h}px · Output: {canvasRef.current?.width ?? imgWidth}×{canvasRef.current?.height ?? imgHeight}px
+                  <p className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400 text-center">
+                    Original: {imgNatural.w}×{imgNatural.h}px ({formatFileBytes(activeItem.sizeBytes)}) · Output:{' '}
+                    {canvasRef.current?.width ?? imgWidth}×{canvasRef.current?.height ?? imgHeight}px
                     {imgPreviewBytes !== null ? ` · Est. ${formatFileBytes(imgPreviewBytes)}` : ''}
                   </p>
                 )}
@@ -1620,150 +1713,22 @@ export default function UniversalFileWorkspaceTool() {
             </div>
           )}
 
-          {/* 4. PDF STUDIO (INSPECT, SPLIT/EXTRACT, ROTATE, MERGE, PAGE NUMBERS, WATERMARK) */}
-          {activeItem.info.category === 'pdf' && activeItem.pdfSummary && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-6 space-y-3">
-                <div className="rounded-xl bg-white dark:bg-[#090E1C] p-3.5 border border-slate-900/10 dark:border-white/10 space-y-1 text-xs">
-                  <p className="font-semibold text-[#0A1124] dark:text-white">
-                    {activeItem.pdfSummary.pageCount}{' '}
-                    {activeItem.pdfSummary.pageCount === 1 ? 'Page' : 'Pages'} Detected
-                    {activeItem.pdfSummary.title ? ` · ${activeItem.pdfSummary.title}` : ''}
-                  </p>
-                  <p className="text-slate-500 dark:text-slate-400">
-                    First page: {activeItem.pdfSummary.pages[0]?.widthPt ?? 0} ×{' '}
-                    {activeItem.pdfSummary.pages[0]?.heightPt ?? 0} pt (rotation{' '}
-                    {activeItem.pdfSummary.pages[0]?.rotation ?? 0}°)
-                  </p>
-                </div>
-
-                {activeItem.objectUrl && (
-                  <div className="rounded-2xl overflow-hidden border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#060A14]">
-                    <iframe
-                      title={`Preview of ${activeItem.fileName}`}
-                      src={activeItem.objectUrl}
-                      className="w-full h-[300px]"
-                    />
-                    <p className="px-3 py-2 text-[11px] text-slate-500 dark:text-slate-400 border-t border-slate-900/8 dark:border-white/8">
-                      Some mobile browsers hide embedded PDF frames — all page inspection and export operations still run locally.
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <div className="lg:col-span-6 space-y-4 text-xs">
-                <div>
-                  <label htmlFor="uvora-pdf-range" className="block font-semibold mb-1">
-                    Extract / Split Page Range (1–{activeItem.pdfSummary.pageCount})
-                  </label>
-                  <input
-                    id="uvora-pdf-range"
-                    type="text"
-                    value={pdfRangeExpr}
-                    onChange={(e) => setPdfRangeExpr(e.target.value)}
-                    placeholder={`e.g. 1-${activeItem.pdfSummary.pageCount} or 1, 3-4`}
-                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-[#090E1C] border border-slate-900/12 dark:border-white/12 font-mono"
-                  />
-                </div>
-
-                <div>
-                  <p className="font-semibold mb-1.5">Rotate Output Pages</p>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {([0, 90, 180, 270] as const).map((deg) => (
-                      <button
-                        key={deg}
-                        type="button"
-                        onClick={() => setPdfRotate(deg)}
-                        className={`min-h-[36px] rounded-xl border font-mono font-semibold cursor-pointer ${
-                          pdfRotate === deg
-                            ? 'uv-accent-bg border-transparent'
-                            : 'bg-white dark:bg-[#090E1C] border-slate-900/10 dark:border-white/10'
-                        }`}
-                      >
-                        {deg}°
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={pdfPageNumbers}
-                    onChange={(e) => setPdfPageNumbers(e.target.checked)}
-                    className="w-4 h-4 rounded"
-                  />
-                  <span>Stamp bottom-center page numbers (1 / N)</span>
-                </label>
-
-                <div>
-                  <label htmlFor="uvora-pdf-watermark" className="block font-semibold mb-1">
-                    Optional Diagonal Watermark Text
-                  </label>
-                  <input
-                    id="uvora-pdf-watermark"
-                    type="text"
-                    value={pdfWatermark}
-                    onChange={(e) => setPdfWatermark(e.target.value)}
-                    placeholder="e.g. DRAFT or CONFIDENTIAL"
-                    className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-[#090E1C] border border-slate-900/12 dark:border-white/12"
-                  />
-                </div>
-
-                {otherPdfItems.length > 0 && (
-                  <div className="space-y-1.5">
-                    <p className="font-semibold inline-flex items-center gap-1.5">
-                      <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Append Additional Open PDFs (Merge)</span>
-                    </p>
-                    <div className="space-y-1">
-                      {otherPdfItems.map((other) => {
-                        const checked = pdfMergeIds.includes(other.id);
-                        return (
-                          <label
-                            key={other.id}
-                            className="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-[#090E1C] border border-slate-900/8 dark:border-white/8 cursor-pointer"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() =>
-                                setPdfMergeIds((prev) =>
-                                  checked
-                                    ? prev.filter((id) => id !== other.id)
-                                    : [...prev, other.id]
-                                )
-                              }
-                              className="w-4 h-4 rounded"
-                            />
-                            <span className="truncate flex-1 font-medium">{other.fileName}</span>
-                            <span className="font-mono text-[10px] text-slate-400">
-                              {other.pdfSummary?.pageCount ?? 0}p
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                <Button
-                  variant="primary"
-                  size="md"
-                  disabled={isBusy}
-                  onClick={() => void handleExportPdf()}
-                  className="w-full min-h-[44px]"
-                >
-                  <Download className="w-4 h-4" aria-hidden="true" />
-                  <span>{isBusy ? 'Building PDF…' : 'Export New PDF Copy'}</span>
-                </Button>
-
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Honest PDF scope: Supports local page inspection, range extraction/splitting, rotation, merging multiple PDFs, page numbering, and text watermarking. Arbitrary inline paragraph reflow inside existing PDFs is intentionally not claimed.
-                </p>
-              </div>
-            </div>
-          )}
+          {/* 4. VISUAL PDF STUDIO (CANVAS VIEWER, THUMBNAILS, REORDER, PER-PAGE ROTATE, ANNOTATE, EXTRACT, MERGE) */}
+          {activeItem.info.category === 'pdf' &&
+            activeItem.pdfSummary &&
+            activeItem.rawBuffer && (
+              <VisualPdfStudio
+                fileId={activeItem.id}
+                fileName={activeItem.fileName}
+                rawBuffer={activeItem.rawBuffer}
+                summary={activeItem.pdfSummary}
+                otherPdfs={otherPdfOptions}
+                exportFilename={exportFilenameInput}
+                onExportFilenameChange={setExportFilenameInput}
+                onStatus={setStatusMsg}
+                onError={setErrorMsg}
+              />
+            )}
         </div>
       ) : (
         /* Clear Supported Format Capability Matrix when Empty */

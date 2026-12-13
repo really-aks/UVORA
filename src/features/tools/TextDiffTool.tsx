@@ -188,7 +188,7 @@ export default function TextDiffTool() {
             variant="secondary"
             size="sm"
             onClick={handleDownloadDiff}
-            disabled={diff.lines.length === 0}
+            disabled={!leftText && !rightText}
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export Diff</span>
@@ -197,7 +197,7 @@ export default function TextDiffTool() {
             variant="primary"
             size="sm"
             onClick={handleCopyDiff}
-            disabled={diff.lines.length === 0}
+            disabled={!leftText && !rightText}
           >
             {copyState === 'copied' ? (
               <>
@@ -329,7 +329,7 @@ export default function TextDiffTool() {
         <span className="font-semibold text-[#0A1124] dark:text-white">
           Comparison Summary ·{' '}
           <span className="font-mono tabular-nums text-[#2563EB] dark:text-cyan-300">
-            {diff.similarityPercent}% match
+            {!leftText && !rightText ? 'Waiting for input' : `${diff.similarityPercent}% match`}
           </span>
         </span>
         <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums">

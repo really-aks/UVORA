@@ -148,4 +148,272 @@ Write 2-3 sentences describing what needs to change and why it matters.
 - [ ] Final copy/export saved cleanly`,
     relatedIds: ['tool-markdown-preview', 'edu-structured-learning', 'resource-foundation-checklist'],
   },
+  {
+    id: 'resource-weekly-study-planner',
+    slug: 'weekly-study-planner-template',
+    spaceId: 'resources',
+    sectionId: 'resources',
+    contentType: 'resource',
+    format: 'Template',
+    usageInstructions:
+      'Copy or download this weekly study planner to organize focus blocks, active recall reviews, and practice exercises across seven days.',
+    title: 'Weekly Study Planner Template',
+    summary:
+      'A structured 7-day study sheet with two-topic focus caps, daily 25-minute blocks, active recall checks, and a Sunday reset.',
+    category: 'Templates',
+    tags: ['study', 'planner', 'student', 'weekly', 'template', 'markdown'],
+    availability: 'Available',
+    availabilityStatus: 'available',
+    readingTime: '2 min use',
+    updatedLabel: 'Copyable & Downloadable',
+    body: [
+      'Designed to pair directly with UVORA’s Focus Timer & Task Board and Weekly Self-Study System lesson. Paste it into Quick Notes & Scratchpad or download as a clean .md file each Sunday evening.',
+    ],
+    keyPoints: [
+      'Limits primary subjects to two main goals per week so sessions stay realistic.',
+      'Builds 48-hour spaced review directly into Wednesday, Friday, and Sunday.',
+      'Ends with a short 5-minute audit of what stuck and what needs another pass.',
+    ],
+    copyableTemplate: `# Weekly Study Planner
+
+**Week Of:** YYYY-MM-DD
+**Primary Focus Topic 1:** 
+**Primary Focus Topic 2:** 
+**Target Study Blocks (25 min each):** 8
+
+## Daily Schedule
+| Day | Focus Block (25m) | Active Recall Check (5m) | Done |
+| --- | --- | --- | --- |
+| Mon | Concept overview + 1 worked example | Write 3 key points from memory | [ ] |
+| Tue | Practice problems (Topic 1) | Fix mistakes without notes | [ ] |
+| Wed | 48h Review of Mon + Topic 2 intro | Flashcard / self-quiz check | [ ] |
+| Thu | Worked example (Topic 2) | Explain concept in plain language | [ ] |
+| Fri | Mixed practice (Topics 1 & 2) | Note remaining weak spots | [ ] |
+| Sat | Light review or rest day | Quick 10-min recap | [ ] |
+| Sun | Weekly summary + next week plan | Archive finished notes | [ ] |
+
+## End-of-Week Review
+- **What clicked well:** 
+- **What still needs practice next week:** `,
+    relatedIds: ['edu-structured-learning', 'tool-focus-timer', 'tool-quick-notes'],
+  },
+  {
+    id: 'resource-meeting-notes-template',
+    slug: 'meeting-notes-action-tracker-template',
+    spaceId: 'resources',
+    sectionId: 'resources',
+    contentType: 'resource',
+    format: 'Template',
+    usageInstructions:
+      'Copy or download this meeting notes sheet before any team call, study group, or client check-in to capture decisions and owners cleanly.',
+    title: 'Meeting Notes & Action Tracker',
+    summary:
+      'A concise meeting record separating agenda items, concrete decisions, open questions, and next-step owners with target dates.',
+    category: 'Templates',
+    tags: ['meeting', 'notes', 'actions', 'productivity', 'template', 'markdown'],
+    availability: 'Available',
+    availabilityStatus: 'available',
+    readingTime: '1 min use',
+    updatedLabel: 'Copyable & Downloadable',
+    body: [
+      'Most meeting notes become unusable paragraphs that bury who agreed to do what. This structured Markdown template keeps decisions and action items scannable in seconds.',
+    ],
+    keyPoints: [
+      'Separates raw discussion from finalized decisions so readers can scan outcomes quickly.',
+      'Assigns a single owner and target date to every follow-up task.',
+      'Works cleanly inside UVORA’s Quick Notes & Scratchpad or Safe Markdown Previewer.',
+    ],
+    copyableTemplate: `# Meeting Notes — [Topic]
+
+**Date:** YYYY-MM-DD  
+**Attendees:** 
+**Goal of Meeting:** 
+
+## Agenda
+1. 
+2. 
+3. 
+
+## Key Decisions Made
+- Decision 1: 
+- Decision 2: 
+
+## Action Items
+| Task | Owner | Due Date | Status |
+| --- | --- | --- | --- |
+|  |  |  | [ ] Open |
+|  |  |  | [ ] Open |
+|  |  |  | [ ] Open |
+
+## Open Questions / Parking Lot
+- `,
+    relatedIds: ['tool-quick-notes', 'tool-markdown-preview', 'tool-world-clock'],
+  },
+  {
+    id: 'resource-personal-budget-template',
+    slug: 'personal-monthly-budget-template',
+    spaceId: 'resources',
+    sectionId: 'resources',
+    contentType: 'resource',
+    format: 'Template',
+    usageInstructions:
+      'Copy or download this monthly budget sheet to track income, fixed essentials, savings goals, and flexible spending privately on your own device.',
+    title: 'Personal Monthly Budget Sheet',
+    summary:
+      'A plain-text monthly budget framework tracking take-home income, fixed bills, savings targets, and variable categories—100% private.',
+    category: 'Templates',
+    tags: ['budget', 'finance', 'planning', 'template', 'markdown', 'csv'],
+    availability: 'Available',
+    availabilityStatus: 'available',
+    readingTime: '2 min use',
+    updatedLabel: 'Copyable & Downloadable',
+    body: [
+      'Personal finances do not need a cloud subscription to stay clear. Pair this template with UVORA’s Practical Calculators (percentages & totals) or open a CSV copy in Universal File Workspace to edit rows privately in browser memory.',
+    ],
+    keyPoints: [
+      'Separates predictable fixed bills from flexible day-to-day categories.',
+      'Treats emergency savings and debt payoff as first-class line items.',
+      'Includes a short month-end variance check to adjust next month realistically.',
+    ],
+    copyableTemplate: `# Monthly Budget — [Month YYYY]
+
+## 1. Monthly Take-Home Income
+| Source | Planned | Actual |
+| --- | --- | --- |
+| Primary Income | 0.00 | 0.00 |
+| Side / Other Income | 0.00 | 0.00 |
+| **Total Income** | **0.00** | **0.00** |
+
+## 2. Fixed Essentials
+| Category | Planned | Actual | Paid |
+| --- | --- | --- | --- |
+| Housing / Rent | 0.00 | 0.00 | [ ] |
+| Utilities & Internet | 0.00 | 0.00 | [ ] |
+| Transport / Transit | 0.00 | 0.00 | [ ] |
+| Insurance / Subscriptions | 0.00 | 0.00 | [ ] |
+
+## 3. Savings & Goals
+- Emergency Fund Transfer: 0.00
+- Long-Term Savings / Debt Paydown: 0.00
+
+## 4. Variable Spending
+| Category | Planned | Actual | Difference |
+| --- | --- | --- | --- |
+| Groceries | 0.00 | 0.00 | 0.00 |
+| Dining & Coffee | 0.00 | 0.00 | 0.00 |
+| Personal & Health | 0.00 | 0.00 | 0.00 |
+| Misc / Buffer | 0.00 | 0.00 | 0.00 |
+
+## Month-End Notes
+- Biggest surprise expense: 
+- One adjustment for next month: `,
+    relatedIds: ['tool-math-date-calc', 'tool-file-workspace', 'edu-reading-charts-data'],
+  },
+  {
+    id: 'resource-clean-resume-markdown',
+    slug: 'clean-ats-friendly-resume-markdown-template',
+    spaceId: 'resources',
+    sectionId: 'resources',
+    contentType: 'resource',
+    format: 'Template',
+    usageInstructions:
+      'Copy or download this single-column Markdown resume template, customize your experience, and preview or print cleanly via Safe Markdown Previewer.',
+    title: 'Clean Resume / CV Markdown Template',
+    summary:
+      'A crisp, single-column ATS-friendly resume structure emphasizing measurable outcomes, clear hierarchy, and zero layout clutter.',
+    category: 'Templates',
+    tags: ['resume', 'cv', 'career', 'markdown', 'template', 'writing'],
+    availability: 'Available',
+    availabilityStatus: 'available',
+    readingTime: '3 min use',
+    updatedLabel: 'Copyable & Downloadable',
+    body: [
+      'Multi-column decorative resumes frequently scramble when parsed by automated recruiting systems. Starting from clean, semantic Markdown forces sharp bullet points and converts cleanly into PDF or HTML.',
+    ],
+    keyPoints: [
+      'Single-column hierarchy reads cleanly for both human reviewers and ATS parsers.',
+      'Uses action-plus-outcome bullet prompts instead of vague responsibility lists.',
+      'Pair with Clean Text & Case Formatter and Text Compare when tailoring for specific roles.',
+    ],
+    copyableTemplate: `# Full Name
+City, Country · email@example.com · portfolio-or-linkedin-url
+
+## Summary
+Concise 2-sentence overview highlighting your core domain, strongest practical skills, and the kind of problems you solve reliably.
+
+## Experience
+
+### Role Title — Organization Name
+*Month YYYY – Present · Location / Remote*
+- Delivered [specific outcome] by [concrete method/tool], improving [measurable metric] by [X%].
+- Built or maintained [project/process] used by [audience/team size].
+- Collaborated with [teams] to resolve [recurring bottleneck] ahead of schedule.
+
+### Previous Role Title — Organization Name
+*Month YYYY – Month YYYY · Location*
+- Led [initiative] resulting in [clear impact].
+- Documented [system/workflow], cutting onboarding or handoff friction.
+
+## Selected Projects
+- **Project Name** — 1-line summary of what it does, tools used, and link.
+- **Project Name** — 1-line summary of problem solved and measurable result.
+
+## Skills
+- **Core:** 
+- **Tools & Platforms:** 
+
+## Education
+**Degree or Certification** — Institution Name *(YYYY)*`,
+    relatedIds: ['tool-markdown-preview', 'tool-text-formatter-spec', 'tool-text-diff'],
+  },
+  {
+    id: 'resource-exam-revision-checklist',
+    slug: 'exam-revision-countdown-checklist',
+    spaceId: 'resources',
+    sectionId: 'resources',
+    contentType: 'resource',
+    format: 'Checklist',
+    usageInstructions:
+      'Copy or download this countdown checklist two weeks before an exam or certification test to prioritize weak areas and timed practice.',
+    title: 'Exam Revision & Practice Checklist',
+    summary:
+      'A calm 14-day exam countdown covering syllabus triage, timed past-paper drills, error logs, and night-before logistics.',
+    category: 'Checklists',
+    tags: ['exam', 'revision', 'study', 'checklist', 'student'],
+    availability: 'Available',
+    availabilityStatus: 'available',
+    readingTime: '2 min use',
+    updatedLabel: 'Copyable & Downloadable',
+    body: [
+      'Cramming the night before trades sleep for fragile short-term familiarity. This checklist shifts effort into timed practice, error tracking, and early weak-topic triage.',
+    ],
+    keyPoints: [
+      'Ranks syllabus topics by Red / Amber / Green confidence before starting revision.',
+      'Builds an explicit Mistake Log so repeated errors get fixed systematically.',
+      'Protects sleep and logistics in the final 24 hours.',
+    ],
+    copyableTemplate: `# Exam Revision Countdown Checklist
+
+**Subject / Exam:** 
+**Exam Date & Time:** 
+
+## 14 Days Out — Triage
+- [ ] List all syllabus topics and mark each Red (weak), Amber (partial), or Green (confident)
+- [ ] Gather past papers, formula sheets, and rubric criteria into one folder
+- [ ] Schedule two 25-minute focus blocks per day targeting Red topics first
+
+## 7 Days Out — Timed Practice
+- [ ] Complete at least one timed practice paper under real exam conditions
+- [ ] Log every missed question with *why* it was missed (concept gap vs. misread question)
+- [ ] Drill definitions, formulas, and diagrams using active recall (closed book)
+
+## 48 Hours Out — Targeted Polish
+- [ ] Review only your Mistake Log and high-weight Amber topics
+- [ ] Do one final short recall pass rather than learning brand-new material
+- [ ] Pack ID, permitted calculator, pens, water, and check exam room/link
+
+## Night Before
+- [ ] Stop heavy studying 90 minutes before bed and prioritize full sleep`,
+    relatedIds: ['edu-spaced-repetition-recall', 'tool-focus-timer', 'resource-weekly-study-planner'],
+  },
 ];

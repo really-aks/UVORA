@@ -1,7 +1,10 @@
 import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
-import { LoadingState } from '../components/ui/StateDisplay';
+import DiscoverPage from '../pages/DiscoverPage';
 import HomePage from '../pages/HomePage';
+import LibraryPage from '../pages/LibraryPage';
+import MorePage from '../pages/MorePage';
+import SpacesPage from '../pages/SpacesPage';
 import { AppShell } from './layouts/AppShell';
 
 function FilesAliasRedirect() {
@@ -9,9 +12,9 @@ function FilesAliasRedirect() {
   return <Navigate to={`/spaces/tools/universal-file-workspace${search}`} replace />;
 }
 
-// Route-level lazy loading keeps the initial bundle light on mobile connections
-const DiscoverPage = lazy(() => import('../pages/DiscoverPage'));
-const SpacesPage = lazy(() => import('../pages/SpacesPage'));
+// Primary navigation tabs (Home, Discover, Spaces, Library, More) load eagerly
+// for instantaneous local switching with zero skeleton flash.
+// Secondary detail, studio, and settings pages stay lazily code-split.
 const ToolsPage = lazy(() => import('../pages/spaces/ToolsPage'));
 const EducationPage = lazy(() => import('../pages/spaces/EducationPage'));
 const TechnologyPage = lazy(() => import('../pages/spaces/TechnologyPage'));
@@ -19,10 +22,8 @@ const ExplorePage = lazy(() => import('../pages/spaces/ExplorePage'));
 const AnswersPage = lazy(() => import('../pages/spaces/AnswersPage'));
 const ResourcesPage = lazy(() => import('../pages/spaces/ResourcesPage'));
 const EntryDetailPage = lazy(() => import('../pages/spaces/EntryDetailPage'));
-const LibraryPage = lazy(() => import('../pages/LibraryPage'));
 const CollectionDetailPage = lazy(() => import('../pages/CollectionDetailPage'));
 const SearchPage = lazy(() => import('../pages/SearchPage'));
-const MorePage = lazy(() => import('../pages/MorePage'));
 const SettingsPage = lazy(() => import('../pages/SettingsPage'));
 const HelpPage = lazy(() => import('../pages/HelpPage'));
 const FeedbackPage = lazy(() => import('../pages/FeedbackPage'));
@@ -34,9 +35,12 @@ const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
 
 function RouteFallback() {
   return (
-    <div className="w-full py-2">
-      <LoadingState count={2} label="Loading page…" />
-    </div>
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading view"
+      className="w-full min-h-[240px]"
+    />
   );
 }
 
@@ -56,23 +60,9 @@ export function AppRoutes() {
           }
         />
 
-        <Route
-          path="discover"
-          element={
-            <Suspense fallback={<RouteFallback />}>
-              <DiscoverPage />
-            </Suspense>
-          }
-        />
+        <Route path="discover" element={<DiscoverPage />} />
+        <Route path="spaces" element={<SpacesPage />} />
 
-        <Route
-          path="spaces"
-          element={
-            <Suspense fallback={<RouteFallback />}>
-              <SpacesPage />
-            </Suspense>
-          }
-        />
         <Route
           path="spaces/tools"
           element={
@@ -130,14 +120,7 @@ export function AppRoutes() {
           }
         />
 
-        <Route
-          path="library"
-          element={
-            <Suspense fallback={<RouteFallback />}>
-              <LibraryPage />
-            </Suspense>
-          }
-        />
+        <Route path="library" element={<LibraryPage />} />
         <Route
           path="library/collections/:collectionId"
           element={
@@ -147,14 +130,7 @@ export function AppRoutes() {
           }
         />
 
-        <Route
-          path="more"
-          element={
-            <Suspense fallback={<RouteFallback />}>
-              <MorePage />
-            </Suspense>
-          }
-        />
+        <Route path="more" element={<MorePage />} />
         <Route
           path="settings"
           element={

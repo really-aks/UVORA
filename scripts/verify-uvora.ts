@@ -52,8 +52,11 @@ import {
 } from '../src/lib/files/officeEngine';
 import {
   buildTransformedPdf,
+  createSampleDemoPdf,
   inspectPdfBuffer,
   parsePageRangeExpression,
+  type PdfAnnotationItem,
+  type PdfPagePlanItem,
 } from '../src/lib/files/pdfEngine';
 import { runUnifiedSearch } from '../src/lib/search/searchEngine';
 import {
@@ -67,6 +70,7 @@ import {
   recordEntryViewInState,
   recordWorkspaceFileInState,
   removeWorkspaceFileInState,
+  renameCollectionInState,
   toggleLessonCompletedInState,
   toggleSavedEntry,
 } from '../src/lib/storage/libraryStorage';
@@ -1345,6 +1349,137 @@ async function runSuite(): Promise<void> {
       mdHeadings.length === 2 &&
       mdPlain.includes('Done old'),
     'Markdown Pro: parses GFM tables, checklists, strikethrough, headings TOC, and plain text'
+  );
+
+  // ---------------------------------------------------------------------------
+  // 10. MASTER RECONSTRUCTION VERIFICATION (VISUAL PDF STUDIO, REDOS GUARD,
+  //     EXPANDED SPACES CATALOG, LIBRARY RENAME & CLOUDFLARE HEADERS)
+  // ---------------------------------------------------------------------------
+  // 10A. Sample 3-Page Demo PDF + Visual Page Plan + Burned-In Annotations
+  const samplePdf = await createSampleDemoPdf();
+  const sampleBuf = toArrayBuffer(samplePdf.bytes);
+  const sampleInspected = await inspectPdfBuffer(sampleBuf);
+  check(
+    samplePdf.fileName.endsWith('.pdf') &&
+      sampleInspected.pageCount === 3 &&
+      sampleInspected.pages.every((p) => p.rotation === 0),
+    'Visual PDF Studio: createSampleDemoPdf generates valid 3-page A4 document'
+  );
+
+  const visualPlan: PdfPagePlanItem[] = [
+    { id: 'plan-p3', sourcePageIndex: 2, rotateDegrees: 90, deleted: false },
+    { id: 'plan-p2', sourcePageIndex: 1, rotateDegrees: 0, deleted: true },
+    { id: 'plan-p1', sourcePageIndex: 0, rotateDegrees: 0, deleted: false },
+  ];
+  const sampleAnnotations: Record<string, PdfAnnotationItem[]> = {
+    'plan-p3': [
+      { id: 'a1', type: 'highlight', x: 0.1, y: 0.2, width: 0.4, height: 0.06, color: '#facc15' },
+      { id: 'a2', type: 'rect', x: 0.15, y: 0.35, width: 0.3, height: 0.15, color: '#2563eb', strokeWidth: 2 },
+      {
+        id: 'a3',
+        type: 'freehand',
+        points: [
+          { x: 0.2, y: 0.6 },
+          { x: 0.35, y: 0.65 },
+          { x: 0.5, y: 0.62 },
+        ],
+        color: '#dc2626',
+        strokeWidth: 2.5,
+      },
+      { id: 'a4', type: 'text', x: 0.2, y: 0.75, text: 'Approved locally', color: '#059669', fontSize: 14 },
+    ],
+  };
+
+  const visualExport = await buildTransformedPdf(sampleBuf, {
+    pagePlan: visualPlan,
+    annotationsByPageKey: sampleAnnotations,
+    addPageNumbers: true,
+  });
+  const visualExportBuf = toArrayBuffer(visualExport.bytes);
+  const visualInspected = await inspectPdfBuffer(visualExportBuf);
+  check(
+    visualExport.pageCount === 2 &&
+      visualInspected.pageCount === 2 &&
+      visualInspected.pages[0].rotation === 90 &&
+      visualInspected.pages[1].rotation === 0,
+    'Visual PDF Studio: pagePlan reorder + soft-delete + per-page rotate + burned-in annotations exports valid 2-page PDF'
+  );
+  const sampleStillIntact = await inspectPdfBuffer(sampleBuf);
+  check(
+    sampleStillIntact.pageCount === 3 && sampleStillIntact.pages.every((p) => p.rotation === 0),
+    'Visual PDF Studio: original sample PDF buffer stays completely unmodified'
+  );
+
+  // 10B. Regex ReDoS & oversized-input hardening
+  const redosBlocked = evaluateRegexPattern('(a+)+$', 'g', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaab');
+  check(
+    !redosBlocked.ok && Boolean(redosBlocked.error?.toLowerCase().includes('backtracking')),
+    'Regex Hardening: blocks catastrophic nested quantifier patterns like (a+)+'
+  );
+  const hugeBlocked = evaluateRegexPattern('abc', 'g', 'a'.repeat(100_005));
+  check(
+    !hugeBlocked.ok && Boolean(hugeBlocked.error?.toLowerCase().includes('safety limit')),
+    'Regex Hardening: rejects oversized inputs (>100,000 chars) cleanly'
+  );
+
+  // 10C. Expanded Spaces Catalog Integrity (48 entries, zero duplicate IDs, zero broken relatedIds)
+  const countBySpace = (spaceId: string) =>
+    PLATFORM_ENTRIES.filter((entry) => entry.spaceId === spaceId).length;
+  check(
+    PLATFORM_ENTRIES.length === 48 &&
+      countBySpace('tools') === 15 &&
+      countBySpace('resources') === 8 &&
+      countBySpace('education') === 6 &&
+      countBySpace('technology') === 6 &&
+      countBySpace('explore') === 6 &&
+      countBySpace('answers') === 7,
+    `Expanded Catalog: 48 total entries across all 6 Spaces (got ${PLATFORM_ENTRIES.length})`
+  );
+  const allEntryIds = new Set(PLATFORM_ENTRIES.map((e) => e.id));
+  check(
+    allEntryIds.size === PLATFORM_ENTRIES.length,
+    'Expanded Catalog: all entry IDs are strictly unique'
+  );
+  const brokenRelated = PLATFORM_ENTRIES.flatMap((e) =>
+    (e.relatedIds ?? []).filter((rid) => !allEntryIds.has(rid)).map((rid) => `${e.id}->${rid}`)
+  );
+  check(
+    brokenRelated.length === 0,
+    `Expanded Catalog: zero broken relatedIds references (${brokenRelated.join(', ')})`
+  );
+  check(
+    PLATFORM_ENTRIES.filter((e) => e.spaceId === 'resources' && Boolean(e.copyableTemplate)).length >= 6,
+    'Expanded Catalog: Resources Space provides 6+ copyable/downloadable templates'
+  );
+
+  // 10D. Library Collection Rename
+  let renameLib = createEmptyLibraryState();
+  const createdCol = createCollectionInState(renameLib, 'Old Name', 'Old notes');
+  check(createdCol !== null, 'Library Rename: creates test collection');
+  if (createdCol) {
+    renameLib = renameCollectionInState(
+      createdCol.state,
+      createdCol.collection.id,
+      'Study Pack',
+      'Weekly study sheets & tools'
+    );
+    check(
+      renameLib.collections[0].name === 'Study Pack' &&
+        renameLib.collections[0].description === 'Weekly study sheets & tools',
+      'Library Rename: updates collection name and description cleanly'
+    );
+  }
+
+  // 10E. Cloudflare Pages Security & Asset Caching Headers
+  const headersPath = path.resolve(process.cwd(), 'public/_headers');
+  check(fs.existsSync(headersPath), 'Cloudflare Pages: public/_headers file exists');
+  const headersBody = fs.readFileSync(headersPath, 'utf8');
+  check(
+    headersBody.includes('X-Content-Type-Options: nosniff') &&
+      headersBody.includes('Referrer-Policy: strict-origin-when-cross-origin') &&
+      headersBody.includes('/assets/*') &&
+      headersBody.includes('immutable'),
+    'Cloudflare Pages: public/_headers defines security headers and immutable /assets/* cache'
   );
 
   console.log(`UVORA VERIFICATION SUITE PASSED: ${passed} assertions verified.`);

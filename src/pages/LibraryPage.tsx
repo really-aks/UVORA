@@ -1,11 +1,13 @@
 import {
   ArrowRight,
   Bookmark,
+  Check,
   Clock,
   FileCode2,
   FolderOpen,
   FolderPlus,
   HardDrive,
+  Pencil,
   Search,
   Trash2,
   Upload,
@@ -26,6 +28,7 @@ import {
   getSectionById,
 } from '../data/platformData';
 import { formatFileBytes } from '../lib/files/downloadHelper';
+import { measureUvoraStorage } from '../lib/storage/settingsStorage';
 import type { ContentEntry, CoreSpaceId } from '../types/platform';
 
 type LibraryTab = 'saved' | 'files' | 'collections' | 'history' | 'tools' | 'resources';
@@ -59,6 +62,7 @@ export default function LibraryPage() {
     storageError,
     removeSaved,
     createCollection,
+    renameCollection,
     deleteCollection,
     clearHistory,
     removeWorkspaceFile,
@@ -75,12 +79,20 @@ export default function LibraryPage() {
   const [spaceFilter, setSpaceFilter] = useState<'all' | CoreSpaceId>('all');
   const [sortBy, setSortBy] = useState<SavedSort>('saved-order');
 
-  // New collection form state
+  // New & inline-rename collection form state
   const [newColName, setNewColName] = useState('');
   const [newColDesc, setNewColDesc] = useState('');
+  const [editingColId, setEditingColId] = useState<string | null>(null);
+  const [editColName, setEditColName] = useState('');
+  const [editColDesc, setEditColDesc] = useState('');
   const [confirmDeleteColId, setConfirmDeleteColId] = useState<string | null>(null);
   const [confirmClearHistory, setConfirmClearHistory] = useState(false);
   const [confirmClearFiles, setConfirmClearFiles] = useState(false);
+
+  const storageSummary = useMemo(
+    () => measureUvoraStorage(),
+    [savedIds, collections, history, recentFiles]
+  );
 
   const newCollectionInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -221,15 +233,25 @@ export default function LibraryPage() {
         </div>
       </div>
 
-      {/* Honest Local-Only Notice */}
-      <div className="rounded-[16px] surface-subtle px-4 py-3 flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-        <HardDrive className="w-4 h-4 uv-accent-text shrink-0 mt-0.5" aria-hidden="true" />
-        <p>
-          <span className="font-semibold text-[#0A1124] dark:text-white">
-            Stored locally in this browser.
-          </span>{' '}
-          Bookmarks, collections, reading history, and saved text file snapshots (up to 60 KB each) remain private on this device and never sync to external servers.
-        </p>
+      {/* Honest Local-Only Notice + Measured Storage Indicator */}
+      <div className="rounded-[16px] surface-subtle px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+        <div className="flex items-start gap-2.5">
+          <HardDrive className="w-4 h-4 uv-accent-text shrink-0 mt-0.5" aria-hidden="true" />
+          <p>
+            <span className="font-semibold text-[#0A1124] dark:text-white">
+              Stored locally in this browser.
+            </span>{' '}
+            Bookmarks, collections, reading history, and saved text file snapshots (up to 60 KB each) remain private on this device and never sync to external servers.
+          </p>
+        </div>
+        {storageSummary.available && (
+          <Link
+            to="/settings/privacy"
+            className="font-mono text-[11px] tabular-nums px-2.5 py-1 rounded-lg bg-white/80 dark:bg-[#090E1C] border border-slate-900/10 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:border-[#2563EB] shrink-0 self-start sm:self-center"
+          >
+            {formatFileBytes(storageSummary.totalBytes)} used
+          </Link>
+        )}
       </div>
 
       {storageError && (
@@ -619,24 +641,69 @@ export default function LibraryPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {collections.map((col) => (
                 <SurfaceCard key={col.id} variant="solid" className="p-5 flex flex-col justify-between gap-4">
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <Link
-                        to={`/library/collections/${col.id}`}
-                        className="font-display text-base font-bold text-[#0A1124] dark:text-white hover:text-[#2563EB] dark:hover:text-cyan-300 transition-colors"
-                      >
-                        {col.name}
-                      </Link>
-                      <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
-                        {col.entryIds.length} {col.entryIds.length === 1 ? 'item' : 'items'}
-                      </span>
+                  {editingColId === col.id ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!editColName.trim()) return;
+                        renameCollection(col.id, editColName, editColDesc);
+                        setEditingColId(null);
+                      }}
+                      className="space-y-2.5"
+                    >
+                      <input
+                        type="text"
+                        required
+                        maxLength={80}
+                        value={editColName}
+                        onChange={(e) => setEditColName(e.target.value)}
+                        aria-label="Rename collection"
+                        className="w-full min-h-[38px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white"
+                      />
+                      <input
+                        type="text"
+                        maxLength={240}
+                        value={editColDesc}
+                        onChange={(e) => setEditColDesc(e.target.value)}
+                        placeholder="Optional description…"
+                        aria-label="Edit collection description"
+                        className="w-full min-h-[36px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-xs text-[#0A1124] dark:text-white"
+                      />
+                      <div className="flex items-center gap-2">
+                        <Button type="submit" variant="primary" size="sm">
+                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Save</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setEditingColId(null)}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <Link
+                          to={`/library/collections/${col.id}`}
+                          className="font-display text-base font-bold text-[#0A1124] dark:text-white hover:text-[#2563EB] dark:hover:text-cyan-300 transition-colors"
+                        >
+                          {col.name}
+                        </Link>
+                        <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
+                          {col.entryIds.length} {col.entryIds.length === 1 ? 'item' : 'items'}
+                        </span>
+                      </div>
+                      {col.description && (
+                        <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                          {col.description}
+                        </p>
+                      )}
                     </div>
-                    {col.description && (
-                      <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        {col.description}
-                      </p>
-                    )}
-                  </div>
+                  )}
 
                   <div className="pt-3 border-t border-slate-900/8 dark:border-white/8 flex items-center justify-between gap-2">
                     <Link
@@ -668,13 +735,28 @@ export default function LibraryPage() {
                         </button>
                       </div>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteColId(col.id)}
-                        className="min-h-[36px] px-2 rounded-lg text-xs text-slate-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
-                      >
-                        Delete
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingColId(col.id);
+                            setEditColName(col.name);
+                            setEditColDesc(col.description);
+                          }}
+                          aria-label={`Rename ${col.name}`}
+                          className="min-h-[34px] px-2 rounded-lg text-xs text-slate-500 hover:text-[#0A1124] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3" aria-hidden="true" />
+                          <span>Rename</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteColId(col.id)}
+                          className="min-h-[34px] px-2 rounded-lg text-xs text-slate-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     )}
                   </div>
                 </SurfaceCard>

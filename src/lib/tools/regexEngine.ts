@@ -104,6 +104,9 @@ export const REGEX_PRESETS: RegexPreset[] = [
 
 const ALLOWED_FLAGS = new Set(['g', 'i', 'm', 's', 'u']);
 const MAX_MATCHES = 500;
+const MAX_INPUT_LENGTH = 100_000;
+// Detects obvious catastrophic nested quantifiers like (a+)+ or (.*)* that can freeze browsers
+const NESTED_QUANTIFIER_PATTERN = /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)[+*]/;
 
 export function sanitizeRegexFlags(flags: string): string {
   const unique = new Set<string>();
@@ -122,6 +125,21 @@ export function evaluateRegexPattern(
   const flags = sanitizeRegexFlags(flagsInput);
   if (!pattern) {
     return { ok: true, matches: [], truncated: false, replacedText: text };
+  }
+
+  if (text.length > MAX_INPUT_LENGTH) {
+    return {
+      ok: false,
+      error: `Test text exceeds the ${MAX_INPUT_LENGTH.toLocaleString()}-character safety limit for live browser evaluation.`,
+    };
+  }
+
+  if (NESTED_QUANTIFIER_PATTERN.test(pattern)) {
+    return {
+      ok: false,
+      error:
+        'Pattern contains nested quantifiers (such as (a+)+) that can cause catastrophic backtracking and freeze the browser. Simplify the quantifier first.',
+    };
   }
 
   let regex: RegExp;

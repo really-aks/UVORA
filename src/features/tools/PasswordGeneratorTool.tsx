@@ -247,7 +247,11 @@ export default function PasswordGeneratorTool() {
             ))}
           </div>
 
-          {auditReport.warnings.length > 0 ? (
+          {!auditCandidate ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Enter a password above to run a local strength and pattern check.
+            </p>
+          ) : auditReport.warnings.length > 0 ? (
             <div className="space-y-1.5">
               {auditReport.warnings.map((w) => (
                 <p
