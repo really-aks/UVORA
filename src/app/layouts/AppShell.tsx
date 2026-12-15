@@ -8,6 +8,7 @@ import { TopContextBar } from '../../components/navigation/TopContextBar';
 import { AuroraBackground } from '../../components/ui/AuroraBackground';
 import { useDocumentMetadata } from '../../hooks/useDocumentMetadata';
 import { useAppUI } from '../providers/AppUIContext';
+import { ErrorBoundary } from './ErrorBoundary';
 
 /**
  * UVORA Application Shell
@@ -65,14 +66,16 @@ export function AppShell() {
           id="main-content"
           className="flex-1 w-full max-w-[1140px] mx-auto px-4 sm:px-6 pt-3.5 md:pt-6"
         >
-          <motion.div
-            key={pathname}
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <Outlet />
-          </motion.div>
+          <ErrorBoundary resetKey={pathname} variant="route">
+            <motion.div
+              key={pathname}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <Outlet />
+            </motion.div>
+          </ErrorBoundary>
         </main>
 
         <Footer />

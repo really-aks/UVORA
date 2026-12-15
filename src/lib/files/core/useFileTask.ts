@@ -27,12 +27,14 @@ export function useFileTask<TResult = unknown>(): UseFileTaskReturn<TResult> {
     createInitialTaskSnapshot<TResult>()
   );
   const activeHandleRef = useRef<ManagedTaskHandle<TResult> | null>(null);
+  const runIdRef = useRef(0);
   const mountedRef = useRef(true);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      runIdRef.current += 1;
       activeHandleRef.current?.cancel();
       activeHandleRef.current = null;
     };
@@ -43,8 +45,10 @@ export function useFileTask<TResult = unknown>(): UseFileTaskReturn<TResult> {
   }, []);
 
   const reset = useCallback(() => {
-    activeHandleRef.current?.cancel();
+    runIdRef.current += 1;
+    const previousHandle = activeHandleRef.current;
     activeHandleRef.current = null;
+    previousHandle?.cancel();
     if (mountedRef.current) {
       setSnapshot(createInitialTaskSnapshot<TResult>());
     }
@@ -55,16 +59,22 @@ export function useFileTask<TResult = unknown>(): UseFileTaskReturn<TResult> {
       executor: (ctx: ManagedTaskContext) => Promise<TResult>,
       initialStageLabel = 'Processing…'
     ) => {
-      activeHandleRef.current?.cancel();
+      const runId = ++runIdRef.current;
+      const previousHandle = activeHandleRef.current;
+      activeHandleRef.current = null;
+      previousHandle?.cancel();
+
       const handle = runManagedFileTask<TResult>(executor, {
         initialStageLabel,
         onSnapshot: (next) => {
-          if (mountedRef.current && activeHandleRef.current === handle) {
+          if (mountedRef.current && runIdRef.current === runId) {
             setSnapshot(next);
           }
         },
       });
-      activeHandleRef.current = handle;
+      if (mountedRef.current && runIdRef.current === runId) {
+        activeHandleRef.current = handle;
+      }
       return handle.promise;
     },
     []

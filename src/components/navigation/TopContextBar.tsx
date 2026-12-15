@@ -6,6 +6,7 @@ import {
   getSectionById,
   isValidSpaceId,
 } from '../../data/platformData';
+import { getFileProductCapabilityByRoute } from '../../lib/files/core/capabilityRegistry';
 import type { ThemeMode } from '../../theme/tokens';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { UvoraEmblem } from '../ui/UvoraBrand';
@@ -16,14 +17,14 @@ interface TopContextBarProps {
   onOpenSearch: () => void;
 }
 
-interface RouteMeta {
+export interface RouteMeta {
   title: string;
   mobileTitle: string;
   parentPath?: string;
   crumbs: { label: string; to?: string }[];
 }
 
-function getRouteMeta(rawPathname: string): RouteMeta {
+export function getRouteMeta(rawPathname: string): RouteMeta {
   const pathname = normalizePathname(rawPathname);
 
   if (pathname === '/') {
@@ -54,6 +55,21 @@ function getRouteMeta(rawPathname: string): RouteMeta {
       if (slug) {
         const entry = getEntryBySpaceAndSlug(spaceId, slug);
         if (!entry || entry.spaceId !== spaceId) {
+          if (spaceId === 'tools') {
+            const capability = getFileProductCapabilityByRoute(pathname);
+            if (capability) {
+              return {
+                title: capability.title,
+                mobileTitle: space.title,
+                parentPath: `/spaces/${spaceId}`,
+                crumbs: [
+                  { label: 'Spaces', to: '/spaces' },
+                  { label: space.title, to: `/spaces/${spaceId}` },
+                  { label: capability.title },
+                ],
+              };
+            }
+          }
           return {
             title: 'Page Not Found',
             mobileTitle: 'Not Found',

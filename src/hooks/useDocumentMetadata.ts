@@ -4,12 +4,13 @@ import { useLibrary } from '../app/providers/LibraryContext';
 import { normalizePathname } from '../app/routing/navState';
 import { getEntryBySpaceAndSlug, getSectionById } from '../data/platformData';
 import { isValidSpaceId } from '../data/spaces';
+import { getFileProductCapabilityByRoute } from '../lib/files/core/capabilityRegistry';
 
 const DEFAULT_TITLE = 'UVORA — One place. Endless possibilities.';
 const DEFAULT_DESCRIPTION =
   'UVORA is a unified digital workspace uniting interactive browser tools, structured education, technology guides, explore pathways, answers, and reusable resources.';
 
-function resolveRouteMetadata(
+export function resolveRouteMetadata(
   pathname: string,
   search: string,
   collections: ReadonlyArray<{ id: string; name: string; description: string }>
@@ -56,6 +57,15 @@ function resolveRouteMetadata(
             title: `${entry.title} · ${space.title} · UVORA`,
             description: entry.summary,
           };
+        }
+        if (spaceCandidate === 'tools') {
+          const capability = getFileProductCapabilityByRoute(normalized);
+          if (capability) {
+            return {
+              title: `${capability.title} · ${space.title} · UVORA`,
+              description: capability.summary,
+            };
+          }
         }
         return {
           title: `Entry Not Found · ${space.title} · UVORA`,

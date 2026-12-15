@@ -374,3 +374,19 @@ export function getFileProductsForFormat(
     (product) => product.acceptsAnyFile || product.acceptedFormats.includes(format)
   );
 }
+
+/**
+ * Looks up an active dedicated File Studio product by its normalized route path
+ * (e.g., `/spaces/tools/pdf-viewer`). Planned (unimplemented) Group 1.4 products
+ * are intentionally excluded so they do not masquerade as live routes.
+ */
+export function getFileProductCapabilityByRoute(
+  routePath: string
+): FileProductCapability | undefined {
+  const normalized = routePath.replace(/\/+$/, '') || '/';
+  return FILE_STUDIO_PRODUCT_LIST.find(
+    (product) =>
+      product.implementationStatus === 'active' &&
+      product.routePath === normalized
+  );
+}

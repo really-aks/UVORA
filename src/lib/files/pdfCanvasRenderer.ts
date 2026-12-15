@@ -1,11 +1,11 @@
 /**
- * Local visual PDF canvas renderer powered by `pdfjs-dist`.
+ * Local visual PDF canvas renderer powered by `pdfjs-dist` (legacy build).
  * Lazily imported ONLY when a PDF file is active in the File Workspace so the main
  * application bundle stays small and fast on mobile connections.
- * Bundles the official PDF.js worker locally via Vite `?url` (zero external CDN requests).
+ * Shares the exact same legacy runtime and local Vite-bundled worker as
+ * `pdfDocumentEngine.ts` (zero duplicate PDF.js bundles, zero external CDN requests,
+ * broad Android/Safari compatibility).
  */
-
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 export interface PdfVisualDocumentHandle {
   pageCount: number;
@@ -28,10 +28,12 @@ let workerConfigured = false;
 export async function loadPdfVisualDocument(
   buffer: ArrayBuffer
 ): Promise<PdfVisualDocumentHandle> {
-  const pdfjs = await import('pdfjs-dist');
+  const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
 
-  if (!workerConfigured) {
-    pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+  if (isBrowser && !workerConfigured) {
+    const workerModule = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url');
+    pdfjs.GlobalWorkerOptions.workerSrc = workerModule.default;
     workerConfigured = true;
   }
 

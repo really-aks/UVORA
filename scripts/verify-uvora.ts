@@ -5,14 +5,26 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import React from 'react';
 import JSZip from 'jszip';
 import { PDFDocument, StandardFonts, degrees } from 'pdf-lib';
+import {
+  CHUNK_RELOAD_COOLDOWN_MS,
+  CHUNK_RELOAD_STORAGE_KEY,
+  attemptGuardedChunkReload,
+  canAttemptChunkReload,
+  formatSafeErrorDiagnostics,
+  installVitePreloadErrorRecovery,
+  isChunkLoadError,
+  sanitizeDiagnosticMessage,
+} from '../src/app/chunkRecovery';
 import {
   getActivePrimaryNav,
   getActiveSpaceId,
   isSidebarMoreActive,
   isSidebarSettingsActive,
 } from '../src/app/routing/navState';
+import { getRouteMeta } from '../src/components/navigation/TopContextBar';
 import {
   classifyPointerGesture,
   computeContinuousScrubPosition,
@@ -30,6 +42,7 @@ import {
   resetDockScrollForRoute,
   stepDockScrollState,
 } from '../src/hooks/useAdaptiveDockScroll';
+import { resolveRouteMetadata } from '../src/hooks/useDocumentMetadata';
 import { evaluateKeyboardObstruction } from '../src/hooks/useKeyboardObstruction';
 import {
   csvTableToJsonObjects,
@@ -75,6 +88,7 @@ import {
   evaluateZipSafety,
   getDeviceFileLimits,
   getFileProductCapability,
+  getFileProductCapabilityByRoute,
   getFileProductsByGroup,
   getFileProductsForFormat,
   ingestBrowserFiles,
@@ -85,6 +99,7 @@ import {
   sanitizeDownloadFilename,
   sanitizeZipEntryName,
   throwIfAborted,
+  useFileTask,
   validateZipEntryPath,
   type IntakeFileLike,
   type TaskProgress,
@@ -4317,6 +4332,505 @@ async function runSuite(): Promise<void> {
       emptyImgRes.rejectedError?.code === 'EMPTY_FILE' &&
       convertViewSrc.includes('validateAndReadImageFilesPreRead(files,'),
     'Group 1.3 Defect 6 Regression: oversized, over-batch, over-count, and empty images are rejected strictly before arrayBuffer() is called'
+  );
+
+  // =========================================================================
+  // 15. P0 PRODUCTION STABILITY REMEDIATION REGRESSIONS
+  // =========================================================================
+
+  // 15A. Actual React hook-level regression tests for useFileTask (TDZ, snapshots, cancel, stale-run, reset, unmount)
+  function mountReactHookForTest<T>(useHook: () => T) {
+    type EffectRecord = {
+      deps: unknown[] | undefined;
+      create: () => void | (() => void);
+      cleanup?: void | (() => void);
+    };
+    const internals = (
+      React as unknown as {
+        __CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE: { H: unknown };
+      }
+    ).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+
+    const slots: unknown[] = [];
+    const pendingEffects: Array<{ idx: number; create: () => void | (() => void); deps: unknown[] | undefined }> = [];
+    let cursor = 0;
+    let mounted = true;
+    let renderCount = 0;
+    let currentValue!: T;
+
+    const depsChanged = (prev: unknown[] | undefined, next: unknown[] | undefined) => {
+      if (!prev || !next || prev.length !== next.length) return true;
+      for (let i = 0; i < prev.length; i += 1) {
+        if (!Object.is(prev[i], next[i])) return true;
+      }
+      return false;
+    };
+
+    const dispatcher = {
+      useState<S>(initial: S | (() => S)) {
+        const idx = cursor++;
+        if (!(idx in slots)) {
+          slots[idx] = typeof initial === 'function' ? (initial as () => S)() : initial;
+        }
+        const setState = (next: S | ((prev: S) => S)) => {
+          const prev = slots[idx] as S;
+          const resolved = typeof next === 'function' ? (next as (p: S) => S)(prev) : next;
+          if (!Object.is(prev, resolved)) {
+            slots[idx] = resolved;
+            if (mounted) render();
+          }
+        };
+        return [slots[idx] as S, setState] as const;
+      },
+      useRef<R>(initial: R) {
+        const idx = cursor++;
+        if (!(idx in slots)) {
+          slots[idx] = { current: initial };
+        }
+        return slots[idx] as { current: R };
+      },
+      useCallback<F extends (...args: never[]) => unknown>(fn: F, deps: unknown[]) {
+        const idx = cursor++;
+        const prev = slots[idx] as { fn: F; deps: unknown[] } | undefined;
+        if (!prev || depsChanged(prev.deps, deps)) {
+          slots[idx] = { fn, deps };
+        }
+        return (slots[idx] as { fn: F }).fn;
+      },
+      useEffect(create: () => void | (() => void), deps?: unknown[]) {
+        const idx = cursor++;
+        const prev = slots[idx] as EffectRecord | undefined;
+        if (!prev || depsChanged(prev.deps, deps)) {
+          pendingEffects.push({ idx, create, deps });
+        }
+      },
+    };
+
+    const render = () => {
+      cursor = 0;
+      const prevDispatcher = internals.H;
+      internals.H = dispatcher;
+      try {
+        currentValue = useHook();
+        renderCount += 1;
+      } finally {
+        internals.H = prevDispatcher;
+      }
+      while (pendingEffects.length > 0) {
+        const eff = pendingEffects.shift()!;
+        const existing = slots[eff.idx] as EffectRecord | undefined;
+        if (existing?.cleanup) existing.cleanup();
+        const cleanup = eff.create();
+        slots[eff.idx] = { deps: eff.deps, create: eff.create, cleanup };
+      }
+    };
+
+    render();
+
+    return {
+      get current() {
+        return currentValue;
+      },
+      get renderCount() {
+        return renderCount;
+      },
+      unmount() {
+        mounted = false;
+        for (const slot of slots) {
+          if (slot && typeof slot === 'object' && 'cleanup' in slot) {
+            const rec = slot as EffectRecord;
+            if (typeof rec.cleanup === 'function') rec.cleanup();
+          }
+        }
+      },
+    };
+  }
+
+  // 15A-1: Initial state, synchronous 'running' snapshot without TDZ crash, progress, and success
+  const hook1 = mountReactHookForTest(() => useFileTask<string>());
+  check(
+    hook1.current.snapshot.phase === 'idle' && !hook1.current.isBusy,
+    'P0 useFileTask Hook: initializes in idle phase with isBusy=false'
+  );
+
+  let releaseRun1!: (value: string) => void;
+  let capturedCtx1: { reportProgress: (completed: number, total: number, label: string) => void } | null = null;
+  let syncTdzError: unknown = null;
+  let run1Promise: Promise<unknown> | null = null;
+  try {
+    run1Promise = hook1.current.run(
+      (ctx) =>
+        new Promise<string>((resolve) => {
+          capturedCtx1 = ctx;
+          releaseRun1 = resolve;
+        }),
+      'Inspecting file…'
+    );
+  } catch (err) {
+    syncTdzError = err;
+  }
+
+  check(
+    syncTdzError === null &&
+      hook1.current.snapshot.phase === 'running' &&
+      hook1.current.snapshot.progress?.stageLabel === 'Inspecting file…' &&
+      hook1.current.isBusy === true,
+    'P0 useFileTask Hook: run() emits synchronous initial running snapshot without ReferenceError TDZ crash'
+  );
+
+  (capturedCtx1 as { reportProgress: (completed: number, total: number, label: string) => void } | null)?.reportProgress(
+    3,
+    5,
+    'Computing SHA-256…'
+  );
+  check(
+    hook1.current.snapshot.phase === 'running' &&
+      hook1.current.snapshot.progress?.percent === 60 &&
+      hook1.current.snapshot.progress?.stageLabel === 'Computing SHA-256…',
+    'P0 useFileTask Hook: progress updates re-render hook state accurately'
+  );
+
+  releaseRun1('sha256-ok');
+  await run1Promise;
+  check(
+    hook1.current.snapshot.phase === 'succeeded' &&
+      hook1.current.snapshot.result === 'sha256-ok' &&
+      hook1.current.isBusy === false,
+    'P0 useFileTask Hook: resolves into succeeded state with result and isBusy=false'
+  );
+
+  // 15A-2: Failure propagation
+  const hookFailSnap = await hook1.current.run(async () => {
+    throw new UvoraFileError(createStructuredFileError('CORRUPT_INPUT', 'Damaged payload'));
+  }, 'Validating…');
+  check(
+    hookFailSnap.phase === 'failed' &&
+      hook1.current.snapshot.phase === 'failed' &&
+      hook1.current.snapshot.error?.code === 'CORRUPT_INPUT' &&
+      hook1.current.isBusy === false,
+    'P0 useFileTask Hook: captures structured UvoraFileError into failed state'
+  );
+
+  // 15A-3: Cancellation & cleanup
+  let cancelCleanupCalled = false;
+  const cancelRunPromise = hook1.current.run(async (ctx) => {
+    ctx.registerCleanup(() => {
+      cancelCleanupCalled = true;
+    });
+    await new Promise((r) => setTimeout(r, 40));
+    throwIfAborted(ctx.signal);
+    return 'never-reached';
+  }, 'Running cancellable task…');
+  hook1.current.cancel();
+  const cancelledSnap = await cancelRunPromise;
+  check(
+    cancelledSnap.phase === 'cancelled' &&
+      hook1.current.snapshot.phase === 'cancelled' &&
+      hook1.current.snapshot.error?.code === 'CANCELLED' &&
+      cancelCleanupCalled &&
+      hook1.current.isBusy === false,
+    'P0 useFileTask Hook: cancel() aborts active task, triggers cleanup, and updates React state to cancelled'
+  );
+
+  // 15A-4: Overlapping stale-run protection
+  let finishStale!: (v: string) => void;
+  let finishFresh!: (v: string) => void;
+  let staleAborted = false;
+  const stalePromise = hook1.current.run(
+    (ctx) =>
+      new Promise<string>((resolve) => {
+        ctx.signal.addEventListener('abort', () => {
+          staleAborted = true;
+        });
+        finishStale = resolve;
+      }),
+    'Stale run 1'
+  );
+  const freshPromise = hook1.current.run(
+    () =>
+      new Promise<string>((resolve) => {
+        finishFresh = resolve;
+      }),
+    'Fresh run 2'
+  );
+  check(
+    staleAborted &&
+      hook1.current.snapshot.phase === 'running' &&
+      hook1.current.snapshot.progress?.stageLabel === 'Fresh run 2',
+    'P0 useFileTask Hook: starting overlapping run cancels prior run and reflects only the newest run'
+  );
+  finishStale('stale-result');
+  await stalePromise;
+  check(
+    hook1.current.snapshot.phase === 'running' &&
+      hook1.current.snapshot.progress?.stageLabel === 'Fresh run 2',
+    'P0 useFileTask Hook: late settlement of cancelled stale run does not overwrite newer active run'
+  );
+  finishFresh('fresh-result');
+  await freshPromise;
+  check(
+    hook1.current.snapshot.phase === 'succeeded' &&
+      hook1.current.snapshot.result === 'fresh-result',
+    'P0 useFileTask Hook: newest overlapping run commits its succeeded result cleanly'
+  );
+
+  // 15A-5: reset() while busy returns to idle without cancelled overwrite
+  const resetBusyPromise = hook1.current.run(async (ctx) => {
+    await new Promise((r) => setTimeout(r, 30));
+    throwIfAborted(ctx.signal);
+    return 'should-not-commit';
+  }, 'Busy before reset');
+  hook1.current.reset();
+  await resetBusyPromise;
+  check(
+    hook1.current.snapshot.phase === 'idle' && hook1.current.isBusy === false,
+    'P0 useFileTask Hook: reset() during an active task cancels it and keeps hook state cleanly idle'
+  );
+
+  // 15A-6: Unmount cancels active task and suppresses post-unmount state updates
+  let unmountAborted = false;
+  let unmountSettle!: (v: string) => void;
+  const unmountPromise = hook1.current.run(
+    (ctx) =>
+      new Promise<string>((resolve) => {
+        ctx.signal.addEventListener('abort', () => {
+          unmountAborted = true;
+        });
+        unmountSettle = resolve;
+      }),
+    'Active before unmount'
+  );
+  const rendersBeforeUnmount = hook1.renderCount;
+  hook1.unmount();
+  unmountSettle('post-unmount');
+  await unmountPromise;
+  check(
+    unmountAborted && hook1.renderCount === rendersBeforeUnmount,
+    'P0 useFileTask Hook: unmount cancels active task and emits zero post-unmount React state updates'
+  );
+
+  // 15B. Stale-chunk deployment recovery & ErrorBoundary regressions
+  check(
+    isChunkLoadError(new TypeError('Failed to fetch dynamically imported module: https://uvora.pages.dev/assets/ToolsPage-abc.js')) &&
+      isChunkLoadError(new Error('Importing a module script failed.')) &&
+      isChunkLoadError(new Error('Unable to preload CSS for /assets/ToolsPage-abc.css')) &&
+      isChunkLoadError({ name: 'ChunkLoadError', message: 'Loading chunk 4 failed' }) &&
+      !isChunkLoadError(new ReferenceError("Cannot access 'handle' before initialization")) &&
+      !isChunkLoadError(new Error('Regular rendering bug')),
+    'P0 ChunkRecovery: accurately distinguishes chunk/preload errors from normal runtime errors'
+  );
+
+  const memStore = new Map<string, string>();
+  const chunkMockStorage = {
+    getItem: (k: string) => memStore.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      memStore.set(k, v);
+    },
+    removeItem: (k: string) => {
+      memStore.delete(k);
+    },
+  };
+  let reloadCount = 0;
+  const t0 = 1_700_000_000_000;
+  const firstReload = attemptGuardedChunkReload({
+    pathname: '/spaces/tools',
+    storage: chunkMockStorage,
+    reload: () => {
+      reloadCount += 1;
+    },
+    now: t0,
+  });
+  const secondImmediateReload = attemptGuardedChunkReload({
+    pathname: '/spaces/tools',
+    storage: chunkMockStorage,
+    reload: () => {
+      reloadCount += 1;
+    },
+    now: t0 + 2_000,
+  });
+  const differentPathReload = attemptGuardedChunkReload({
+    pathname: '/spaces/tools/pdf-viewer',
+    storage: chunkMockStorage,
+    reload: () => {
+      reloadCount += 1;
+    },
+    now: t0 + 3_000,
+  });
+  const afterCooldownReload = attemptGuardedChunkReload({
+    pathname: '/spaces/tools/pdf-viewer',
+    storage: chunkMockStorage,
+    reload: () => {
+      reloadCount += 1;
+    },
+    now: t0 + 3_000 + CHUNK_RELOAD_COOLDOWN_MS + 100,
+  });
+  check(
+    firstReload === true &&
+      secondImmediateReload === false &&
+      differentPathReload === true &&
+      afterCooldownReload === true &&
+      reloadCount === 3 &&
+      memStore.has(CHUNK_RELOAD_STORAGE_KEY) &&
+      !canAttemptChunkReload('/spaces/tools/pdf-viewer', chunkMockStorage, t0 + 3_000 + CHUNK_RELOAD_COOLDOWN_MS + 200),
+    'P0 ChunkRecovery: one-shot guarded reload prevents infinite reload loops while allowing fresh path or post-cooldown recovery'
+  );
+
+  const redactedMsg = sanitizeDiagnosticMessage(
+    'Failed loading blob:https://uvora.pages.dev/secret-id?token=abc and data:application/pdf;base64,JVBERi0xLjQ='
+  );
+  const safeDiag = formatSafeErrorDiagnostics(
+    new TypeError('Failed to fetch dynamically imported module: /assets/ToolsPage-old.js?secret=1'),
+    { pathname: '/spaces/tools?q=private', source: 'vite:preloadError' }
+  );
+  check(
+    !redactedMsg.includes('JVBERi0') &&
+      !redactedMsg.includes('token=abc') &&
+      redactedMsg.includes('blob:[redacted]') &&
+      redactedMsg.includes('data:[redacted]') &&
+      safeDiag.code === 'UVORA-CHUNK-LOAD' &&
+      safeDiag.route === '/spaces/tools' &&
+      !safeDiag.message.includes('secret=1'),
+    'P0 ChunkRecovery: production error diagnostics redact blob/data URIs and query parameters'
+  );
+
+  // Test installVitePreloadErrorRecovery listener dispatch + preventDefault + loop suppression
+  const listenerStore = new Map<string, string>();
+  const listenerStorage = {
+    getItem: (k: string) => listenerStore.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      listenerStore.set(k, v);
+    },
+  };
+  let preloadReloadCalls = 0;
+  const preloadListeners: Array<(ev: Event) => void> = [];
+  const fakeWindow = {
+    location: {
+      pathname: '/spaces/tools',
+      reload: () => {
+        preloadReloadCalls += 1;
+      },
+    },
+    addEventListener: (name: string, fn: (ev: Event) => void) => {
+      if (name === 'vite:preloadError') preloadListeners.push(fn);
+    },
+    removeEventListener: (name: string, fn: (ev: Event) => void) => {
+      if (name === 'vite:preloadError') {
+        const idx = preloadListeners.indexOf(fn);
+        if (idx >= 0) preloadListeners.splice(idx, 1);
+      }
+    },
+  } as unknown as Window;
+
+  const uninstallPreload = installVitePreloadErrorRecovery(fakeWindow, {
+    storage: listenerStorage,
+  });
+  let ev1Prevented = false;
+  let ev2Prevented = false;
+  for (const fn of [...preloadListeners]) {
+    fn({
+      payload: new TypeError('Failed to fetch dynamically imported module'),
+      preventDefault: () => {
+        ev1Prevented = true;
+      },
+    } as unknown as Event);
+  }
+  for (const fn of [...preloadListeners]) {
+    fn({
+      payload: new TypeError('Failed to fetch dynamically imported module'),
+      preventDefault: () => {
+        ev2Prevented = true;
+      },
+    } as unknown as Event);
+  }
+  uninstallPreload();
+
+  const mainTsxSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/main.tsx'), 'utf8');
+  const appShellSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/app/layouts/AppShell.tsx'), 'utf8');
+  const errorBoundarySrc = fs.readFileSync(path.resolve(process.cwd(), 'src/app/layouts/ErrorBoundary.tsx'), 'utf8');
+  check(
+    preloadReloadCalls === 1 &&
+      ev1Prevented &&
+      !ev2Prevented &&
+      preloadListeners.length === 0 &&
+      mainTsxSrc.includes('installVitePreloadErrorRecovery()') &&
+      appShellSrc.includes('<ErrorBoundary resetKey={pathname} variant="route">') &&
+      errorBoundarySrc.includes('componentDidUpdate') &&
+      errorBoundarySrc.includes('isChunkLoadError'),
+    'P0 ChunkRecovery: vite:preloadError reloads once, prevents loop on repeat, and AppShell mounts route-scoped resetting ErrorBoundary'
+  );
+
+  // 15C. Cloudflare Pages asset 404 fallback & caching rules
+  const redirectsExists = fs.existsSync(path.resolve(process.cwd(), 'public/_redirects'));
+  const root404Exists = fs.existsSync(path.resolve(process.cwd(), 'public/404.html'));
+  const assets404Exists = fs.existsSync(path.resolve(process.cwd(), 'public/assets/404.html'));
+  const fonts404Exists = fs.existsSync(path.resolve(process.cwd(), 'public/fonts/404.html'));
+  const headersContent = fs.readFileSync(path.resolve(process.cwd(), 'public/_headers'), 'utf8');
+  check(
+    !redirectsExists &&
+      !root404Exists &&
+      assets404Exists &&
+      fonts404Exists &&
+      headersContent.includes('Cache-Control: public, max-age=0, must-revalidate') &&
+      headersContent.includes('/index.html') &&
+      headersContent.includes('/assets/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable') &&
+      headersContent.includes('/assets/404.html\n  ! Cache-Control\n  Cache-Control: no-store') &&
+      headersContent.includes('/fonts/404.html\n  ! Cache-Control\n  Cache-Control: no-store'),
+    'P0 Cloudflare Pages: native SPA fallback preserved (no root 404.html, no catch-all _redirects), subdirectory 404.html returns 404 for missing assets, and headers revalidate HTML while scoping immutable strictly to /assets/*'
+  );
+
+  // 15D. Legacy PDF.js migration (single legacy bundle across entire app)
+  const pdfCanvasRendererSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/lib/files/pdfCanvasRenderer.ts'),
+    'utf8'
+  );
+  check(
+    pdfCanvasRendererSrc.includes("pdfjs-dist/legacy/build/pdf.mjs") &&
+      pdfCanvasRendererSrc.includes("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url") &&
+      !pdfCanvasRendererSrc.includes("pdfjs-dist/build/pdf.worker") &&
+      !pdfCanvasRendererSrc.includes("import('pdfjs-dist')"),
+    'P0 PDF.js Legacy Migration: pdfCanvasRenderer uses official legacy build and legacy local worker matching pdfDocumentEngine'
+  );
+
+  // 15E. Dedicated Group 1.1–1.3 route titles & breadcrumbs regressions
+  const expectedDedicatedRoutes: Array<{ path: string; expectedTitlePart: string }> = [
+    { path: '/spaces/tools/file-inspector-hash', expectedTitlePart: 'File Type & Checksum Inspector' },
+    { path: '/spaces/tools/zip-archive-studio', expectedTitlePart: 'ZIP Archive Inspector & Builder' },
+    { path: '/spaces/tools/pdf-viewer', expectedTitlePart: 'PDF Viewer & Reader' },
+    { path: '/spaces/tools/pdf-organizer', expectedTitlePart: 'PDF Organizer (Merge, Split & Reorder)' },
+    { path: '/spaces/tools/pdf-markup', expectedTitlePart: 'PDF Annotate, Stamp, Watermark & Page Numbers' },
+    { path: '/spaces/tools/pdf-convert', expectedTitlePart: 'PDF ↔ Images & Text/Markdown Converter' },
+  ];
+
+  for (const item of expectedDedicatedRoutes) {
+    const cap = getFileProductCapabilityByRoute(item.path);
+    const docMeta = resolveRouteMetadata(item.path, '', []);
+    const barMeta = getRouteMeta(item.path);
+    check(
+      cap !== undefined &&
+        docMeta.title === `${item.expectedTitlePart} · Tools · UVORA` &&
+        !docMeta.title.includes('Not Found') &&
+        barMeta.title === item.expectedTitlePart &&
+        barMeta.mobileTitle === 'Tools' &&
+        barMeta.parentPath === '/spaces/tools' &&
+        barMeta.crumbs.length === 3 &&
+        barMeta.crumbs[0].label === 'Spaces' &&
+        barMeta.crumbs[1].label === 'Tools' &&
+        barMeta.crumbs[2].label === item.expectedTitlePart,
+      `P0 Route Metadata: ${item.path} resolves accurate title and breadcrumbs`
+    );
+  }
+
+  // Confirm planned Group 1.4 routes and truly nonexistent routes still resolve as Not Found
+  const planned14Meta = resolveRouteMetadata('/spaces/tools/document-reader', '', []);
+  const nonexistentMeta = getRouteMeta('/spaces/tools/does-not-exist-xyz');
+  const existingToolMeta = resolveRouteMetadata('/spaces/tools/universal-file-workspace', '', []);
+  check(
+    getFileProductCapabilityByRoute('/spaces/tools/document-reader') === undefined &&
+      planned14Meta.title.includes('Entry Not Found') &&
+      nonexistentMeta.title === 'Page Not Found' &&
+      existingToolMeta.title.includes('Universal File Workspace') &&
+      !existingToolMeta.title.includes('Not Found'),
+    'P0 Route Metadata: preserves existing tool routes while keeping planned Group 1.4 and unknown routes honestly Not Found'
   );
 
   console.log(`UVORA VERIFICATION SUITE PASSED: ${passed} assertions verified.`);
