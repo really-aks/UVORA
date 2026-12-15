@@ -6,3 +6,11 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Local AI Studio checkpoints, caches, and temporary artifacts
+.aistudio/
+.vite/
+.cache/
+*.tsbuildinfo
+*.tmp
+*.bak
