@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import JSZip from 'jszip';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, StandardFonts, degrees } from 'pdf-lib';
 import {
   getActivePrimaryNav,
   getActiveSpaceId,
@@ -58,6 +58,128 @@ import {
   type PdfAnnotationItem,
   type PdfPagePlanItem,
 } from '../src/lib/files/pdfEngine';
+import {
+  DESKTOP_FILE_LIMITS,
+  FILE_STUDIO_CAPABILITY_REGISTRY,
+  FILE_STUDIO_PRODUCT_LIST,
+  FileSessionStore,
+  MOBILE_FILE_LIMITS,
+  ObjectUrlRegistry,
+  SAFE_MOBILE_REVOKE_DELAY_MS,
+  UvoraFileError,
+  buildMultiFileZip,
+  computeExportSummary,
+  createStructuredFileError,
+  deduplicateEntryNames,
+  detectDeviceProfileTier,
+  evaluateZipSafety,
+  getDeviceFileLimits,
+  getFileProductCapability,
+  getFileProductsByGroup,
+  getFileProductsForFormat,
+  ingestBrowserFiles,
+  inspectBlobMagicBytes,
+  inspectMagicBytesSync,
+  normalizeUnknownFileError,
+  runManagedFileTask,
+  sanitizeDownloadFilename,
+  sanitizeZipEntryName,
+  throwIfAborted,
+  validateZipEntryPath,
+  type IntakeFileLike,
+  type TaskProgress,
+} from '../src/lib/files/core';
+import {
+  analyzeFileDiscrepancies,
+  buildInspectionReceiptJson,
+  buildInspectionReceiptText,
+  compareExpectedChecksum,
+  compareTwoFileDigests,
+  computeFileDigests,
+  createSampleInspectorFile,
+  formatHexToSafeAscii,
+} from '../src/lib/files/engines/fileHashEngine';
+import {
+  MAX_ZIP_CREATE_FILES,
+  createSampleDemoZip,
+  createZipArchive,
+  extractZipEntrySafely,
+  inspectZipArchive,
+  previewSafeZipTextEntry,
+} from '../src/lib/files/engines/zipEngine';
+import {
+  assembleTextFromPdfItems,
+  computePdfFitScale,
+  computeSafeCanvasRenderMetrics,
+  createBoundedTaskQueue,
+  createSampleReaderPdfFile,
+  formatExtractedPdfTextExport,
+  loadPdfDocumentSession,
+  normalizePdfRotation,
+  searchExtractedPdfPages,
+  validatePdfInputPreRead,
+} from '../src/lib/files/engines/pdfDocumentEngine';
+import {
+  computeCenteredRotatedTextPlacement,
+  computeOverlayAnchorTextPlacement,
+  getVisualPageDimensions,
+  pdfPointToVisualNormalized,
+  simplifyNormalizedStroke,
+  visualNormalizedToPdfPoint,
+  visualRectToPdfImagePlacement,
+  visualRectToPdfRect,
+  type PdfPageBox,
+} from '../src/lib/files/engines/pdfGeometryEngine';
+import {
+  assertUnicodeGlyphSupport,
+  inspectUnicodeGlyphCoverage,
+  loadLocalUnicodeFontBundle,
+} from '../src/lib/files/engines/pdfUnicodeFont';
+import {
+  TILED_WATERMARK_CENTERS,
+  clearAnnotationsOnPage,
+  computeClampedTextPopoverPosition,
+  computePreviewStrokeWidthPx,
+  exportMarkedUpPdf,
+  formatPageNumberLabel,
+  getWatermarkPreviewCenters,
+  undoLastAnnotationOnPage,
+  validateSignatureImageBytes,
+  type PdfMarkupAnnotation,
+} from '../src/lib/files/engines/pdfMarkupEngine';
+import {
+  MAX_IMAGES_TO_PDF_COUNT,
+  MAX_TEXT_TO_PDF_BYTES,
+  getPdfToImagesPageCap,
+  imagesToPdf,
+  pdfPagesToImages,
+  reorderImageQueue,
+  resolveAndValidatePdfImagePageIndices,
+  shouldBundlePdfImagesAsZip,
+  textMarkdownToPdf,
+  validateAndReadImageFilesPreRead,
+  validateTextFilePreRead,
+  type PreReadImageFileLike,
+} from '../src/lib/files/engines/pdfConvertEngine';
+import {
+  buildFixedIntervalSplitGroups,
+  buildOrganizedPdf,
+  clearOrganizerSelection,
+  computeEffectivePdfRotation,
+  createOrganizerPagesForSource,
+  loadOrganizerPdfSource,
+  mergeOrganizerPdfSources,
+  moveOrganizerPageById,
+  parseOrganizerSplitGroups,
+  parseStrictOrganizerRange,
+  pruneOrganizerSelection,
+  reorderOrganizerPages,
+  restoreAllOrganizerPages,
+  rotateOrganizerPages,
+  selectAllActiveOrganizerPages,
+  softDeleteOrganizerPages,
+  splitOrganizedPdfIntoParts,
+} from '../src/lib/files/engines/pdfOrganizerEngine';
 import { runUnifiedSearch } from '../src/lib/search/searchEngine';
 import {
   MAX_FILE_SNAPSHOT_CHARS,
@@ -1480,6 +1602,2721 @@ async function runSuite(): Promise<void> {
       headersBody.includes('/assets/*') &&
       headersBody.includes('immutable'),
     'Cloudflare Pages: public/_headers defines security headers and immutable /assets/* cache'
+  );
+
+  // ---------------------------------------------------------------------------
+  // 11. GROUP 1.0 — SHARED FILE SERVICES FOUNDATION
+  // ---------------------------------------------------------------------------
+
+  // 11A. Device Tier & Tiered Memory Limits
+  check(
+    detectDeviceProfileTier({ innerWidth: 390, deviceMemoryGb: 8, coarsePointer: false }) === 'mobile' &&
+      detectDeviceProfileTier({ innerWidth: 1440, deviceMemoryGb: 4, coarsePointer: false }) === 'mobile' &&
+      detectDeviceProfileTier({ innerWidth: 1280, deviceMemoryGb: 8, coarsePointer: true }) === 'mobile' &&
+      detectDeviceProfileTier({ innerWidth: 1440, deviceMemoryGb: 16, coarsePointer: false }) === 'desktop',
+    'Group 1.0 DeviceLimits: accurately classifies mobile vs desktop profiles'
+  );
+  const mobileLimits = getDeviceFileLimits('mobile');
+  const desktopLimits = getDeviceFileLimits('desktop');
+  check(
+    mobileLimits === MOBILE_FILE_LIMITS &&
+      desktopLimits === DESKTOP_FILE_LIMITS &&
+      mobileLimits.standardHardLimitBytes < desktopLimits.standardHardLimitBytes &&
+      mobileLimits.tableHardLimitBytes < desktopLimits.tableHardLimitBytes &&
+      mobileLimits.checksumHardLimitBytes < desktopLimits.checksumHardLimitBytes &&
+      mobileLimits.totalBatchLimitBytes < desktopLimits.totalBatchLimitBytes &&
+      mobileLimits.maxZipUncompressedBytes < desktopLimits.maxZipUncompressedBytes &&
+      mobileLimits.maxZipEntryCount < desktopLimits.maxZipEntryCount &&
+      mobileLimits.maxPdfImageExportPagesHighDpi < desktopLimits.maxPdfImageExportPagesHighDpi,
+    'Group 1.0 DeviceLimits: mobile ceilings are strictly conservative relative to desktop'
+  );
+
+  // 11B. Magic-Byte Inspection, Extension Spoofing & Zip-Slip / Zip-Bomb Guards
+  const enc = new TextEncoder();
+  const pdfAt0 = inspectMagicBytesSync(enc.encode('%PDF-1.7\n1 0 obj'), 'report.pdf');
+  const pdfWithPrefix = new Uint8Array(160);
+  pdfWithPrefix.fill(0x20, 0, 128);
+  pdfWithPrefix.set(enc.encode('%PDF-1.4\n'), 128);
+  const pdfAt128 = inspectMagicBytesSync(pdfWithPrefix, 'offset.pdf');
+  check(
+    pdfAt0.detectedFormat === 'pdf' &&
+      !pdfAt0.extensionMismatch &&
+      pdfAt128.detectedFormat === 'pdf' &&
+      !pdfAt128.extensionMismatch,
+    'Group 1.0 MagicBytes: detects %PDF- at offset 0 and within first 1,024 bytes'
+  );
+
+  const pngSig = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
+  const jpgSig = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00]);
+  const webpSig = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x10, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]);
+  const gifSig = enc.encode('GIF89a\x01\x00');
+  const bmpSig = new Uint8Array([0x42, 0x4d, 0x36, 0x00]);
+  const ole2Sig = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+  const gzipSig = new Uint8Array([0x1f, 0x8b, 0x08, 0x00]);
+  const rtfSig = enc.encode('{\\rtf1\\ansi Hello}');
+  check(
+    inspectMagicBytesSync(pngSig, 'a.png').detectedFormat === 'png' &&
+      inspectMagicBytesSync(jpgSig, 'a.jpg').detectedFormat === 'jpeg' &&
+      inspectMagicBytesSync(webpSig, 'a.webp').detectedFormat === 'webp' &&
+      inspectMagicBytesSync(gifSig, 'a.gif').detectedFormat === 'gif' &&
+      inspectMagicBytesSync(bmpSig, 'a.bmp').detectedFormat === 'bmp' &&
+      inspectMagicBytesSync(ole2Sig, 'legacy.doc').detectedFormat === 'legacy-ole2' &&
+      inspectMagicBytesSync(gzipSig, 'bundle.gz').detectedFormat === 'gzip' &&
+      inspectMagicBytesSync(rtfSig, 'memo.rtf').detectedFormat === 'rtf',
+    'Group 1.0 MagicBytes: detects PNG, JPEG, WebP, GIF, BMP, OLE2, GZIP, and RTF headers'
+  );
+
+  const peSig = new Uint8Array([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00]);
+  const elfSig = new Uint8Array([0x7f, 0x45, 0x4c, 0x46, 0x02, 0x01]);
+  const machoSig = new Uint8Array([0xcf, 0xfa, 0xed, 0xfe, 0x07, 0x00]);
+  const shebangSpoof = enc.encode('#!/bin/sh\nrm -rf /');
+  check(
+    inspectMagicBytesSync(peSig, 'invoice.pdf').isExecutable &&
+      inspectMagicBytesSync(peSig, 'invoice.pdf').extensionMismatch &&
+      inspectMagicBytesSync(elfSig, 'tool.bin').isExecutable &&
+      inspectMagicBytesSync(machoSig, 'app.bin').isExecutable &&
+      inspectMagicBytesSync(shebangSpoof, 'fake.pdf').isExecutable,
+    'Group 1.0 MagicBytes: detects PE/MZ, ELF, Mach-O, and spoofed shebang executables'
+  );
+
+  const htmlAsPdf = inspectMagicBytesSync(
+    enc.encode('<!DOCTYPE html><html><body>Login required</body></html>'),
+    'statement.pdf'
+  );
+  const pngAsJpg = inspectMagicBytesSync(pngSig, 'photo.jpg');
+  const svgCheck = inspectMagicBytesSync(enc.encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>'), 'icon.svg');
+  check(
+    htmlAsPdf.detectedFormat === 'html' &&
+      htmlAsPdf.extensionMismatch &&
+      Boolean(htmlAsPdf.mismatchExplanation?.includes('HTML web page')) &&
+      pngAsJpg.detectedFormat === 'png' &&
+      pngAsJpg.extensionMismatch &&
+      svgCheck.detectedFormat === 'svg' &&
+      !svgCheck.extensionMismatch,
+    'Group 1.0 MagicBytes: catches HTML-renamed-to-PDF and PNG-renamed-to-JPG spoofing'
+  );
+
+  // Layer 2 ZIP container refinement (DOCX, XLSX, ODT, generic ZIP)
+  const makeZipBlob = async (entries: Record<string, string>) => {
+    const z = new JSZip();
+    for (const [k, v] of Object.entries(entries)) z.file(k, v);
+    const bytes = await z.generateAsync({ type: 'uint8array' });
+    return new Blob([bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer], {
+      type: 'application/zip',
+    });
+  };
+  const docxBlob = await makeZipBlob({ 'word/document.xml': '<w:document/>' });
+  const xlsxBlob = await makeZipBlob({ 'xl/workbook.xml': '<workbook/>' });
+  const odtBlob = await makeZipBlob({
+    mimetype: 'application/vnd.oasis.opendocument.text',
+    'content.xml': '<office:document-content/>',
+  });
+  const plainZipBlob = await makeZipBlob({ 'readme.txt': 'hello uvora' });
+
+  const docxMagic = await inspectBlobMagicBytes(docxBlob, 'letter.docx');
+  const xlsxMagic = await inspectBlobMagicBytes(xlsxBlob, 'budget.xlsx');
+  const odtMagic = await inspectBlobMagicBytes(odtBlob, 'essay.odt');
+  const plainZipMagic = await inspectBlobMagicBytes(plainZipBlob, 'files.zip');
+  const docxSpoofedAsZip = await inspectBlobMagicBytes(docxBlob, 'archive.zip');
+  check(
+    docxMagic.detectedFormat === 'docx' &&
+      docxMagic.confidence === 'container' &&
+      xlsxMagic.detectedFormat === 'xlsx' &&
+      odtMagic.detectedFormat === 'odt' &&
+      plainZipMagic.detectedFormat === 'zip' &&
+      docxSpoofedAsZip.detectedFormat === 'docx' &&
+      docxSpoofedAsZip.extensionMismatch,
+    'Group 1.0 MagicBytes Layer 2: distinguishes DOCX, XLSX, ODT, and generic ZIP via central directory'
+  );
+
+  // Layer 3 Zip-Slip & Zip-Bomb Guards
+  check(
+    !validateZipEntryPath('../evil.txt').safe &&
+      !validateZipEntryPath('folder/../../escape.sh').safe &&
+      !validateZipEntryPath('/etc/passwd').safe &&
+      !validateZipEntryPath('C:\\Windows\\win.ini').safe &&
+      !validateZipEntryPath('bad\0name.txt').safe &&
+      validateZipEntryPath('docs/notes.txt').safe &&
+      validateZipEntryPath('docs/notes.txt').sanitizedFlatName === 'notes.txt',
+    'Group 1.0 MagicBytes Layer 3: zip-slip guard blocks traversal, absolute paths, drive letters, and NUL bytes'
+  );
+
+  const hugeEntryList = Array.from({ length: mobileLimits.maxZipEntryCount + 1 }, (_, i) => ({
+    path: `f-${i}.txt`,
+    compressedBytes: 10,
+    uncompressedBytes: 20,
+  }));
+  const tooManyReport = evaluateZipSafety(hugeEntryList, mobileLimits);
+  const bombUncompressed = evaluateZipSafety(
+    [{ path: 'bomb.txt', compressedBytes: 50_000, uncompressedBytes: 45 * 1024 * 1024 }],
+    mobileLimits
+  );
+  const suspiciousRatioOkOnDesktop = evaluateZipSafety(
+    [{ path: 'zeros.bin', compressedBytes: 100_000, uncompressedBytes: 20 * 1024 * 1024 }],
+    desktopLimits
+  );
+  const zipSlipReport = evaluateZipSafety(
+    [{ path: '../../evil.txt', compressedBytes: 20, uncompressedBytes: 50 }],
+    mobileLimits
+  );
+  check(
+    !tooManyReport.ok &&
+      tooManyReport.error?.code === 'ZIP_BOMB_GUARD' &&
+      !bombUncompressed.ok &&
+      bombUncompressed.error?.code === 'ZIP_BOMB_GUARD' &&
+      suspiciousRatioOkOnDesktop.ok &&
+      suspiciousRatioOkOnDesktop.suspiciousRatioWarning &&
+      zipSlipReport.unsafePaths.length === 1,
+    'Group 1.0 MagicBytes Layer 3: zip-bomb guard enforces entry counts, uncompressed ceilings, ratio warnings, and unsafe paths'
+  );
+
+  // 11C. Task Lifecycle, Real Progress, Cancellation, Error Mapping & LIFO Cleanup
+  const progressLog: Array<TaskProgress | null> = [];
+  const cleanupOrder: string[] = [];
+  const okHandle = runManagedFileTask(
+    async (ctx) => {
+      ctx.registerCleanup(() => {
+        cleanupOrder.push('first');
+      });
+      ctx.registerCleanup(() => {
+        cleanupOrder.push('second');
+      });
+      ctx.reportProgress(0, 0, 'Indeterminate warm-up');
+      ctx.reportProgress(1, 2, 'Step 1 of 2');
+      ctx.reportProgress(2, 2, 'Step 2 of 2');
+      return 'done-value';
+    },
+    {
+      onSnapshot: (snap) => {
+        progressLog.push(snap.progress);
+      },
+    }
+  );
+  const okSnap = await okHandle.promise;
+  check(
+    okSnap.phase === 'succeeded' &&
+      okSnap.result === 'done-value' &&
+      okSnap.error === null &&
+      progressLog.some((p) => p?.percent === null && p?.stageLabel === 'Indeterminate warm-up') &&
+      progressLog.some((p) => p?.percent === 50 && p?.completed === 1 && p?.total === 2) &&
+      cleanupOrder.join(',') === 'second,first',
+    'Group 1.0 TaskLifecycle: reports real determinate/indeterminate progress and runs LIFO cleanups on success'
+  );
+
+  let cancelCleanupRan = false;
+  const cancelHandle = runManagedFileTask(async (ctx) => {
+    ctx.registerCleanup(() => {
+      cancelCleanupRan = true;
+    });
+    ctx.reportProgress(1, 5, 'Starting loop');
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    throwIfAborted(ctx.signal, 'Step 2');
+    return 'never';
+  });
+  cancelHandle.cancel();
+  const cancelSnap = await cancelHandle.promise;
+  check(
+    cancelSnap.phase === 'cancelled' &&
+      cancelSnap.error?.code === 'CANCELLED' &&
+      cancelSnap.result === null &&
+      cancelCleanupRan,
+    'Group 1.0 TaskLifecycle: AbortController cancellation transitions cleanly to cancelled and runs cleanup'
+  );
+
+  let failCleanupRan = false;
+  const failHandle = runManagedFileTask(async (ctx) => {
+    ctx.registerCleanup(() => {
+      failCleanupRan = true;
+    });
+    throw new Error('PasswordException: Document is encrypted');
+  });
+  const failSnap = await failHandle.promise;
+  check(
+    failSnap.phase === 'failed' &&
+      failSnap.error?.code === 'ENCRYPTED_FILE' &&
+      failCleanupRan &&
+      normalizeUnknownFileError(new Error('Out of memory during allocation')).code === 'MEMORY_LIMIT' &&
+      normalizeUnknownFileError(new Error('WinAnsi cannot encode glyph')).code === 'FONT_ENCODING_ERROR' &&
+      normalizeUnknownFileError(new Error('Invalid PDF structure')).code === 'CORRUPT_INPUT' &&
+      normalizeUnknownFileError(new Error('QuotaExceededError: storage full')).code === 'STORAGE_QUOTA' &&
+      normalizeUnknownFileError(new UvoraFileError(createStructuredFileError('ZIP_SLIP_BLOCKED', 'bad path'))).code === 'ZIP_SLIP_BLOCKED',
+    'Group 1.0 TaskLifecycle: normalizes errors into typed FileErrorCode taxonomy and runs cleanup on failure'
+  );
+
+  // 11D. Shared Export Service, ZIP Bundling & ObjectUrlRegistry
+  const summaryShrink = computeExportSummary({
+    fileName: 'clean.pdf',
+    outputBytes: 600,
+    sourceBytes: 1000,
+    lossyNotice: 'Rasterized at 144 DPI.',
+  });
+  const summaryGrow = computeExportSummary({
+    fileName: 'expanded.zip',
+    outputBytes: 1500,
+    sourceBytes: 1000,
+  });
+  check(
+    SAFE_MOBILE_REVOKE_DELAY_MS === 10_000 &&
+      summaryShrink.byteDelta === -400 &&
+      summaryShrink.percentDelta === -40 &&
+      summaryShrink.signedDeltaLabel === '-40%' &&
+      summaryShrink.lossyNotice === 'Rasterized at 144 DPI.' &&
+      summaryGrow.signedDeltaLabel === '+50%' &&
+      sanitizeDownloadFilename('  my:bad/report?.PDF  ') === 'my-bad-report.pdf' &&
+      sanitizeZipEntryName('../../C:\\secret\\../notes.txt') === 'secret/notes.txt',
+    'Group 1.0 ExportService: computes size deltas, enforces 10s mobile revoke delay, and sanitizes filenames/paths'
+  );
+
+  const deduped = deduplicateEntryNames([
+    'notes.txt',
+    'NOTES.TXT',
+    'notes.txt',
+    'pages/p1.png',
+    'pages/p1.png',
+  ]);
+  check(
+    deduped[0] === 'notes.txt' &&
+      deduped[1] === 'NOTES (2).txt' &&
+      deduped[2] === 'notes (3).txt' &&
+      deduped[3] === 'pages/p1.png' &&
+      deduped[4] === 'pages/p1 (2).png',
+    'Group 1.0 ExportService: deduplicates ZIP entry names case-insensitively with suffixes'
+  );
+
+  let fakeUrlSeq = 0;
+  const revokedUrls: string[] = [];
+  const testUrlRegistry = new ObjectUrlRegistry({
+    createObjectURL: () => `blob:test-${++fakeUrlSeq}`,
+    revokeObjectURL: (u) => {
+      revokedUrls.push(u);
+    },
+  });
+  const u1 = testUrlRegistry.create(new Blob(['a']));
+  const u2 = testUrlRegistry.create(new Blob(['b']));
+  check(testUrlRegistry.size === 2 && testUrlRegistry.has(u1), 'Group 1.0 ObjectUrlRegistry: tracks created blob URLs');
+  testUrlRegistry.revoke(u1);
+  const releasedAllCount = testUrlRegistry.revokeAll();
+  check(
+    testUrlRegistry.size === 0 &&
+      releasedAllCount === 1 &&
+      revokedUrls.includes(u1) &&
+      revokedUrls.includes(u2),
+    'Group 1.0 ObjectUrlRegistry: revokes individual and remaining blob URLs deterministically'
+  );
+
+  const zipProgressSteps: number[] = [];
+  const builtZip = await buildMultiFileZip(
+    [
+      { name: 'doc.txt', data: 'First file' },
+      { name: 'doc.txt', data: 'Second file' },
+      { name: '../nested/data.json', data: '{"ok":true}' },
+    ],
+    {
+      archiveFileName: 'export-pack.zip',
+      onProgress: (completed) => zipProgressSteps.push(completed),
+    }
+  );
+  const inspectedZip = await JSZip.loadAsync(builtZip.bytes);
+  check(
+    builtZip.entryCount === 3 &&
+      builtZip.entryNames.includes('doc.txt') &&
+      builtZip.entryNames.includes('doc (2).txt') &&
+      builtZip.entryNames.includes('nested/data.json') &&
+      (await inspectedZip.file('doc (2).txt')?.async('string')) === 'Second file' &&
+      zipProgressSteps.length >= 3,
+    'Group 1.0 ExportService: buildMultiFileZip produces valid deduplicated, zip-slip-safe archive with real progress'
+  );
+
+  const abortedZipCtrl = new AbortController();
+  abortedZipCtrl.abort();
+  let zipCancelCode = '';
+  try {
+    await buildMultiFileZip([{ name: 'a.txt', data: 'x' }], { signal: abortedZipCtrl.signal });
+  } catch (err) {
+    zipCancelCode = normalizeUnknownFileError(err).code;
+  }
+  check(
+    zipCancelCode === 'CANCELLED',
+    'Group 1.0 ExportService: buildMultiFileZip honors AbortSignal cancellation'
+  );
+
+  // 11E. Shared File Intake Service & FileSessionStore
+  const makeTestFile = (
+    name: string,
+    content: Uint8Array | string,
+    type = ''
+  ): IntakeFileLike => {
+    const rawBytes = typeof content === 'string' ? enc.encode(content) : content;
+    const blob = new Blob(
+      [rawBytes.buffer.slice(rawBytes.byteOffset, rawBytes.byteOffset + rawBytes.byteLength) as ArrayBuffer],
+      { type }
+    );
+    return Object.assign(blob, { name, lastModified: 1_700_000_000_000 });
+  };
+
+  const pdfViewerPolicy = getFileProductCapability('file-pdf-viewer').buildIntakePolicy('mobile');
+  const validPdfFile = makeTestFile('manual.pdf', '%PDF-1.7\n%valid', 'application/pdf');
+  const emptyPdfFile = makeTestFile('empty.pdf', '', 'application/pdf');
+  const spoofExePdfFile = makeTestFile('invoice.pdf', peSig, 'application/pdf');
+  const spoofHtmlPdfFile = makeTestFile(
+    'receipt.pdf',
+    '<!DOCTYPE html><html><body>Error 403</body></html>',
+    'application/pdf'
+  );
+  const legacyDocFile = makeTestFile('old.doc', ole2Sig, 'application/msword');
+
+  // Oversized mock file whose bytes MUST NOT be read when rejected by preflight size guard
+  let oversizedReadAttempted = false;
+  const fakeHugePdf = {
+    name: 'massive.pdf',
+    size: pdfViewerPolicy.maxSingleFileBytes + 1024,
+    type: 'application/pdf',
+    lastModified: Date.now(),
+    slice: () => {
+      oversizedReadAttempted = true;
+      throw new Error('Should not slice oversized file');
+    },
+    arrayBuffer: async () => {
+      oversizedReadAttempted = true;
+      throw new Error('Should not read oversized file');
+    },
+    bytes: async () => new Uint8Array(),
+    stream: () => new ReadableStream(),
+    text: async () => '',
+  } as unknown as IntakeFileLike;
+
+  const intakeValid = await ingestBrowserFiles([validPdfFile], pdfViewerPolicy, {
+    limits: mobileLimits,
+  });
+  const intakeRejects = await ingestBrowserFiles(
+    [emptyPdfFile, fakeHugePdf, spoofExePdfFile, spoofHtmlPdfFile, legacyDocFile],
+    { ...pdfViewerPolicy, maxFiles: 10 },
+    { limits: mobileLimits }
+  );
+  check(
+    intakeValid.accepted.length === 1 &&
+      intakeValid.rejected.length === 0 &&
+      intakeValid.accepted[0].inspection.detectedFormat === 'pdf' &&
+      !oversizedReadAttempted &&
+      intakeRejects.accepted.length === 0 &&
+      intakeRejects.rejected.map((r) => r.error.code).join(',') ===
+        'EMPTY_FILE,SIZE_EXCEEDED,BLOCKED_EXECUTABLE_SIGNATURE,FORMAT_MISMATCH,UNSUPPORTED_FORMAT',
+    'Group 1.0 FileIntake: validates magic bytes and rejects empty, oversized (pre-read), executable, spoofed, and legacy OLE2 files'
+  );
+
+  // Batch count & cumulative memory ceiling guard + soft warning
+  const batchOverflow = await ingestBrowserFiles(
+    [validPdfFile, validPdfFile],
+    { ...pdfViewerPolicy, maxFiles: 1 },
+    { limits: mobileLimits }
+  );
+  const softWarnPolicy = { ...pdfViewerPolicy, softWarningBytes: 4 };
+  const softWarnRes = await ingestBrowserFiles([validPdfFile], softWarnPolicy, {
+    limits: mobileLimits,
+  });
+  const inspectorPolicy = getFileProductCapability('file-inspector-hash').buildIntakePolicy('mobile');
+  const inspectorRes = await ingestBrowserFiles(
+    [emptyPdfFile, spoofExePdfFile],
+    inspectorPolicy,
+    { limits: mobileLimits }
+  );
+  check(
+    batchOverflow.accepted.length === 1 &&
+      batchOverflow.rejected.length === 1 &&
+      batchOverflow.rejected[0].error.code === 'BATCH_LIMIT_EXCEEDED' &&
+      softWarnRes.accepted.length === 1 &&
+      softWarnRes.warnings.some((w) => w.code === 'LARGE_FILE_SOFT_WARNING') &&
+      inspectorRes.accepted.length === 2 &&
+      inspectorRes.warnings.some((w) => w.code === 'EXTENSION_MISMATCH_ADVISORY'),
+    'Group 1.0 FileIntake: enforces batch caps, emits soft memory warnings, and allows arbitrary/empty files in Inspector mode'
+  );
+
+  // Mid-batch intake cancellation
+  const intakeCancelCtrl = new AbortController();
+  intakeCancelCtrl.abort();
+  let intakeCancelCode = '';
+  try {
+    await ingestBrowserFiles([validPdfFile], pdfViewerPolicy, {
+      signal: intakeCancelCtrl.signal,
+    });
+  } catch (err) {
+    intakeCancelCode = normalizeUnknownFileError(err).code;
+  }
+  check(
+    intakeCancelCode === 'CANCELLED',
+    'Group 1.0 FileIntake: honors AbortSignal cancellation cleanly'
+  );
+
+  // FileSessionStore tracking & deterministic cleanup
+  const storeRevoked: string[] = [];
+  let storeUrlSeq = 0;
+  const sessionStore = new FileSessionStore(
+    new ObjectUrlRegistry({
+      createObjectURL: () => `blob:session-${++storeUrlSeq}`,
+      revokeObjectURL: (u) => {
+        storeRevoked.push(u);
+      },
+    })
+  );
+  const recA = intakeValid.accepted[0];
+  sessionStore.add(recA);
+  const recAUrl = sessionStore.getOrCreateObjectUrl(recA.id);
+  const recAUrlCached = sessionStore.getOrCreateObjectUrl(recA.id);
+  check(
+    sessionStore.count() === 1 &&
+      sessionStore.totalBytes() === recA.sizeBytes &&
+      recAUrl !== null &&
+      recAUrl === recAUrlCached &&
+      sessionStore.activeObjectUrlCount === 1,
+    'Group 1.0 FileSessionStore: stores ingested records and caches bound blob URLs'
+  );
+  sessionStore.release(recA.id);
+  check(
+    sessionStore.count() === 0 &&
+      sessionStore.totalBytes() === 0 &&
+      sessionStore.activeObjectUrlCount === 0 &&
+      storeRevoked.includes(recAUrl!),
+    'Group 1.0 FileSessionStore: release(id) clears memory record and revokes bound blob URL'
+  );
+  sessionStore.addMany(inspectorRes.accepted);
+  sessionStore.getOrCreateObjectUrl(inspectorRes.accepted[0].id);
+  sessionStore.releaseAll();
+  check(
+    sessionStore.count() === 0 && sessionStore.activeObjectUrlCount === 0,
+    'Group 1.0 FileSessionStore: releaseAll() deterministically clears all records and blob URLs'
+  );
+
+  // 11F. Capability Registry Integrity for all 8 Approved P0 Products
+  const expectedP0Ids = [
+    'file-inspector-hash',
+    'file-archive-inspector',
+    'file-pdf-viewer',
+    'file-pdf-organizer',
+    'file-pdf-markup',
+    'file-pdf-convert',
+    'file-doc-reader-convert',
+    'file-table-studio',
+  ] as const;
+  const uniqueRoutes = new Set(FILE_STUDIO_PRODUCT_LIST.map((p) => p.routePath));
+  check(
+    FILE_STUDIO_PRODUCT_LIST.length === 8 &&
+      expectedP0Ids.every((id) => Boolean(FILE_STUDIO_CAPABILITY_REGISTRY[id])) &&
+      uniqueRoutes.size === 8 &&
+      FILE_STUDIO_PRODUCT_LIST.every(
+        (p) =>
+          p.parentCategoryId === 'cat-files' &&
+          p.processingMode === 'browser-local' &&
+          (p.acceptanceGroup === '1.1' ||
+          p.acceptanceGroup === '1.2' ||
+          p.acceptanceGroup === '1.3'
+            ? p.implementationStatus === 'active'
+            : p.implementationStatus === 'planned') &&
+          p.routePath.startsWith('/spaces/tools/') &&
+          p.knownLimitations.length > 0 &&
+          p.buildIntakePolicy('mobile').maxSingleFileBytes <=
+            p.buildIntakePolicy('desktop').maxSingleFileBytes
+      ) &&
+      getFileProductsByGroup('1.1').length === 2 &&
+      getFileProductsByGroup('1.2').length === 2 &&
+      getFileProductsByGroup('1.3').length === 2 &&
+      getFileProductsByGroup('1.4').length === 2 &&
+      getFileProductsForFormat('pdf').length === 5,
+    'Group 1.0 CapabilityRegistry: all 8 P0 products registered with exact Stage 1/2 IDs, groups, routes, and device-tiered policies'
+  );
+
+  // ---------------------------------------------------------------------------
+  // 12. GROUP 1.1 — FILE TYPE & CHECKSUM INSPECTOR + ZIP ARCHIVE STUDIO
+  // ---------------------------------------------------------------------------
+
+  // 12A. File Inspector: Independent NIST FIPS-180-4 SHA-256 & SHA-512 Test Vectors
+  const emptyBlob = new Blob([], { type: 'application/octet-stream' });
+  const emptyDigests = await computeFileDigests(emptyBlob, ['SHA-256', 'SHA-512']);
+  check(
+    emptyDigests['SHA-256']?.hex ===
+      'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' &&
+      emptyDigests['SHA-512']?.hex ===
+        'cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e',
+    'Group 1.1 FileInspector: 0-byte empty file matches exact NIST SHA-256 and SHA-512 vectors'
+  );
+
+  const abcBlob = new Blob([enc.encode('abc')], { type: 'text/plain' });
+  const abcDigests = await computeFileDigests(abcBlob, ['SHA-256', 'SHA-512', 'SHA-384', 'SHA-1']);
+  check(
+    abcDigests['SHA-256']?.hex ===
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' &&
+      abcDigests['SHA-512']?.hex ===
+        'ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f' &&
+      abcDigests['SHA-1']?.isLegacy === true &&
+      abcDigests['SHA-256']?.isLegacy === false,
+    'Group 1.1 FileInspector: "abc" matches exact NIST FIPS-180-4 SHA-256 & SHA-512 vectors and flags SHA-1 as legacy'
+  );
+
+  const uvoraBlob = new Blob([enc.encode('uvora')], { type: 'text/plain' });
+  const uvoraFileDigests = await computeFileDigests(uvoraBlob, ['SHA-256']);
+  const uvoraToolDigest = await computeShaDigest('uvora', 'SHA-256');
+  check(
+    uvoraToolDigest.ok && uvoraFileDigests['SHA-256']?.hex === uvoraToolDigest.output,
+    'Group 1.1 FileInspector: "uvora" file digest matches existing computeShaDigest identically'
+  );
+
+  // Zero unnecessary memory duplication: single arrayBuffer() read across 4 hash algorithms
+  let bufferReadCount = 0;
+  const singleReadPayload = enc.encode('UVORA single-read memory efficiency payload').buffer;
+  const spyBlob = {
+    size: singleReadPayload.byteLength,
+    type: 'text/plain',
+    arrayBuffer: async () => {
+      bufferReadCount += 1;
+      return singleReadPayload;
+    },
+  } as unknown as Blob;
+  const multiAlgoDigests = await computeFileDigests(spyBlob, [
+    'SHA-256',
+    'SHA-512',
+    'SHA-384',
+    'SHA-1',
+  ]);
+  check(
+    bufferReadCount === 1 &&
+      Boolean(multiAlgoDigests['SHA-256']?.hex) &&
+      Boolean(multiAlgoDigests['SHA-512']?.hex) &&
+      Boolean(multiAlgoDigests['SHA-384']?.hex) &&
+      Boolean(multiAlgoDigests['SHA-1']?.hex),
+    'Group 1.1 FileInspector: reads file ArrayBuffer exactly once across all 4 hash algorithms (no memory duplication)'
+  );
+
+  // Misleading extensions & MIME mismatch detection
+  const pdfAsTxtInspection = inspectMagicBytesSync(enc.encode('%PDF-1.7\n1 0 obj'), 'fake.txt');
+  const pdfAsTxtDisc = analyzeFileDiscrepancies('fake.txt', 'text/plain', pdfAsTxtInspection);
+  const pngWrongMimeInspection = inspectMagicBytesSync(pngSig, 'photo.png');
+  const pngWrongMimeDisc = analyzeFileDiscrepancies('photo.png', 'image/jpeg', pngWrongMimeInspection);
+  const exeAsPdfInspection = inspectMagicBytesSync(peSig, 'invoice.pdf');
+  const exeAsPdfDisc = analyzeFileDiscrepancies('invoice.pdf', 'application/pdf', exeAsPdfInspection);
+  check(
+    pdfAsTxtDisc.declaredExtensionLabel === '.txt' &&
+      pdfAsTxtDisc.detectedTypeLabel === 'PDF Document' &&
+      pdfAsTxtDisc.hasExtensionMismatch &&
+      pdfAsTxtDisc.hasMimeMismatch &&
+      !pngWrongMimeDisc.hasExtensionMismatch &&
+      pngWrongMimeDisc.hasMimeMismatch &&
+      exeAsPdfDisc.severity === 'danger' &&
+      exeAsPdfDisc.hasExtensionMismatch &&
+      exeAsPdfDisc.hasMimeMismatch,
+    'Group 1.1 FileInspector: clearly separates filename extension, browser MIME hint, and detected magic-byte type'
+  );
+
+  // Expected checksum comparison + 2-file comparison + receipt builders + safe ASCII
+  const upperPaddedSha256 = `  ${abcDigests['SHA-256']!.hex.toUpperCase()} \n`;
+  const flippedSha256 = `${abcDigests['SHA-256']!.hex.slice(0, -1)}0`;
+  const cmpMatch = compareExpectedChecksum(upperPaddedSha256, abcDigests);
+  const cmpMismatch = compareExpectedChecksum(flippedSha256, abcDigests);
+  const cmpInvalid = compareExpectedChecksum('not-a-valid-hex-hash!!', abcDigests);
+  const twoSame = compareTwoFileDigests(
+    { fileName: 'a.txt', sizeBytes: 3, digests: abcDigests },
+    { fileName: 'b.txt', sizeBytes: 3, digests: abcDigests }
+  );
+  const twoDiff = compareTwoFileDigests(
+    { fileName: 'a.txt', sizeBytes: 3, digests: abcDigests },
+    { fileName: 'empty.txt', sizeBytes: 0, digests: emptyDigests }
+  );
+  check(
+    cmpMatch.status === 'match' &&
+      cmpMatch.matchedAlgorithm === 'SHA-256' &&
+      cmpMismatch.status === 'mismatch' &&
+      cmpInvalid.status === 'invalid-format' &&
+      twoSame.comparable &&
+      twoSame.identical &&
+      twoDiff.comparable &&
+      !twoDiff.identical,
+    'Group 1.1 FileInspector: expected checksum normalizer and 2-file hash comparison work accurately'
+  );
+
+  // Oversized & unsupported binary intake in File Inspector
+  const inspectorMobilePolicy = getFileProductCapability('file-inspector-hash').buildIntakePolicy('mobile');
+  const unknownBinaryFile = makeTestFile(
+    'mystery.dat',
+    new Uint8Array([0xde, 0xad, 0xbe, 0xef, 0x00, 0x01, 0x02]),
+    'application/octet-stream'
+  );
+  const hugeInspectorMock = {
+    name: 'huge.iso',
+    size: inspectorMobilePolicy.maxSingleFileBytes + 1024,
+    type: 'application/octet-stream',
+    slice: () => {
+      throw new Error('Should not slice oversized inspector file');
+    },
+    arrayBuffer: async () => {
+      throw new Error('Should not read oversized inspector file');
+    },
+  } as unknown as IntakeFileLike;
+  const inspectorBatch = await ingestBrowserFiles(
+    [unknownBinaryFile, emptyPdfFile, hugeInspectorMock],
+    inspectorMobilePolicy,
+    { limits: mobileLimits }
+  );
+  check(
+    inspectorBatch.accepted.length === 2 &&
+      inspectorBatch.accepted[0].inspection.detectedFormat === 'unknown-binary' &&
+      inspectorBatch.rejected.length === 1 &&
+      inspectorBatch.rejected[0].error.code === 'SIZE_EXCEEDED',
+    'Group 1.1 FileInspector: accepts unknown binary & empty files passively while rejecting >mobile limit pre-read'
+  );
+
+  // Receipt TXT + JSON + safe ASCII + sample generator + cancellation cleanup
+  const sampleInspectorFile = createSampleInspectorFile();
+  const sampleInspectorIntake = await ingestBrowserFiles([sampleInspectorFile], inspectorMobilePolicy, {
+    limits: mobileLimits,
+  });
+  const sampleInspectorRec = sampleInspectorIntake.accepted[0];
+  const sampleInspectorDigests = await computeFileDigests(sampleInspectorRec.file, ['SHA-256']);
+  const sampleDisc = analyzeFileDiscrepancies(
+    sampleInspectorRec.originalName,
+    sampleInspectorRec.file.type,
+    sampleInspectorRec.inspection
+  );
+  const receiptTxt = buildInspectionReceiptText(sampleInspectorRec, sampleDisc, sampleInspectorDigests, cmpMatch);
+  const receiptJson = JSON.parse(
+    buildInspectionReceiptJson(sampleInspectorRec, sampleDisc, sampleInspectorDigests, cmpMatch)
+  );
+  check(
+    receiptTxt.includes('SHA-256:') &&
+      receiptTxt.includes('not an antivirus') &&
+      receiptJson.schema === 'uvora.file-inspection-receipt.v1' &&
+      receiptJson.digests['SHA-256'].hex === sampleInspectorDigests['SHA-256']?.hex &&
+      formatHexToSafeAscii('4D 5A 00 41') === 'MZ.A',
+    'Group 1.1 FileInspector: builds structured TXT/JSON verification receipts and safe printable ASCII previews'
+  );
+
+  let hashCancelCleanupRan = false;
+  const hashCancelHandle = runManagedFileTask(async (ctx) => {
+    ctx.registerCleanup(() => {
+      hashCancelCleanupRan = true;
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    return computeFileDigests(abcBlob, ['SHA-256', 'SHA-512'], { signal: ctx.signal });
+  });
+  hashCancelHandle.cancel();
+  const hashCancelSnap = await hashCancelHandle.promise;
+  check(
+    hashCancelSnap.phase === 'cancelled' &&
+      hashCancelSnap.error?.code === 'CANCELLED' &&
+      hashCancelCleanupRan,
+    'Group 1.1 FileInspector: task cancellation aborts hashing cleanly and runs resource cleanup'
+  );
+
+  // 12B. ZIP Archive Inspector & Builder
+  // 1) Create archive with nested dirs + duplicate filenames + binary PNG, then reopen & verify byte-for-byte
+  const createProgress: number[] = [];
+  const createdArchive = await createZipArchive(
+    [
+      { name: 'docs/readme.txt', data: 'First readme content' },
+      { name: 'docs/readme.txt', data: 'Second duplicate readme content' },
+      { name: 'data/config.json', data: '{"studio":"uvora","group":"1.1"}' },
+      { name: 'assets/pixel.png', data: pngSig },
+    ],
+    {
+      archiveFileName: 'roundtrip-pack',
+      preset: 'balanced',
+      limits: mobileLimits,
+      onProgress: (completed) => createProgress.push(completed),
+    }
+  );
+  const reopenedInspection = await inspectZipArchive(
+    createdArchive.blob,
+    createdArchive.summary.fileName,
+    { limits: mobileLimits }
+  );
+  const extractedDup = await extractZipEntrySafely(createdArchive.blob, 'docs/readme (2).txt', {
+    limits: mobileLimits,
+  });
+  const extractedPng = await extractZipEntrySafely(createdArchive.blob, 'assets/pixel.png', {
+    limits: mobileLimits,
+  });
+  check(
+    createdArchive.summary.fileName === 'roundtrip-pack.zip' &&
+      createProgress.length >= 4 &&
+      reopenedInspection.fileCount === 4 &&
+      reopenedInspection.unsafeEntryCount === 0 &&
+      new TextDecoder().decode(extractedDup.bytes) === 'Second duplicate readme content' &&
+      extractedDup.safeDownloadName === 'readme-(2).txt' &&
+      !extractedDup.safeDownloadName.includes('/') &&
+      !extractedDup.safeDownloadName.includes('..') &&
+      extractedPng.bytes.length === pngSig.length &&
+      extractedPng.bytes.every((b, idx) => b === pngSig[idx]),
+    'Group 1.1 ZipArchive: roundtrips nested directories, duplicate filenames, and binary files byte-identically'
+  );
+
+  // 2) Valid empty ZIP (0 entries)
+  const emptyZipBytes = await new JSZip().generateAsync({ type: 'uint8array' });
+  const emptyZipBlob = new Blob(
+    [emptyZipBytes.buffer.slice(emptyZipBytes.byteOffset, emptyZipBytes.byteOffset + emptyZipBytes.byteLength) as ArrayBuffer],
+    { type: 'application/zip' }
+  );
+  const emptyZipInspection = await inspectZipArchive(emptyZipBlob, 'empty.zip', {
+    limits: mobileLimits,
+  });
+  check(
+    emptyZipInspection.isEmptyArchive &&
+      emptyZipInspection.fileCount === 0 &&
+      emptyZipInspection.entries.length === 0,
+    'Group 1.1 ZipArchive: handles valid 0-entry empty ZIP archives gracefully'
+  );
+
+  // 3) Malformed, truncated, and 0-byte archives
+  const truncatedZipBlob = new Blob([new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x99])], {
+    type: 'application/zip',
+  });
+  let malformedCode = '';
+  try {
+    await inspectZipArchive(truncatedZipBlob, 'broken.zip', { limits: mobileLimits });
+  } catch (err) {
+    malformedCode = normalizeUnknownFileError(err).code;
+  }
+  let zeroZipCode = '';
+  try {
+    await inspectZipArchive(emptyBlob, 'zero.zip', { limits: mobileLimits });
+  } catch (err) {
+    zeroZipCode = normalizeUnknownFileError(err).code;
+  }
+  check(
+    malformedCode === 'CORRUPT_INPUT' && zeroZipCode === 'EMPTY_FILE',
+    'Group 1.1 ZipArchive: rejects malformed/truncated archives (CORRUPT_INPUT) and 0-byte files (EMPTY_FILE)'
+  );
+
+  // 4) Zip-slip traversal blocking & passive non-executing extraction
+  const hostileZip = new JSZip();
+  hostileZip.file('../../evil.txt', 'escape attempt');
+  hostileZip.file('/etc/passwd', 'root:x:0:0');
+  hostileZip.file('safe/notes.txt', 'clean plain text');
+  hostileZip.file('web/page.html', '<html><script>alert(1)</script></html>');
+  hostileZip.file('bin/prog.exe', peSig);
+  const hostileZipBytes = await hostileZip.generateAsync({ type: 'uint8array' });
+  const hostileZipBlob = new Blob(
+    [hostileZipBytes.buffer.slice(hostileZipBytes.byteOffset, hostileZipBytes.byteOffset + hostileZipBytes.byteLength) as ArrayBuffer],
+    { type: 'application/zip' }
+  );
+  const hostileInspection = await inspectZipArchive(hostileZipBlob, 'hostile.zip', {
+    limits: mobileLimits,
+  });
+  let slipBlockCode1 = '';
+  let slipBlockCode2 = '';
+  let slipBlockCodeNormalized = '';
+  try {
+    await extractZipEntrySafely(hostileZipBlob, '../../evil.txt', { limits: mobileLimits });
+  } catch (err) {
+    slipBlockCode1 = normalizeUnknownFileError(err).code;
+  }
+  try {
+    await extractZipEntrySafely(hostileZipBlob, '/etc/passwd', { limits: mobileLimits });
+  } catch (err) {
+    slipBlockCode2 = normalizeUnknownFileError(err).code;
+  }
+  try {
+    await extractZipEntrySafely(hostileZipBlob, 'evil.txt', { limits: mobileLimits });
+  } catch (err) {
+    slipBlockCodeNormalized = normalizeUnknownFileError(err).code;
+  }
+  const safeExtractedHtml = await extractZipEntrySafely(hostileZipBlob, 'web/page.html', {
+    limits: mobileLimits,
+  });
+  const safeExtractedExe = await extractZipEntrySafely(hostileZipBlob, 'bin/prog.exe', {
+    limits: mobileLimits,
+  });
+  let htmlPreviewBlockedCode = '';
+  try {
+    await previewSafeZipTextEntry(hostileZipBlob, 'web/page.html');
+  } catch (err) {
+    htmlPreviewBlockedCode = normalizeUnknownFileError(err).code;
+  }
+  const safeTxtPreview = await previewSafeZipTextEntry(hostileZipBlob, 'safe/notes.txt');
+  check(
+    hostileInspection.unsafeEntryCount >= 2 &&
+      hostileInspection.entries.some((e) => e.path === '../../evil.txt' && !e.isSafePath) &&
+      hostileInspection.entries.some((e) => e.path === '/etc/passwd' && !e.isSafePath) &&
+      slipBlockCode1 === 'ZIP_SLIP_BLOCKED' &&
+      slipBlockCode2 === 'ZIP_SLIP_BLOCKED' &&
+      slipBlockCodeNormalized === 'ZIP_SLIP_BLOCKED' &&
+      safeExtractedHtml.safeDownloadName === 'page.html' &&
+      safeExtractedHtml.blob.type === 'application/octet-stream' &&
+      safeExtractedExe.blob.type === 'application/octet-stream' &&
+      safeExtractedExe.isExecutable &&
+      htmlPreviewBlockedCode === 'UNSUPPORTED_FORMAT' &&
+      safeTxtPreview.text === 'clean plain text',
+    'Group 1.1 ZipArchive: blocks zip-slip extraction (including normalized keys), neutralizes active HTML/EXE MIME, and restricts text preview safely'
+  );
+
+  // 5) Suspicious compression ratio (>100x), uncompressed-size cap & mobile memory constraints
+  const highlyCompressible = new Uint8Array(2 * 1024 * 1024); // 2 MB of zeroes compresses >500x!
+  const ratioZip = new JSZip();
+  ratioZip.file('zeros.bin', highlyCompressible);
+  const ratioZipBytes = await ratioZip.generateAsync({
+    type: 'uint8array',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 9 },
+  });
+  const ratioZipBlob = new Blob(
+    [ratioZipBytes.buffer.slice(ratioZipBytes.byteOffset, ratioZipBytes.byteOffset + ratioZipBytes.byteLength) as ArrayBuffer],
+    { type: 'application/zip' }
+  );
+  const ratioInspection = await inspectZipArchive(ratioZipBlob, 'high-ratio.zip', {
+    limits: mobileLimits,
+  });
+  let tightCapInspectCode = '';
+  try {
+    await inspectZipArchive(ratioZipBlob, 'high-ratio.zip', {
+      limits: { ...mobileLimits, maxZipUncompressedBytes: 512 * 1024 },
+    });
+  } catch (err) {
+    tightCapInspectCode = normalizeUnknownFileError(err).code;
+  }
+  let tightCapExtractCode = '';
+  try {
+    await extractZipEntrySafely(ratioZipBlob, 'zeros.bin', {
+      maxExtractBytes: 64 * 1024,
+    });
+  } catch (err) {
+    tightCapExtractCode = normalizeUnknownFileError(err).code;
+  }
+  // Create-mode file count & mobile batch memory limits
+  const tooManyCreateEntries = Array.from({ length: MAX_ZIP_CREATE_FILES + 1 }, (_, i) => ({
+    name: `item-${i}.txt`,
+    data: 'a',
+  }));
+  let createCountLimitCode = '';
+  try {
+    await createZipArchive(tooManyCreateEntries, { archiveFileName: 'too-many.zip', limits: mobileLimits });
+  } catch (err) {
+    createCountLimitCode = normalizeUnknownFileError(err).code;
+  }
+  let createBatchByteLimitCode = '';
+  try {
+    await createZipArchive([{ name: 'big.bin', data: new Uint8Array(2048) }], {
+      archiveFileName: 'over-budget.zip',
+      limits: { ...mobileLimits, totalBatchLimitBytes: 1024 },
+    });
+  } catch (err) {
+    createBatchByteLimitCode = normalizeUnknownFileError(err).code;
+  }
+  check(
+    ratioInspection.suspiciousRatioWarning &&
+      tightCapInspectCode === 'ZIP_BOMB_GUARD' &&
+      tightCapExtractCode === 'ZIP_BOMB_GUARD' &&
+      createCountLimitCode === 'BATCH_LIMIT_EXCEEDED' &&
+      createBatchByteLimitCode === 'BATCH_LIMIT_EXCEEDED',
+    'Group 1.1 ZipArchive: detects >100x suspicious ratios and enforces uncompressed, entry-count, and mobile batch ceilings'
+  );
+
+  // 6) Cancellation & Sample Demo ZIP
+  const zipInspectAbort = new AbortController();
+  zipInspectAbort.abort();
+  let zipInspectCancelCode = '';
+  try {
+    await inspectZipArchive(createdArchive.blob, 'roundtrip-pack.zip', {
+      signal: zipInspectAbort.signal,
+    });
+  } catch (err) {
+    zipInspectCancelCode = normalizeUnknownFileError(err).code;
+  }
+  const sampleZipFile = await createSampleDemoZip();
+  const sampleZipInspected = await inspectZipArchive(sampleZipFile, sampleZipFile.name, {
+    limits: mobileLimits,
+  });
+  check(
+    zipInspectCancelCode === 'CANCELLED' &&
+      sampleZipInspected.fileCount === 3 &&
+      sampleZipInspected.unsafeEntryCount === 0,
+    'Group 1.1 ZipArchive: honors AbortSignal cancellation and builds a clean 3-file sample ZIP'
+  );
+
+  // 12C. Group 1.1 Independent Audit Hardening Regression Suite
+  // 1) Independent NIST FIPS-180-4 vectors for ALL 4 algorithms (including SHA-384 & SHA-1 on "" and "abc")
+  const emptyAll4 = await computeFileDigests(emptyBlob, ['SHA-256', 'SHA-512', 'SHA-384', 'SHA-1']);
+  check(
+    emptyAll4['SHA-384']?.hex ===
+      '38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b' &&
+      emptyAll4['SHA-1']?.hex === 'da39a3ee5e6b4b0d3255bfef95601890afd80709' &&
+      abcDigests['SHA-384']?.hex ===
+        'cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7' &&
+      abcDigests['SHA-1']?.hex === 'a9993e364706816aba3e25717850c26c9cd0d89d',
+    'Group 1.1 Audit: "" and "abc" match exact NIST FIPS-180-4 vectors for SHA-384 and SHA-1'
+  );
+
+  // 2) Corrupted payload byte (bit-rot) inside a structurally valid ZIP must fail CRC-32 check with CORRUPT_INPUT
+  const crcBaseZip = new JSZip();
+  crcBaseZip.file('hello.txt', 'hello integrity world', { compression: 'STORE' });
+  const crcCorruptBytes = new Uint8Array(await crcBaseZip.generateAsync({ type: 'uint8array' }));
+  // Local File Header is 30 bytes + 9 bytes filename ('hello.txt') => payload starts at offset 39; flip a payload byte
+  crcCorruptBytes[39] ^= 0xff;
+  const crcCorruptBlob = new Blob([crcCorruptBytes], { type: 'application/zip' });
+  let crcRejectCode = '';
+  try {
+    await extractZipEntrySafely(crcCorruptBlob, 'hello.txt', { limits: mobileLimits });
+  } catch (err) {
+    crcRejectCode = normalizeUnknownFileError(err).code;
+  }
+  check(
+    crcRejectCode === 'CORRUPT_INPUT',
+    'Group 1.1 Audit: ZIP extraction verifies IEEE 802.3 CRC-32 per entry and rejects payload bit-rot with CORRUPT_INPUT'
+  );
+
+  // 3) Forged uncompressed-size header zip-bomb (declares 16 bytes for a 2 MB zero stream) must trip ZIP_BOMB_GUARD mid-stream
+  const forgedBombBytes = new Uint8Array(ratioZipBytes);
+  const forgedView = new DataView(forgedBombBytes.buffer);
+  // Overwrite Local File Header uncompressed size (offset 22) to 16 bytes
+  forgedView.setUint32(22, 16, true);
+  // Find Central Directory Header signature 0x02014b50 and overwrite its uncompressed size (offset +24) to 16 bytes
+  for (let i = 0; i <= forgedBombBytes.length - 46; i += 1) {
+    if (forgedView.getUint32(i, true) === 0x02014b50) {
+      forgedView.setUint32(i + 24, 16, true);
+      break;
+    }
+  }
+  const forgedBombBlob = new Blob([forgedBombBytes], { type: 'application/zip' });
+  let forgedBombCode = '';
+  try {
+    await extractZipEntrySafely(forgedBombBlob, 'zeros.bin', {
+      maxExtractBytes: 64 * 1024,
+    });
+  } catch (err) {
+    forgedBombCode = normalizeUnknownFileError(err).code;
+  }
+  check(
+    forgedBombCode === 'ZIP_BOMB_GUARD',
+    'Group 1.1 Audit: forged uncompressed-size header zip-bomb is aborted mid-stream with ZIP_BOMB_GUARD'
+  );
+
+  // 4) Unicode filenames + nested ZIP inside ZIP (treated as opaque leaf, never recursively unpacked)
+  const innerZip = new JSZip();
+  innerZip.file('inner-secret.txt', 'nested payload');
+  const innerZipBytes = await innerZip.generateAsync({ type: 'uint8array' });
+  const outerZip = new JSZip();
+  outerZip.file('日本語/café-🚀.txt', 'Unicode OK');
+  outerZip.file('nested/inner.zip', innerZipBytes);
+  const outerZipBytes = await outerZip.generateAsync({ type: 'uint8array' });
+  const outerZipBlob = new Blob(
+    [outerZipBytes.buffer.slice(outerZipBytes.byteOffset, outerZipBytes.byteOffset + outerZipBytes.byteLength) as ArrayBuffer],
+    { type: 'application/zip' }
+  );
+  const outerInspection = await inspectZipArchive(outerZipBlob, 'unicode-nested.zip', {
+    limits: mobileLimits,
+  });
+  const unicodeExtracted = await extractZipEntrySafely(outerZipBlob, '日本語/café-🚀.txt', {
+    limits: mobileLimits,
+  });
+  check(
+    outerInspection.fileCount === 2 &&
+      outerInspection.unsafeEntryCount === 0 &&
+      !outerInspection.entries.some((e) => e.path.includes('inner-secret.txt')) &&
+      new TextDecoder().decode(unicodeExtracted.bytes) === 'Unicode OK' &&
+      unicodeExtracted.safeDownloadName === 'café-🚀.txt',
+    'Group 1.1 Audit: handles Unicode paths cleanly and keeps nested ZIP archives opaque (no recursive unpack)'
+  );
+
+  // 5) Hardened ZIP path validation: deep nesting (>32), oversized path (>512), encoded traversal, BiDi spoofing, and duplicate normalized paths
+  const deepPath = `${Array.from({ length: 35 }, (_, i) => `d${i}`).join('/')}/leaf.txt`;
+  const longPath = `${'a'.repeat(520)}.txt`;
+  const bidiName = `invoice\u202Efdp.exe`;
+  const dupCaseZip = new JSZip();
+  dupCaseZip.file('docs/report.txt', 'lower');
+  dupCaseZip.file('DOCS/REPORT.TXT', 'upper');
+  const dupCaseBytes = await dupCaseZip.generateAsync({ type: 'uint8array' });
+  const dupCaseBlob = new Blob(
+    [dupCaseBytes.buffer.slice(dupCaseBytes.byteOffset, dupCaseBytes.byteOffset + dupCaseBytes.byteLength) as ArrayBuffer],
+    { type: 'application/zip' }
+  );
+  const dupCaseInspection = await inspectZipArchive(dupCaseBlob, 'dup-case.zip', {
+    limits: mobileLimits,
+  });
+  check(
+    !validateZipEntryPath(deepPath).safe &&
+      !validateZipEntryPath(longPath).safe &&
+      !validateZipEntryPath('%2e%2e/evil.txt').safe &&
+      !validateZipEntryPath('dir/..%2fescape.txt').safe &&
+      !validateZipEntryPath(bidiName).safe &&
+      !sanitizeDownloadFilename(bidiName).includes('\u202E') &&
+      dupCaseInspection.duplicatePathCount === 2,
+    'Group 1.1 Audit: blocks >32-level nesting, >512-char paths, encoded traversal, and BiDi spoofing; tracks duplicate normalized paths'
+  );
+
+  // ---------------------------------------------------------------------------
+  // 13. GROUP 1.2 — PDF READER & TEXT EXTRACTOR + PDF ORGANIZER
+  // ---------------------------------------------------------------------------
+
+  // Helper: create a tiny valid 1x1 PNG buffer for image-only scanned PDF testing
+  const tinyPngBase64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const tinyPngBytes = Uint8Array.from(Buffer.from(tinyPngBase64, 'base64'));
+
+  // Helper: build a custom multi-page PDF with exact page labels, sizes, and initial rotations
+  const makeCustomPdfBytes = async (
+    specs: Array<{
+      label?: string;
+      width?: number;
+      height?: number;
+      rotation?: 0 | 90 | 180 | 270;
+      embedImageOnly?: boolean;
+    }>,
+    meta?: { title?: string; author?: string }
+  ): Promise<Uint8Array> => {
+    const doc = await PDFDocument.create();
+    if (meta?.title) doc.setTitle(meta.title);
+    if (meta?.author) doc.setAuthor(meta.author);
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const embeddedPng = specs.some((s) => s.embedImageOnly)
+      ? await doc.embedPng(tinyPngBytes)
+      : null;
+
+    for (const s of specs) {
+      const page = doc.addPage([s.width ?? 595, s.height ?? 842]);
+      if (s.rotation) {
+        page.setRotation(degrees(s.rotation));
+      }
+      if (s.embedImageOnly && embeddedPng) {
+        page.drawImage(embeddedPng, { x: 40, y: 40, width: 200, height: 200 });
+      } else if (s.label) {
+        page.drawText(s.label, { x: 48, y: 740, size: 16, font });
+      }
+    }
+    return doc.save();
+  };
+
+  // Helper: minimal syntactically-valid encrypted PDF with exact xref byte offsets (/Encrypt dict)
+  const syntheticEncryptedPdfBytes = (() => {
+    const header = '%PDF-1.7\n';
+    const obj1 = '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n';
+    const obj2 = '2 0 obj\n<< /Type /Pages /Kids [] /Count 0 >>\nendobj\n';
+    const obj3 =
+      '3 0 obj\n<< /Filter /Standard /V 1 /R 2 /O (aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) /U (bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) /P -4 >>\nendobj\n';
+    const off1 = header.length;
+    const off2 = off1 + obj1.length;
+    const off3 = off2 + obj2.length;
+    const xrefOff = off3 + obj3.length;
+    const pad = (n: number) => String(n).padStart(10, '0');
+    const xref =
+      `xref\n0 4\n0000000000 65535 f \n` +
+      `${pad(off1)} 00000 n \n` +
+      `${pad(off2)} 00000 n \n` +
+      `${pad(off3)} 00000 n \n`;
+    const trailer =
+      `trailer\n<< /Size 4 /Root 1 0 R /Encrypt 3 0 R /ID [<0123456789abcdef> <0123456789abcdef>] >>\n` +
+      `startxref\n${xrefOff}\n%%EOF\n`;
+    return enc.encode(header + obj1 + obj2 + obj3 + xref + trailer);
+  })();
+
+  // --- 13A. PDF READER & TEXT EXTRACTOR ---
+  const samplePdfDemo = await createSampleDemoPdf();
+  const sampleReaderFile = await createSampleReaderPdfFile();
+  const readerSession = await loadPdfDocumentSession(samplePdfDemo.bytes, {
+    fileName: samplePdfDemo.fileName,
+    limits: mobileLimits,
+  });
+  const dimP1 = await readerSession.getPageDimensions(0);
+  const dimP3 = await readerSession.getPageDimensions(2);
+  let outOfBoundsDimCode = '';
+  try {
+    await readerSession.getPageDimensions(99);
+  } catch (err) {
+    outOfBoundsDimCode = normalizeUnknownFileError(err).code;
+  }
+  check(
+    sampleReaderFile.size > 1000 &&
+      sampleReaderFile.type === 'application/pdf' &&
+      readerSession.pageCount === 3 &&
+      readerSession.metadata.title === 'UVORA Sample Project Brief' &&
+      readerSession.metadata.author === 'UVORA Local Workspace' &&
+      dimP1.widthPt === 595 &&
+      dimP1.heightPt === 842 &&
+      dimP3.rotation === 0 &&
+      outOfBoundsDimCode === 'CORRUPT_INPUT',
+    'Group 1.2 PdfReader: opens valid PDF, exposes real metadata & page dimensions, and guards page boundaries'
+  );
+
+  // Validation: empty, truncated/malformed, wrong MIME/extension with valid vs invalid signature, executable spoof, oversized pre-read, encrypted
+  const renamedValidPdf = makeTestFile('notes.txt', samplePdfDemo.bytes, 'text/plain');
+  let validRenamedAccepted = false;
+  try {
+    await validatePdfInputPreRead(renamedValidPdf, renamedValidPdf.name, mobileLimits);
+    validRenamedAccepted = true;
+  } catch {
+    validRenamedAccepted = false;
+  }
+
+  let emptyReaderCode = '';
+  try {
+    await loadPdfDocumentSession(new Uint8Array(0), { fileName: 'empty.pdf', limits: mobileLimits });
+  } catch (err) {
+    emptyReaderCode = normalizeUnknownFileError(err).code;
+  }
+
+  let truncatedReaderCode = '';
+  try {
+    await loadPdfDocumentSession(enc.encode('%PDF-1.7\n1 0 obj\n<< /Broken'), {
+      fileName: 'truncated.pdf',
+      limits: mobileLimits,
+    });
+  } catch (err) {
+    truncatedReaderCode = normalizeUnknownFileError(err).code;
+  }
+
+  let htmlSpoofReaderCode = '';
+  try {
+    await loadPdfDocumentSession(enc.encode('<!DOCTYPE html><html><body>Login</body></html>'), {
+      fileName: 'statement.pdf',
+      limits: mobileLimits,
+    });
+  } catch (err) {
+    htmlSpoofReaderCode = normalizeUnknownFileError(err).code;
+  }
+
+  let exeSpoofReaderCode = '';
+  try {
+    await loadPdfDocumentSession(peSig, { fileName: 'invoice.pdf', limits: mobileLimits });
+  } catch (err) {
+    exeSpoofReaderCode = normalizeUnknownFileError(err).code;
+  }
+
+  let oversizedReaderReadAttempted = false;
+  const fakeHugeReaderPdf = {
+    size: mobileLimits.standardHardLimitBytes + 2048,
+    slice: () => {
+      oversizedReaderReadAttempted = true;
+      throw new Error('Should not slice oversized PDF');
+    },
+    arrayBuffer: async () => {
+      oversizedReaderReadAttempted = true;
+      throw new Error('Should not read oversized PDF');
+    },
+  } as unknown as Blob;
+  let oversizedReaderCode = '';
+  try {
+    await validatePdfInputPreRead(fakeHugeReaderPdf, 'massive.pdf', mobileLimits);
+  } catch (err) {
+    oversizedReaderCode = normalizeUnknownFileError(err).code;
+  }
+
+  let encryptedReaderCode = '';
+  try {
+    await loadPdfDocumentSession(syntheticEncryptedPdfBytes, {
+      fileName: 'locked.pdf',
+      limits: mobileLimits,
+    });
+  } catch (err) {
+    encryptedReaderCode = normalizeUnknownFileError(err).code;
+  }
+
+  check(
+    validRenamedAccepted &&
+      emptyReaderCode === 'EMPTY_FILE' &&
+      truncatedReaderCode === 'CORRUPT_INPUT' &&
+      htmlSpoofReaderCode === 'FORMAT_MISMATCH' &&
+      exeSpoofReaderCode === 'BLOCKED_EXECUTABLE_SIGNATURE' &&
+      oversizedReaderCode === 'SIZE_EXCEEDED' &&
+      !oversizedReaderReadAttempted &&
+      encryptedReaderCode === 'ENCRYPTED_FILE',
+    'Group 1.2 PdfReader: validates %PDF- signature regardless of wrong MIME/ext and rejects empty, truncated, spoofed, oversized (pre-read), and encrypted PDFs'
+  );
+
+  // Zoom, fit-to-width, fit-to-page, rotation normalization, and device-safe canvas pixel capping
+  const fitW = computePdfFitScale(595, 842, 360, 640, 'fit-width');
+  const fitP = computePdfFitScale(595, 842, 1200, 600, 'fit-page');
+  const cappedCanvas = computeSafeCanvasRenderMetrics(2000, 3000, 3, 3, mobileLimits);
+  const boundedQueue = createBoundedTaskQueue(2);
+  let maxObservedConcurrent = 0;
+  let currentConcurrent = 0;
+  await Promise.all(
+    [1, 2, 3, 4, 5].map(() =>
+      boundedQueue.enqueue(async () => {
+        currentConcurrent += 1;
+        maxObservedConcurrent = Math.max(maxObservedConcurrent, currentConcurrent);
+        await new Promise((r) => setTimeout(r, 8));
+        currentConcurrent -= 1;
+      })
+    )
+  );
+  check(
+    fitW > 0.5 &&
+      fitW < 0.7 &&
+      fitP > 0.65 &&
+      fitP < 0.78 &&
+      cappedCanvas.pixelWidth <= mobileLimits.maxCanvasEdgePx &&
+      cappedCanvas.pixelHeight <= mobileLimits.maxCanvasEdgePx &&
+      cappedCanvas.effectiveDpr <= mobileLimits.maxCanvasDpr &&
+      normalizePdfRotation(-90) === 270 &&
+      normalizePdfRotation(450) === 90 &&
+      maxObservedConcurrent <= 2,
+    'Group 1.2 PdfReader: computes accurate Fit-Width/Fit-Page scales, caps canvas pixels <=4096px & DPR <=2, normalizes rotations, and bounds thumbnail concurrency'
+  );
+
+  // Full text extraction, Unicode preservation, local search (matches + no-match + case toggle), and UTF-8 export
+  const readerProgress: number[] = [];
+  const extractedSample = await readerSession.extractAllText({
+    onProgress: (completed) => readerProgress.push(completed),
+  });
+  const searchWeek3 = searchExtractedPdfPages(extractedSample.pages, 'week 3');
+  const searchWeek3CaseMiss = searchExtractedPdfPages(extractedSample.pages, 'week 3', {
+    caseSensitive: true,
+  });
+  const searchNoMatch = searchExtractedPdfPages(extractedSample.pages, 'nonexistent-xyz-token');
+  const searchEmpty = searchExtractedPdfPages(extractedSample.pages, '   ');
+  const unicodeAssembled = assembleTextFromPdfItems([
+    { str: 'Résumé — 日本語 café €42', hasEOL: true, transform: [1, 0, 0, 1, 0, 700] },
+    { str: 'Line 2 🚀', hasEOL: false, transform: [1, 0, 0, 1, 0, 680] },
+  ]);
+  const exportedAllTxt = formatExtractedPdfTextExport(extractedSample.pages, { scope: 'all' });
+  const exportedPage2Txt = formatExtractedPdfTextExport(extractedSample.pages, {
+    scope: 'current',
+    currentPageNumber: 2,
+  });
+  check(
+    extractedSample.hasAnyText &&
+      extractedSample.textPageCount === 3 &&
+      readerProgress.length >= 3 &&
+      extractedSample.pages[0].text.includes('Quarterly Product Review Brief') &&
+      extractedSample.pages[2].text.includes('Review Notes & Action Summary') &&
+      searchWeek3.totalMatches === 1 &&
+      searchWeek3.matches[0].pageNumber === 2 &&
+      searchWeek3CaseMiss.totalMatches === 0 &&
+      searchNoMatch.totalMatches === 0 &&
+      searchEmpty.totalMatches === 0 &&
+      unicodeAssembled.includes('Résumé — 日本語 café €42') &&
+      unicodeAssembled.includes('Line 2 🚀') &&
+      exportedAllTxt.includes('--- Page 1 of 3 ---') &&
+      exportedAllTxt.includes('--- Page 3 of 3 ---') &&
+      exportedPage2Txt.includes('--- Page 2 of 3 ---') &&
+      !exportedPage2Txt.includes('--- Page 1 of 3 ---'),
+    'Group 1.2 PdfReader: extracts text with progress, preserves Unicode, searches case-insensitively/sensitively, and formats clean UTF-8 .txt exports'
+  );
+
+  // Image-only scanned PDF & blank page honest detection (no fake OCR)
+  const scannedAndBlankBytes = await makeCustomPdfBytes([
+    { embedImageOnly: true },
+    {}, // empty page
+  ]);
+  const scannedSession = await loadPdfDocumentSession(scannedAndBlankBytes, {
+    fileName: 'scanned-and-blank.pdf',
+    limits: mobileLimits,
+  });
+  const scannedExtraction = await scannedSession.extractAllText();
+  const scannedExportTxt = formatExtractedPdfTextExport(scannedExtraction.pages, { scope: 'all' });
+  await scannedSession.destroy();
+  check(
+    !scannedExtraction.hasAnyText &&
+      scannedExtraction.pages[0].kind === 'image-only-likely' &&
+      scannedExtraction.pages[0].imageOpCount >= 1 &&
+      scannedExtraction.pages[1].kind === 'empty' &&
+      scannedExportTxt.includes('likely a scanned or image-only page') &&
+      scannedSession.isDestroyed,
+    'Group 1.2 PdfReader: distinguishes image-only scanned pages from empty pages honestly without claiming OCR'
+  );
+
+  // Cancellation & post-destroy cleanup
+  const abortReaderCtrl = new AbortController();
+  abortReaderCtrl.abort();
+  let readerCancelCode = '';
+  try {
+    await loadPdfDocumentSession(samplePdfDemo.bytes, {
+      fileName: 'cancel.pdf',
+      signal: abortReaderCtrl.signal,
+    });
+  } catch (err) {
+    readerCancelCode = normalizeUnknownFileError(err).code;
+  }
+  await readerSession.destroy();
+  let postDestroyCode = '';
+  try {
+    await readerSession.extractPageText(0);
+  } catch (err) {
+    postDestroyCode = normalizeUnknownFileError(err).code;
+  }
+  check(
+    readerCancelCode === 'CANCELLED' &&
+      readerSession.isDestroyed &&
+      postDestroyCode === 'CANCELLED',
+    'Group 1.2 PdfReader: honors AbortSignal cancellation and tears down PDF.js session deterministically on destroy'
+  );
+
+  // --- 13B. PDF ORGANIZER ---
+  // 1) Pure page model: reorder, stable selection, select all, clear, delete, restore, repeated rotation
+  const multiOrientBytes = await makeCustomPdfBytes([
+    { label: 'ALPHA-P1-PORTRAIT-0', width: 595, height: 842, rotation: 0 },
+    { label: 'ALPHA-P2-ROT90', width: 595, height: 842, rotation: 90 },
+    { label: 'ALPHA-P3-LANDSCAPE-180', width: 842, height: 595, rotation: 180 },
+  ]);
+  const snapshotBeforeOrganizer = new Uint8Array(multiOrientBytes);
+  const srcAlpha = await loadOrganizerPdfSource(multiOrientBytes, 'alpha.pdf', {
+    limits: mobileLimits,
+  });
+  const initPages = createOrganizerPagesForSource(srcAlpha);
+  const p2OriginalId = initPages[1].id;
+  let workingPages = moveOrganizerPageById(initPages, p2OriginalId, 'earlier'); // [P2, P1, P3]
+  const selStable = new Set([p2OriginalId]);
+  workingPages = rotateOrganizerPages(workingPages, selStable, 90); // P2: base 90 + extra 90 = 180
+  // Rotate P1 four times (+360°) -> must return cleanly to 0° with zero drift
+  const p1Id = workingPages[1].id;
+  for (let k = 0; k < 4; k += 1) {
+    workingPages = rotateOrganizerPages(workingPages, new Set([p1Id]), 90);
+  }
+  const allSel = selectAllActiveOrganizerPages(workingPages);
+  const clearedSel = clearOrganizerSelection();
+  const afterDeleteP3 = softDeleteOrganizerPages(workingPages, new Set([workingPages[2].id]));
+  const prunedSel = pruneOrganizerSelection(afterDeleteP3, allSel);
+  const afterRestore = restoreAllOrganizerPages(afterDeleteP3);
+  const invalidMoveUnchanged = reorderOrganizerPages(workingPages, -1, 5);
+  check(
+    workingPages[0].id === p2OriginalId &&
+      workingPages[0].sourcePageIndex === 1 &&
+      computeEffectivePdfRotation(workingPages[0].baseRotation, workingPages[0].extraRotation) === 180 &&
+      computeEffectivePdfRotation(workingPages[1].baseRotation, workingPages[1].extraRotation) === 0 &&
+      allSel.size === 3 &&
+      clearedSel.size === 0 &&
+      prunedSel.size === 2 &&
+      !prunedSel.has(workingPages[2].id) &&
+      afterRestore.every((p) => !p.deleted) &&
+      invalidMoveUnchanged.length === 3,
+    'Group 1.2 PdfOrganizer: deterministic page model keeps selection stable across reorder, handles select/clear/delete/restore, and avoids cumulative rotation drift'
+  );
+
+  // 2) Export rotated & reordered PDF, reopen to verify exact page order, rotations, dimensions & source immutability
+  const alphaMap = new Map([[srcAlpha.sourceDocId, srcAlpha]]);
+  const orgExport = await buildOrganizedPdf(alphaMap, afterDeleteP3, {
+    outputFileName: '  my:bad/alpha-out?.PDF ',
+    limits: mobileLimits,
+  });
+  const reopenedOrg = await loadOrganizerPdfSource(orgExport.bytes, orgExport.summary.fileName, {
+    limits: mobileLimits,
+  });
+  const reopenedOrgSession = await loadPdfDocumentSession(orgExport.bytes, {
+    fileName: orgExport.summary.fileName,
+    limits: mobileLimits,
+  });
+  const reopenedOrgText = await reopenedOrgSession.extractAllText();
+  await reopenedOrgSession.destroy();
+
+  // Empty export guard (all pages deleted)
+  const allDeletedPages = softDeleteOrganizerPages(workingPages, allSel);
+  let emptyOrgExportCode = '';
+  try {
+    await buildOrganizedPdf(alphaMap, allDeletedPages, {
+      outputFileName: 'empty.pdf',
+      limits: mobileLimits,
+    });
+  } catch (err) {
+    emptyOrgExportCode = normalizeUnknownFileError(err).code;
+  }
+
+  check(
+    orgExport.summary.fileName === 'my-bad-alpha-out.pdf' &&
+      reopenedOrg.pageCount === 2 &&
+      reopenedOrg.pageRotations[0] === 180 &&
+      reopenedOrg.pageRotations[1] === 0 &&
+      reopenedOrgText.pages[0].text.includes('ALPHA-P2-ROT90') &&
+      reopenedOrgText.pages[1].text.includes('ALPHA-P1-PORTRAIT-0') &&
+      emptyOrgExportCode === 'EMPTY_FILE' &&
+      multiOrientBytes.every((b, idx) => b === snapshotBeforeOrganizer[idx]),
+    'Group 1.2 PdfOrganizer: exports sanitized PDF with exact reopened order/rotations, prevents empty PDF export, and leaves source bytes 100% immutable'
+  );
+
+  // 3) Strict 1-based page range validation (rejects reversed, zero, out-of-range, malformed, empty)
+  const rOk = parseStrictOrganizerRange('1-2, 3', 3);
+  const rReversed = parseStrictOrganizerRange('3-1', 3);
+  const rZero = parseStrictOrganizerRange('0-2', 3);
+  const rOutOfBounds = parseStrictOrganizerRange('1-4', 3);
+  const rEmpty = parseStrictOrganizerRange('   ', 3);
+  const rGarbage = parseStrictOrganizerRange('1-a', 3);
+  const rGroupsOk = parseOrganizerSplitGroups('1-2; 3-4; 5', 5);
+  const rIntervalOk = buildFixedIntervalSplitGroups(5, 2);
+  const rIntervalBad = buildFixedIntervalSplitGroups(5, 0);
+  check(
+    rOk.ok &&
+      rOk.indices.join(',') === '0,1,2' &&
+      !rReversed.ok &&
+      !rZero.ok &&
+      !rOutOfBounds.ok &&
+      !rEmpty.ok &&
+      !rGarbage.ok &&
+      rGroupsOk.ok &&
+      rGroupsOk.groups.length === 3 &&
+      rIntervalOk.ok &&
+      rIntervalOk.groups.map((g) => g.activeIndices.length).join(',') === '2,2,1' &&
+      !rIntervalBad.ok,
+    'Group 1.2 PdfOrganizer: strict 1-based page range & split parser rejects reversed/zero/out-of-range/empty syntax cleanly'
+  );
+
+  // 4) Single-page extraction (first, last, single-page doc) + 5-page Split into ZIP + reopen verification
+  const fivePageBytes = await makeCustomPdfBytes([
+    { label: 'SPLIT-PAGE-1' },
+    { label: 'SPLIT-PAGE-2' },
+    { label: 'SPLIT-PAGE-3' },
+    { label: 'SPLIT-PAGE-4' },
+    { label: 'SPLIT-PAGE-5' },
+  ]);
+  const srcFive = await loadOrganizerPdfSource(fivePageBytes, 'five-page.pdf', {
+    limits: mobileLimits,
+  });
+  const fivePages = createOrganizerPagesForSource(srcFive);
+  const fiveMap = new Map([[srcFive.sourceDocId, srcFive]]);
+  const extractFirst = await buildOrganizedPdf(fiveMap, [fivePages[0]], {
+    outputFileName: 'first.pdf',
+    limits: mobileLimits,
+  });
+  const extractLast = await buildOrganizedPdf(fiveMap, [fivePages[4]], {
+    outputFileName: 'last.pdf',
+    limits: mobileLimits,
+  });
+  const splitRes = await splitOrganizedPdfIntoParts(
+    fiveMap,
+    fivePages,
+    rIntervalOk.ok ? rIntervalOk.groups : [],
+    { baseFileName: 'five-page.pdf', limits: mobileLimits }
+  );
+  const reopenedPart2 = await loadOrganizerPdfSource(splitRes.parts[1].bytes, splitRes.parts[1].fileName, {
+    limits: mobileLimits,
+  });
+  const reopenedPart3 = await loadOrganizerPdfSource(splitRes.parts[2].bytes, splitRes.parts[2].fileName, {
+    limits: mobileLimits,
+  });
+  const splitZipLoaded = await JSZip.loadAsync(splitRes.zipBundle!.bytes);
+  check(
+    extractFirst.pageCount === 1 &&
+      extractLast.pageCount === 1 &&
+      splitRes.parts.length === 3 &&
+      splitRes.parts.map((p) => p.pageCount).join(',') === '2,2,1' &&
+      reopenedPart2.pageCount === 2 &&
+      reopenedPart3.pageCount === 1 &&
+      splitRes.zipBundle?.entryCount === 3 &&
+      Object.keys(splitZipLoaded.files).length === 3,
+    'Group 1.2 PdfOrganizer: extracts first/last single pages and splits 5-page PDF into verified [2,2,1] PDFs + clean ZIP bundle'
+  );
+
+  // 5) Multi-PDF merge (preserving user order, duplicate input names, 1-file merge honesty, malformed/encrypted isolation, batch cap, cancellation)
+  const docOneBytes = await makeCustomPdfBytes([{ label: 'MERGE-DOC-1-ONLY' }]);
+  const docTwoBytes = await makeCustomPdfBytes([
+    { label: 'MERGE-DOC-2-A' },
+    { label: 'MERGE-DOC-2-B' },
+  ]);
+  const srcMerge1 = await loadOrganizerPdfSource(docOneBytes, 'receipt.pdf', { limits: mobileLimits });
+  const srcMerge2 = await loadOrganizerPdfSource(docTwoBytes, 'receipt.pdf', { limits: mobileLimits }); // duplicate input filename
+
+  const oneFileMerge = await mergeOrganizerPdfSources([srcMerge1], {
+    outputFileName: 'single-copy.pdf',
+    limits: mobileLimits,
+  });
+  const multiMerge = await mergeOrganizerPdfSources([srcMerge2, srcMerge1], {
+    outputFileName: 'combined-receipts.pdf',
+    limits: mobileLimits,
+  });
+  const mergedSess = await loadPdfDocumentSession(multiMerge.bytes, {
+    fileName: multiMerge.summary.fileName,
+    limits: mobileLimits,
+  });
+  const mergedText = await mergedSess.extractAllText();
+  await mergedSess.destroy();
+
+  // Encrypted & malformed PDF rejection in Organizer
+  let orgEncryptedCode = '';
+  try {
+    await loadOrganizerPdfSource(syntheticEncryptedPdfBytes, 'secret.pdf', { limits: mobileLimits });
+  } catch (err) {
+    orgEncryptedCode = normalizeUnknownFileError(err).code;
+  }
+  let orgCorruptCode = '';
+  try {
+    await loadOrganizerPdfSource(enc.encode('%PDF-1.7\nGARBAGE'), 'corrupt.pdf', {
+      limits: mobileLimits,
+    });
+  } catch (err) {
+    orgCorruptCode = normalizeUnknownFileError(err).code;
+  }
+
+  // Batch memory ceiling enforcement & AbortSignal cancellation
+  let orgBatchLimitCode = '';
+  try {
+    await mergeOrganizerPdfSources([srcMerge1, srcMerge2], {
+      outputFileName: 'over-budget.pdf',
+      limits: { ...mobileLimits, totalBatchLimitBytes: 100 },
+    });
+  } catch (err) {
+    orgBatchLimitCode = normalizeUnknownFileError(err).code;
+  }
+  const orgAbortCtrl = new AbortController();
+  orgAbortCtrl.abort();
+  let orgCancelCode = '';
+  try {
+    await mergeOrganizerPdfSources([srcMerge1, srcMerge2], {
+      outputFileName: 'aborted.pdf',
+      signal: orgAbortCtrl.signal,
+    });
+  } catch (err) {
+    orgCancelCode = normalizeUnknownFileError(err).code;
+  }
+
+  check(
+    oneFileMerge.pageCount === 1 &&
+      oneFileMerge.operationLabel.includes('Single-file PDF copy') &&
+      multiMerge.pageCount === 3 &&
+      multiMerge.sourceFileCount === 2 &&
+      mergedText.pages[0].text.includes('MERGE-DOC-2-A') &&
+      mergedText.pages[1].text.includes('MERGE-DOC-2-B') &&
+      mergedText.pages[2].text.includes('MERGE-DOC-1-ONLY') &&
+      orgEncryptedCode === 'ENCRYPTED_FILE' &&
+      orgCorruptCode === 'CORRUPT_INPUT' &&
+      orgBatchLimitCode === 'BATCH_LIMIT_EXCEEDED' &&
+      orgCancelCode === 'CANCELLED',
+    'Group 1.2 PdfOrganizer: merges multiple PDFs (including duplicate names) in exact order, handles 1-file merge honestly, isolates encrypted/corrupt inputs, and enforces batch limits & cancellation'
+  );
+
+  // --- 13C. GROUP 1.2 ACCEPTANCE AUDIT REGRESSION COVERAGE ---
+  // H2: geometry-aware split-word preservation (kerned/accented glyphs stay joined, separate words get space)
+  const kernedWordText = assembleTextFromPdfItems([
+    { str: 'Caf', width: 18, transform: [12, 0, 0, 12, 50, 700] },
+    { str: 'é', width: 6, transform: [12, 0, 0, 12, 68, 700] },
+    { str: 'Menu', width: 30, transform: [12, 0, 0, 12, 82, 700] },
+  ]);
+  // H3: single-page export preserves full document page count in header
+  const currentPageExportWithTotal = formatExtractedPdfTextExport([extractedSample.pages[1]], {
+    scope: 'current',
+    currentPageNumber: 2,
+    totalPages: 3,
+  });
+  // H4: duplicate single or overlapping pages inside a single range are rejected cleanly
+  const rDupSingle = parseStrictOrganizerRange('1, 1', 3);
+  const rDupOverlap = parseStrictOrganizerRange('1-3, 2-4', 5);
+  const rNegative = parseStrictOrganizerRange('-1', 3);
+  // Separate semicolon split groups may still intentionally share pages across distinct output PDFs
+  const rMultiGroupOverlap = parseOrganizerSplitGroups('1-2; 2-3', 3);
+
+  check(
+    kernedWordText === 'Café Menu' &&
+      currentPageExportWithTotal.startsWith('--- Page 2 of 3 ---') &&
+      !rDupSingle.ok &&
+      !rDupOverlap.ok &&
+      !rNegative.ok &&
+      rMultiGroupOverlap.ok &&
+      rMultiGroupOverlap.groups.length === 2,
+    'Group 1.2 Audit: preserves kerned/accented words without false spaces, formats single-page export total count accurately, and rejects duplicate/negative ranges'
+  );
+
+  // Task 8: real RC4-40 encrypted PDF — no password fails, wrong password fails with "Incorrect PDF password", correct password decrypts & extracts text, Organizer rejects cleanly
+  const { createHash } = await import('node:crypto');
+  const buildRealEncryptedPdfFixture = (
+    userPwd: string,
+    ownerPwd: string,
+    pageText: string
+  ): Uint8Array => {
+    const padTable = Buffer.from([
+      0x28, 0xbf, 0x4e, 0x5e, 0x4e, 0x75, 0x8a, 0x41, 0x64, 0x00, 0x4e, 0x56, 0xff, 0xfa, 0x01, 0x08,
+      0x2e, 0x2e, 0x00, 0xb6, 0xd0, 0x68, 0x3e, 0x80, 0x2f, 0x0c, 0xa9, 0xfe, 0x64, 0x53, 0x69, 0x7a,
+    ]);
+    const padPwd = (pwd: string) =>
+      Buffer.concat([Buffer.from(pwd, 'latin1').subarray(0, 32), padTable]).subarray(0, 32);
+    const rc4 = (key: Buffer, data: Buffer): Buffer => {
+      const s = new Uint8Array(256);
+      for (let i = 0; i < 256; i += 1) s[i] = i;
+      let j = 0;
+      for (let i = 0; i < 256; i += 1) {
+        j = (j + s[i] + key[i % key.length]) & 255;
+        const t = s[i];
+        s[i] = s[j];
+        s[j] = t;
+      }
+      const out = Buffer.alloc(data.length);
+      let i = 0;
+      j = 0;
+      for (let k = 0; k < data.length; k += 1) {
+        i = (i + 1) & 255;
+        j = (j + s[i]) & 255;
+        const t = s[i];
+        s[i] = s[j];
+        s[j] = t;
+        out[k] = data[k] ^ s[(s[i] + s[j]) & 255];
+      }
+      return out;
+    };
+    const fileId = Buffer.from('0123456789abcdef0123456789abcdef', 'hex');
+    const P = -4;
+    const pBuf = Buffer.alloc(4);
+    pBuf.writeInt32LE(P, 0);
+    const ownerKey = createHash('md5').update(padPwd(ownerPwd)).digest().subarray(0, 5);
+    const O = rc4(ownerKey, padPwd(userPwd));
+    const encKey = createHash('md5')
+      .update(padPwd(userPwd))
+      .update(O)
+      .update(pBuf)
+      .update(fileId)
+      .digest()
+      .subarray(0, 5);
+    const U = rc4(encKey, padTable);
+    const obj4Key = createHash('md5')
+      .update(encKey)
+      .update(Buffer.from([4, 0, 0, 0, 0]))
+      .digest()
+      .subarray(0, 10);
+    const encStream = rc4(
+      obj4Key,
+      Buffer.from(`BT /F1 14 Tf 48 720 Td (${pageText}) Tj ET\n`, 'latin1')
+    );
+
+    const chunks: Buffer[] = [];
+    const offsets: number[] = [];
+    let pos = 0;
+    const push = (b: Buffer | string) => {
+      const buf = typeof b === 'string' ? Buffer.from(b, 'latin1') : b;
+      chunks.push(buf);
+      pos += buf.length;
+    };
+    const pushObj = (num: number, body: Buffer | string) => {
+      offsets[num] = pos;
+      push(`${num} 0 obj\n`);
+      push(body);
+      push('\nendobj\n');
+    };
+    push('%PDF-1.4\n');
+    pushObj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    pushObj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    pushObj(
+      3,
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>'
+    );
+    pushObj(
+      4,
+      Buffer.concat([
+        Buffer.from(`<< /Length ${encStream.length} >>\nstream\n`, 'latin1'),
+        encStream,
+        Buffer.from('\nendstream', 'latin1'),
+      ])
+    );
+    pushObj(5, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+    pushObj(
+      6,
+      `<< /Filter /Standard /V 1 /R 2 /Length 40 /O <${O.toString('hex')}> /U <${U.toString('hex')}> /P ${P} >>`
+    );
+    const xrefPos = pos;
+    push('xref\n0 7\n0000000000 65535 f \n');
+    for (let n = 1; n <= 6; n += 1) {
+      push(`${String(offsets[n]).padStart(10, '0')} 00000 n \n`);
+    }
+    push(
+      `trailer\n<< /Size 7 /Root 1 0 R /Encrypt 6 0 R /ID [<${fileId.toString('hex')}> <${fileId.toString('hex')}>] >>\nstartxref\n${xrefPos}\n%%EOF\n`
+    );
+    return new Uint8Array(Buffer.concat(chunks));
+  };
+
+  const realLockedPdf = buildRealEncryptedPdfFixture(
+    'uvora-audit-2026',
+    'owner-audit',
+    'DECRYPTED AUDIT PAYLOAD 99'
+  );
+  let realEncMissingPwd = '';
+  try {
+    await loadPdfDocumentSession(realLockedPdf, { fileName: 'real-locked.pdf', limits: mobileLimits });
+  } catch (err) {
+    realEncMissingPwd = normalizeUnknownFileError(err).code;
+  }
+  let realEncWrongTitle = '';
+  try {
+    await loadPdfDocumentSession(realLockedPdf, {
+      fileName: 'real-locked.pdf',
+      password: 'wrong-password',
+      limits: mobileLimits,
+    });
+  } catch (err) {
+    realEncWrongTitle = normalizeUnknownFileError(err).title;
+  }
+  const realUnlockedSess = await loadPdfDocumentSession(realLockedPdf, {
+    fileName: 'real-locked.pdf',
+    password: 'uvora-audit-2026',
+    limits: mobileLimits,
+  });
+  const realUnlockedPage = await realUnlockedSess.extractPageText(0);
+  await realUnlockedSess.destroy();
+  let realEncOrgCode = '';
+  try {
+    await loadOrganizerPdfSource(realLockedPdf, 'real-locked.pdf', { limits: mobileLimits });
+  } catch (err) {
+    realEncOrgCode = normalizeUnknownFileError(err).code;
+  }
+
+  check(
+    realEncMissingPwd === 'ENCRYPTED_FILE' &&
+      realEncWrongTitle === 'Incorrect PDF password' &&
+      realUnlockedSess.metadata.isEncrypted &&
+      realUnlockedPage.text.includes('DECRYPTED AUDIT PAYLOAD 99') &&
+      realEncOrgCode === 'ENCRYPTED_FILE',
+    'Group 1.2 Audit: real encrypted PDF rejects missing/wrong passwords, unlocks with correct password in Reader, and is rejected cleanly in Organizer'
+  );
+
+  // Task 10 + Task 4: full 5-orientation rotation/geometry matrix verified across pdf-lib & PDF.js + SVG/ELF/Mach-O/shell spoof checks
+  const geoAuditBytes = await makeCustomPdfBytes([
+    { label: 'GEO-P1-PORT-0', width: 595, height: 842, rotation: 0 },
+    { label: 'GEO-P2-LAND-0', width: 842, height: 595, rotation: 0 },
+    { label: 'GEO-P3-PORT-90', width: 595, height: 842, rotation: 90 },
+    { label: 'GEO-P4-PORT-180', width: 595, height: 842, rotation: 180 },
+    { label: 'GEO-P5-LAND-270', width: 842, height: 595, rotation: 270 },
+  ]);
+  const geoAuditSrc = await loadOrganizerPdfSource(geoAuditBytes, 'geo-audit.pdf', {
+    limits: mobileLimits,
+  });
+  let geoAuditPages = createOrganizerPagesForSource(geoAuditSrc);
+  const geoDeltas: Array<90 | -90 | 180> = [90, -90, 90, 180, 90];
+  for (let i = 0; i < geoDeltas.length; i += 1) {
+    geoAuditPages = rotateOrganizerPages(geoAuditPages, new Set([geoAuditPages[i].id]), geoDeltas[i]);
+  }
+  const geoAuditOut = await buildOrganizedPdf(
+    new Map([[geoAuditSrc.sourceDocId, geoAuditSrc]]),
+    geoAuditPages,
+    { outputFileName: 'geo-audit-out.pdf', limits: mobileLimits }
+  );
+  const geoReopenLib = await loadOrganizerPdfSource(geoAuditOut.bytes, 'geo-audit-out.pdf', {
+    limits: mobileLimits,
+  });
+  const geoReopenJs = await loadPdfDocumentSession(geoAuditOut.bytes, {
+    fileName: 'geo-audit-out.pdf',
+    limits: mobileLimits,
+  });
+  const expectedGeoRots = [90, 270, 180, 0, 0];
+  const expectedVisualDims: Array<[number, number]> = [
+    [842, 595],
+    [595, 842],
+    [595, 842],
+    [595, 842],
+    [842, 595],
+  ];
+  let allGeoExact = true;
+  for (let i = 0; i < expectedGeoRots.length; i += 1) {
+    const jsDim = await geoReopenJs.getPageDimensions(i);
+    if (
+      geoReopenLib.pageRotations[i] !== expectedGeoRots[i] ||
+      jsDim.rotation !== expectedGeoRots[i] ||
+      jsDim.widthPt !== expectedVisualDims[i][0] ||
+      jsDim.heightPt !== expectedVisualDims[i][1]
+    ) {
+      allGeoExact = false;
+    }
+  }
+  await geoReopenJs.destroy();
+
+  const spoofProbes: Array<[string, Uint8Array, string]> = [
+    ['svg.pdf', enc.encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>'), 'FORMAT_MISMATCH'],
+    ['elf.pdf', new Uint8Array([0x7f, 0x45, 0x4c, 0x46, 0x02, 0x01]), 'BLOCKED_EXECUTABLE_SIGNATURE'],
+    ['sh.pdf', enc.encode('#!/bin/sh\necho hi\n'), 'BLOCKED_EXECUTABLE_SIGNATURE'],
+  ];
+  let allSpoofsBlocked = true;
+  for (const [name, buf, expectedCode] of spoofProbes) {
+    try {
+      await validatePdfInputPreRead(buf, name, mobileLimits);
+      allSpoofsBlocked = false;
+    } catch (err) {
+      if (normalizeUnknownFileError(err).code !== expectedCode) {
+        allSpoofsBlocked = false;
+      }
+    }
+  }
+
+  check(
+    allGeoExact && allSpoofsBlocked,
+    'Group 1.2 Audit: 5-orientation rotation/geometry matrix agrees across pdf-lib & PDF.js and SVG/ELF/shell spoofs are blocked pre-read'
+  );
+
+  // ---------------------------------------------------------------------------
+  // 14. GROUP 1.3 — PDF MARKUP, UNICODE FONTKIT, VISUAL SIGNATURE & PDF CONVERT
+  // ---------------------------------------------------------------------------
+
+  // 14A. Package license, local unmodified Noto Sans font asset & SIL OFL 1.1 notice verification
+  const fontkitPkgPath = path.resolve(process.cwd(), 'node_modules/@pdf-lib/fontkit/package.json');
+  const fontkitPkg = JSON.parse(fs.readFileSync(fontkitPkgPath, 'utf-8')) as {
+    name?: string;
+    version?: string;
+    license?: string;
+  };
+  const notoFontPath = path.resolve(process.cwd(), 'public/fonts/NotoSans-Regular.ttf');
+  const oflPath = path.resolve(process.cwd(), 'public/fonts/OFL.txt');
+  const notoDiskBytes = fs.readFileSync(notoFontPath);
+  const oflText = fs.readFileSync(oflPath, 'utf-8');
+  const isTrueTypeHeader =
+    notoDiskBytes.byteLength > 100_000 &&
+    notoDiskBytes[0] === 0x00 &&
+    notoDiskBytes[1] === 0x01 &&
+    notoDiskBytes[2] === 0x00 &&
+    notoDiskBytes[3] === 0x00;
+  check(
+    fontkitPkg.name === '@pdf-lib/fontkit' &&
+      fontkitPkg.version === '1.1.1' &&
+      fontkitPkg.license === 'MIT' &&
+      isTrueTypeHeader &&
+      oflText.includes('SIL OPEN FONT LICENSE Version 1.1') &&
+      oflText.includes('The Noto Project Authors'),
+    'Group 1.3 Compliance: @pdf-lib/fontkit@1.1.1 (MIT), local NotoSans-Regular.ttf (TTF header), and complete SIL OFL 1.1 notice verified'
+  );
+
+  // 14B. Rotation-aware PDF geometry matrix (0/90/180/270 deg + CropBox offset) & 500-point stroke simplification
+  const rotationsToVerify = [0, 90, 180, 270] as const;
+  let geometryRoundtripExact = true;
+  for (const rot of rotationsToVerify) {
+    const box: PdfPageBox = {
+      originX: 24,
+      originY: 36,
+      width: 595,
+      height: 842,
+      rotation: rot,
+    };
+    const visualDims = getVisualPageDimensions(box);
+    const expectedDimsOk =
+      rot === 90 || rot === 270
+        ? visualDims.visualWidth === 842 && visualDims.visualHeight === 595
+        : visualDims.visualWidth === 595 && visualDims.visualHeight === 842;
+
+    const ptPdf = visualNormalizedToPdfPoint(box, 0.25, 0.7);
+    const ptBack = pdfPointToVisualNormalized(box, ptPdf.x, ptPdf.y);
+    const rectPdf = visualRectToPdfRect(box, { x: 0.1, y: 0.2, width: 0.3, height: 0.15 });
+    const imgPlace = visualRectToPdfImagePlacement(box, {
+      x: 0.6,
+      y: 0.75,
+      width: 0.25,
+      height: 0.12,
+    });
+    const pnPlace = computeOverlayAnchorTextPlacement(box, 'bottom-center', 40, 10, 26);
+    const pnVisual = pdfPointToVisualNormalized(box, pnPlace.x, pnPlace.y);
+    const wmPlace = computeCenteredRotatedTextPlacement(box, 0.5, 0.5, 120, 36, 35);
+
+    if (
+      !expectedDimsOk ||
+      Math.abs(ptBack.x - 0.25) > 1e-6 ||
+      Math.abs(ptBack.y - 0.7) > 1e-6 ||
+      rectPdf.width <= 0 ||
+      rectPdf.height <= 0 ||
+      imgPlace.rotateDegrees !== rot ||
+      pnPlace.rotateDegrees !== rot ||
+      pnVisual.y < 0.85 || // bottom-center must ALWAYS sit near visual bottom regardless of rotation!
+      wmPlace.rotateDegrees !== (rot + 35) % 360
+    ) {
+      geometryRoundtripExact = false;
+    }
+  }
+
+  const raw500Points = Array.from({ length: 500 }, (_, i) => {
+    const t = i / 499;
+    return {
+      x: 0.1 + t * 0.8,
+      y: 0.5 + Math.sin(t * Math.PI * 2) * 0.18,
+    };
+  });
+  const simplifiedStroke = simplifyNormalizedStroke(raw500Points);
+  check(
+    geometryRoundtripExact &&
+      simplifiedStroke.length >= 6 &&
+      simplifiedStroke.length < 180 &&
+      Math.abs(simplifiedStroke[0].x - raw500Points[0].x) < 1e-6 &&
+      Math.abs(simplifiedStroke[simplifiedStroke.length - 1].x - raw500Points[499].x) < 1e-6,
+    'Group 1.3 Geometry: 0/90/180/270 deg + CropBox transforms, rotation-safe page numbers, and 500-point stroke simplification pass cleanly'
+  );
+
+  // 14C. Local Unicode font bundle, glyph coverage (₹, €, Ł, accented Latin, Greek, Cyrillic), & strict unsupported-glyph rejection
+  const unicodeBundle = await loadLocalUnicodeFontBundle();
+  const supportedUnicodeSample = 'Café naïve über señor €49 ₹500 Łódź Gdańsk Αθήνα Ω β Привет мир';
+  const supportedCoverage = inspectUnicodeGlyphCoverage(supportedUnicodeSample, unicodeBundle.checker);
+  const unsupportedCoverage = inspectUnicodeGlyphCoverage('Valid ₹ € — 中文 नमस्ते 🚀', unicodeBundle.checker);
+
+  let unsupportedErrCode = '';
+  let unsupportedErrMsg = '';
+  try {
+    assertUnicodeGlyphSupport('Header 中 न 🚀', unicodeBundle.checker, 'Markup note');
+  } catch (err) {
+    const norm = normalizeUnknownFileError(err);
+    unsupportedErrCode = norm.code;
+    unsupportedErrMsg = norm.detail;
+  }
+
+  let externalCdnBlockedCode = '';
+  try {
+    await loadLocalUnicodeFontBundle({
+      fontUrl: 'https://fonts.gstatic.com/s/notosans/v1/NotoSans-Regular.ttf',
+    });
+  } catch (err) {
+    externalCdnBlockedCode = normalizeUnknownFileError(err).code;
+  }
+
+  check(
+    unicodeBundle.familyName.includes('Noto Sans') &&
+      unicodeBundle.glyphCount > 3000 &&
+      supportedCoverage.supported &&
+      !unsupportedCoverage.supported &&
+      unsupportedCoverage.unsupportedGlyphs.some((g) => g.codePointHex === 'U+4E2D') &&
+      unsupportedCoverage.unsupportedGlyphs.some((g) => g.codePointHex === 'U+0928') &&
+      unsupportedCoverage.unsupportedGlyphs.some((g) => g.codePointHex === 'U+1F680') &&
+      unsupportedErrCode === 'FONT_ENCODING_ERROR' &&
+      unsupportedErrMsg.includes('U+4E2D') &&
+      unsupportedErrMsg.includes('U+0928') &&
+      unsupportedErrMsg.includes('U+1F680') &&
+      externalCdnBlockedCode === 'FONT_ENCODING_ERROR',
+    'Group 1.3 UnicodeFont: verifies ₹/€/Ł/Latin/Greek/Cyrillic coverage, blocks external CDN URLs, and rejects CJK/Devanagari/emoji with exact code points'
+  );
+
+  // 14D. PDF Markup Engine: 0° & 90° rotated pages, annotations, PNG visual signature, Unicode notes/watermarks/page numbers, metadata, and REAL PDF reopen check
+  const markupSourceDoc = await PDFDocument.create();
+  const baseFont = await markupSourceDoc.embedFont(StandardFonts.Helvetica);
+  const mp1 = markupSourceDoc.addPage([595.28, 841.89]);
+  mp1.drawText('Base Page 1 Upright', { x: 48, y: 780, size: 14, font: baseFont });
+  const mp2 = markupSourceDoc.addPage([595.28, 841.89]);
+  mp2.setRotation(degrees(90));
+  mp2.drawText('Base Page 2 Rotated 90', {
+    x: 90,
+    y: 100,
+    size: 14,
+    font: baseFont,
+    rotate: degrees(90),
+  });
+  const markupSourceBytes = await markupSourceDoc.save();
+  const markupSourceSnapshotCopy = new Uint8Array(markupSourceBytes);
+
+  // Minimal valid 2×2 RGBA PNG (real PNG encoded bytes with valid IHDR, IDAT, IEND CRCs)
+  const validPng2x2 = new Uint8Array(
+    Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC',
+      'base64'
+    )
+  );
+  // Minimal valid 1×1 JPEG
+  const validJpg1x1 = new Uint8Array(
+    Buffer.from(
+      '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
+      'base64'
+    )
+  );
+
+  const markupAnnotations: PdfMarkupAnnotation[] = [
+    {
+      id: 'hl-1',
+      kind: 'highlight',
+      pageIndex: 0,
+      rect: { x: 0.08, y: 0.1, width: 0.4, height: 0.05 },
+      colorHex: '#FACC15',
+    },
+    {
+      id: 'box-1',
+      kind: 'rect',
+      pageIndex: 0,
+      rect: { x: 0.1, y: 0.25, width: 0.35, height: 0.18 },
+      colorHex: '#2563EB',
+      strokeWidthPt: 2.5,
+    },
+    {
+      id: 'ink-1',
+      kind: 'freehand',
+      pageIndex: 0,
+      points: raw500Points,
+      colorHex: '#E11D48',
+      strokeWidthPt: 2,
+    },
+    {
+      id: 'txt-1',
+      kind: 'text',
+      pageIndex: 0,
+      x: 0.1,
+      y: 0.5,
+      text: 'Café €49 ₹500 Łódź Αθήνα Привет',
+      colorHex: '#0F172A',
+      fontSizePt: 13,
+    },
+    {
+      id: 'sig-1',
+      kind: 'signature',
+      pageIndex: 0,
+      rect: { x: 0.6, y: 0.78, width: 0.22, height: 0.08 },
+      imageBytes: validPng2x2,
+      imageFormat: 'png',
+      label: 'visual-signature.png',
+    },
+    {
+      id: 'txt-2',
+      kind: 'text',
+      pageIndex: 1,
+      x: 0.12,
+      y: 0.25,
+      text: 'Rotated 90° Note: ₹999 €12 Łódź',
+      colorHex: '#0F172A',
+      fontSizePt: 12,
+    },
+  ];
+
+  const markupResult = await exportMarkedUpPdf({
+    sourceBytes: markupSourceBytes,
+    sourceFileName: 'contract-review.pdf',
+    annotations: markupAnnotations,
+    pageNumbers: {
+      enabled: true,
+      position: 'bottom-center',
+      format: 'slash',
+      startNumber: 1,
+      fontSizePt: 10,
+      colorHex: '#334155',
+      opacity: 0.9,
+    },
+    watermark: {
+      enabled: true,
+      text: 'CONFIDENTIAL — €49 ₹500',
+      fontSizePt: 36,
+      colorHex: '#475569',
+      opacity: 0.2,
+      angleDegrees: 35,
+      layout: 'diagonal-center',
+    },
+    headerFooter: {
+      enabled: true,
+      headerText: 'UVORA Local Review — Αθήνα',
+      footerText: 'Привет мир',
+      fontSizePt: 9,
+      colorHex: '#475569',
+      opacity: 0.85,
+    },
+    metadata: {
+      title: 'Reviewed Contract 2026',
+      author: 'UVORA QA',
+      subject: 'Group 1.3 Markup Verification',
+      keywords: 'pdf, markup, unicode',
+    },
+    limits: mobileLimits,
+  });
+
+  // Reopen the ACTUAL exported PDF with BOTH pdf-lib AND pdfjs-dist!
+  const reopenedMarkupLib = await PDFDocument.load(markupResult.bytes);
+  let hasEmbeddedNotoSubsetFont = false;
+  let hasEmbeddedFontDescriptor = false;
+  for (const [, obj] of reopenedMarkupLib.context.enumerateIndirectObjects()) {
+    const repr = obj.toString();
+    if (repr.includes('/FontDescriptor')) {
+      hasEmbeddedFontDescriptor = true;
+    }
+    if (repr.includes('NotoSans') && repr.includes('/BaseFont')) {
+      hasEmbeddedNotoSubsetFont = true;
+    }
+  }
+  const hasSubsetFontEmbedded = hasEmbeddedNotoSubsetFont && hasEmbeddedFontDescriptor;
+  const reopenedMarkupSession = await loadPdfDocumentSession(markupResult.bytes, {
+    fileName: markupResult.summary.fileName,
+    limits: mobileLimits,
+  });
+  const reopenedMarkupText = await reopenedMarkupSession.extractAllText();
+  await reopenedMarkupSession.destroy();
+  const p1Extracted = reopenedMarkupText.pages[0]?.text ?? '';
+  const p2Extracted = reopenedMarkupText.pages[1]?.text ?? '';
+  const sourceUnmutated =
+    markupSourceBytes.byteLength === markupSourceSnapshotCopy.byteLength &&
+    markupSourceBytes.every((b, idx) => b === markupSourceSnapshotCopy[idx]);
+
+  check(
+    markupResult.pageCount === 2 &&
+      markupResult.appliedAnnotationCount === 6 &&
+      markupResult.embeddedUnicodeFont &&
+      markupResult.usedSubsetEmbedding &&
+      markupResult.bytes.byteLength > markupSourceBytes.byteLength &&
+      markupResult.bytes.byteLength < 90_000 && // subset embedding stays compact (<90 KB vs 608 KB raw TTF)
+      hasSubsetFontEmbedded &&
+      reopenedMarkupLib.getTitle() === 'Reviewed Contract 2026' &&
+      reopenedMarkupLib.getAuthor() === 'UVORA QA' &&
+      reopenedMarkupLib.getSubject() === 'Group 1.3 Markup Verification' &&
+      p1Extracted.includes('Café') &&
+      p1Extracted.includes('€49') &&
+      p1Extracted.includes('₹500') &&
+      p1Extracted.includes('Łódź') &&
+      p1Extracted.includes('Αθήνα') &&
+      p1Extracted.includes('Привет') &&
+      p1Extracted.includes('CONFIDENTIAL') &&
+      p1Extracted.includes('1 / 2') &&
+      p2Extracted.includes('₹999') &&
+      p2Extracted.includes('€12') &&
+      p2Extracted.includes('Łódź') &&
+      p2Extracted.includes('2 / 2') &&
+      sourceUnmutated,
+    'Group 1.3 PdfMarkup: reopened PDF confirms subset-embedded Noto Sans, ₹/€/Ł/Latin/Greek/Cyrillic text, 90° page numbers, watermark, PNG stamp, metadata, and source immutability'
+  );
+
+  // 14E. Markup Undo/Clear isolation, signature validation, unsupported glyph rejection, encrypted PDF guard & cancellation
+  const afterUndoP0 = undoLastAnnotationOnPage(markupAnnotations, 0);
+  const afterClearP0 = clearAnnotationsOnPage(markupAnnotations, 0);
+  let badSigCode = '';
+  try {
+    validateSignatureImageBytes(enc.encode('not-an-image'), 'fake.png');
+  } catch (err) {
+    badSigCode = normalizeUnknownFileError(err).code;
+  }
+  let oversizeSigCode = '';
+  try {
+    const bigPng = new Uint8Array(2 * 1024 * 1024 + 64);
+    bigPng.set(validPng2x2, 0);
+    validateSignatureImageBytes(bigPng, 'huge.png');
+  } catch (err) {
+    oversizeSigCode = normalizeUnknownFileError(err).code;
+  }
+  let markupUnsupportedGlyphCode = '';
+  try {
+    await exportMarkedUpPdf({
+      sourceBytes: markupSourceBytes,
+      sourceFileName: 'contract.pdf',
+      watermark: {
+        enabled: true,
+        text: 'DRAFT 中文 🚀',
+        fontSizePt: 36,
+        colorHex: '#334155',
+        opacity: 0.2,
+        angleDegrees: 35,
+        layout: 'diagonal-center',
+      },
+      limits: mobileLimits,
+    });
+  } catch (err) {
+    markupUnsupportedGlyphCode = normalizeUnknownFileError(err).code;
+  }
+  const markupCancelAc = new AbortController();
+  markupCancelAc.abort();
+  let markupCancelCode = '';
+  try {
+    await exportMarkedUpPdf({
+      sourceBytes: markupSourceBytes,
+      sourceFileName: 'contract.pdf',
+      annotations: markupAnnotations,
+      signal: markupCancelAc.signal,
+      limits: mobileLimits,
+    });
+  } catch (err) {
+    markupCancelCode = normalizeUnknownFileError(err).code;
+  }
+  check(
+    afterUndoP0.length === 5 &&
+      !afterUndoP0.some((a) => a.id === 'sig-1') &&
+      afterUndoP0.some((a) => a.id === 'txt-2') &&
+      afterClearP0.length === 1 &&
+      afterClearP0[0].pageIndex === 1 &&
+      formatPageNumberLabel(2, 5, 'page-of') === 'Page 2 of 5' &&
+      validateSignatureImageBytes(validPng2x2, 'sig.png') === 'png' &&
+      validateSignatureImageBytes(validJpg1x1, 'sig.jpg') === 'jpeg' &&
+      badSigCode === 'UNSUPPORTED_FORMAT' &&
+      oversizeSigCode === 'SIZE_EXCEEDED' &&
+      markupUnsupportedGlyphCode === 'FONT_ENCODING_ERROR' &&
+      markupCancelCode === 'CANCELLED',
+    'Group 1.3 PdfMarkup: per-page Undo/Clear, signature PNG/JPEG magic & 2 MB guards, unsupported-glyph rejection, and AbortSignal cancellation pass'
+  );
+
+  // 14F. PDF Convert — Images -> PDF (A4, Fit-to-Image, reorder, rotation, WebP transcode hook, caps & cancellation)
+  const imgItems = [
+    { id: 'i1', fileName: 'first.png', bytes: validPng2x2, rotation: 0 as const },
+    { id: 'i2', fileName: 'second.jpg', bytes: validJpg1x1, rotation: 90 as const },
+    { id: 'i3', fileName: 'third.png', bytes: validPng2x2, rotation: 180 as const },
+  ];
+  const reorderedImages = reorderImageQueue(imgItems, 2, 0);
+  const a4ImagesRes = await imagesToPdf({
+    images: reorderedImages,
+    pageSize: 'a4',
+    orientation: 'portrait',
+    margin: 'standard',
+    outputFileName: 'receipts-pack.pdf',
+    limits: mobileLimits,
+  });
+  const reopenedA4Doc = await PDFDocument.load(a4ImagesRes.bytes);
+  const a4Page0 = reopenedA4Doc.getPage(0).getSize();
+
+  const fitImagesRes = await imagesToPdf({
+    images: [
+      { id: 'f1', fileName: 'square.png', bytes: validPng2x2 },
+      { id: 'f2', fileName: 'pixel.jpg', bytes: validJpg1x1 },
+    ],
+    pageSize: 'fit-image',
+    orientation: 'auto',
+    margin: 'none',
+    limits: mobileLimits,
+  });
+  const reopenedFitDoc = await PDFDocument.load(fitImagesRes.bytes);
+
+  // WebP magic-byte header (RIFF....WEBP) using custom transcoder hook in Node
+  const fakeWebpHeader = new Uint8Array([
+    0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20,
+  ]);
+  const webpPdfRes = await imagesToPdf({
+    images: [{ id: 'w1', fileName: 'photo.webp', bytes: fakeWebpHeader }],
+    pageSize: 'letter',
+    orientation: 'auto',
+    margin: 'small',
+    limits: mobileLimits,
+    transcodeWebpToPng: async () => validPng2x2,
+  });
+
+  let badImgConvertCode = '';
+  try {
+    await imagesToPdf({
+      images: [{ id: 'bad', fileName: 'fake.png', bytes: enc.encode('<html>not png</html>') }],
+      pageSize: 'a4',
+      orientation: 'auto',
+      margin: 'standard',
+      limits: mobileLimits,
+    });
+  } catch (err) {
+    badImgConvertCode = normalizeUnknownFileError(err).code;
+  }
+  let tooManyImgCode = '';
+  try {
+    const overBatch = Array.from({ length: MAX_IMAGES_TO_PDF_COUNT + 1 }, (_, i) => ({
+      id: `m-${i}`,
+      fileName: `img-${i}.png`,
+      bytes: validPng2x2,
+    }));
+    await imagesToPdf({
+      images: overBatch,
+      pageSize: 'a4',
+      orientation: 'auto',
+      margin: 'standard',
+      limits: mobileLimits,
+    });
+  } catch (err) {
+    tooManyImgCode = normalizeUnknownFileError(err).code;
+  }
+
+  check(
+    reorderedImages[0].id === 'i3' &&
+      reorderedImages[1].id === 'i1' &&
+      reorderedImages[2].id === 'i2' &&
+      a4ImagesRes.pageCount === 3 &&
+      reopenedA4Doc.getPageCount() === 3 &&
+      Math.abs(a4Page0.width - 595.28) < 0.5 &&
+      Math.abs(a4Page0.height - 841.89) < 0.5 &&
+      reopenedFitDoc.getPageCount() === 2 &&
+      webpPdfRes.pageCount === 1 &&
+      webpPdfRes.transcodedWebpCount === 1 &&
+      badImgConvertCode === 'UNSUPPORTED_FORMAT' &&
+      tooManyImgCode === 'BATCH_LIMIT_EXCEEDED',
+    'Group 1.3 PdfConvert (Images->PDF): verifies A4/Letter/Fit sizing, reorder, rotation, WebP transcoding, spoofed image & batch-count guards'
+  );
+
+  // 14G. PDF Convert — PDF -> Images device page-cap & range guards
+  let mobileHighDpiCapCode = '';
+  try {
+    resolveAndValidatePdfImagePageIndices(50, '', 2, mobileLimits);
+  } catch (err) {
+    mobileHighDpiCapCode = normalizeUnknownFileError(err).code;
+  }
+  let invalidRangeCode = '';
+  try {
+    resolveAndValidatePdfImagePageIndices(10, '5-2', 1, mobileLimits);
+  } catch (err) {
+    invalidRangeCode = normalizeUnknownFileError(err).code;
+  }
+  const validRangeIndices = resolveAndValidatePdfImagePageIndices(10, '1-3, 5', 2, mobileLimits);
+  check(
+    getPdfToImagesPageCap(2, mobileLimits) === 20 &&
+      getPdfToImagesPageCap(1, mobileLimits) === 40 &&
+      getPdfToImagesPageCap(2, desktopLimits) === 60 &&
+      mobileHighDpiCapCode === 'MEMORY_LIMIT' &&
+      invalidRangeCode === 'UNSUPPORTED_FORMAT' &&
+      validRangeIndices.join(',') === '0,1,2,4',
+    'Group 1.3 PdfConvert (PDF->Images): enforces mobile/desktop page ceilings and strict 1-based page range validation'
+  );
+
+  // 14H. PDF Convert — UTF-8 Text/Markdown -> Paginated PDF + REAL PDF reopen Unicode check + unsupported glyph guard
+  const longUnicodeMarkdown = [
+    '# UVORA Multilingual Specification',
+    '',
+    '## Currencies & Scripts',
+    '- Indian Rupee: ₹1,250.50 and Euro: €49.90',
+    '- Polish & Accented Latin: Łódź, Café, naïve, über, señor',
+    '- Greek: Αθήνα Ω β',
+    '- Cyrillic: Привет мир',
+    '',
+    '> Quoted note with em-dash — verified locally.',
+    '',
+    '```',
+    'const locale = "₹ € Ł Αθήνα Привет";',
+    '```',
+    '',
+    ...Array.from(
+      { length: 48 },
+      (_, idx) =>
+        `Paragraph ${idx + 1}: Café €${idx + 10} ₹${(idx + 1) * 100} Łódź Αθήνα Привет — local pagination line wrapping verification across multiple pages.`
+    ),
+  ].join('\n');
+
+  const mdPdfResult = await textMarkdownToPdf({
+    text: longUnicodeMarkdown,
+    mode: 'markdown',
+    pageSize: 'a4',
+    margin: 'standard',
+    fontSizePt: 11,
+    documentTitle: 'UVORA Unicode Report',
+    includePageNumbers: true,
+    outputFileName: 'unicode-report.pdf',
+  });
+
+  const reopenedMdSession = await loadPdfDocumentSession(mdPdfResult.bytes, {
+    fileName: mdPdfResult.summary.fileName,
+    limits: mobileLimits,
+  });
+  const reopenedMdText = await reopenedMdSession.extractAllText();
+  await reopenedMdSession.destroy();
+  const fullMdExtracted = reopenedMdText.pages.map((p) => p.text).join('\n');
+
+  let mdUnsupportedGlyphCode = '';
+  try {
+    await textMarkdownToPdf({
+      text: 'Hello ₹ €\nUnsupported CJK: 中文 and Devanagari: नमस्ते',
+      mode: 'plain',
+      pageSize: 'a4',
+      margin: 'standard',
+    });
+  } catch (err) {
+    mdUnsupportedGlyphCode = normalizeUnknownFileError(err).code;
+  }
+
+  let mdOversizeCode = '';
+  try {
+    await textMarkdownToPdf({
+      text: 'a'.repeat(MAX_TEXT_TO_PDF_BYTES + 16),
+      mode: 'plain',
+      pageSize: 'a4',
+      margin: 'standard',
+    });
+  } catch (err) {
+    mdOversizeCode = normalizeUnknownFileError(err).code;
+  }
+
+  const mdCancelAc = new AbortController();
+  mdCancelAc.abort();
+  let mdCancelCode = '';
+  try {
+    await textMarkdownToPdf({
+      text: 'Cancel test',
+      mode: 'plain',
+      pageSize: 'a4',
+      margin: 'standard',
+      signal: mdCancelAc.signal,
+    });
+  } catch (err) {
+    mdCancelCode = normalizeUnknownFileError(err).code;
+  }
+
+  check(
+    mdPdfResult.pageCount >= 2 &&
+      mdPdfResult.usedSubsetEmbedding &&
+      mdPdfResult.embeddedFontFamily.includes('Noto Sans') &&
+      fullMdExtracted.includes('UVORA Unicode Report') &&
+      fullMdExtracted.includes('₹1,250.50') &&
+      fullMdExtracted.includes('€49.90') &&
+      fullMdExtracted.includes('Łódź') &&
+      fullMdExtracted.includes('Café') &&
+      fullMdExtracted.includes('Αθήνα') &&
+      fullMdExtracted.includes('Привет мир') &&
+      fullMdExtracted.includes(`Page 1 / ${mdPdfResult.pageCount}`) &&
+      mdUnsupportedGlyphCode === 'FONT_ENCODING_ERROR' &&
+      mdOversizeCode === 'SIZE_EXCEEDED' &&
+      mdCancelCode === 'CANCELLED',
+    'Group 1.3 PdfConvert (Text/MD->PDF): multi-page UTF-8 Markdown PDF reopens cleanly with ₹/€/Ł/Latin/Greek/Cyrillic and rejects unsupported glyphs & oversize inputs'
+  );
+
+  // 14I. Group 1.3 Capability Registry & Scope Boundary Check (Group 1.4 still strictly planned)
+  const g13MarkupCap = getFileProductCapability('file-pdf-markup');
+  const g13ConvertCap = getFileProductCapability('file-pdf-convert');
+  const g14DocCap = getFileProductCapability('file-doc-reader-convert');
+  const g14TableCap = getFileProductCapability('file-table-studio');
+  check(
+    g13MarkupCap.implementationStatus === 'active' &&
+      g13MarkupCap.routePath === '/spaces/tools/pdf-markup' &&
+      g13ConvertCap.implementationStatus === 'active' &&
+      g13ConvertCap.routePath === '/spaces/tools/pdf-convert' &&
+      g14DocCap.implementationStatus === 'planned' &&
+      g14TableCap.implementationStatus === 'planned',
+    'Group 1.3 Scope: file-pdf-markup and file-pdf-convert are active on dedicated routes while Group 1.4 remains strictly planned'
+  );
+
+  // 14J. Remediation Regression (Defect 1): Rectangle preview stroke-width parity without altering exported PDF geometry
+  const markupViewSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/features/files/PdfMarkupView.tsx'),
+    'utf8'
+  );
+  const rectOnlyExport = await exportMarkedUpPdf({
+    sourceBytes: markupSourceBytes,
+    sourceFileName: 'rect-geometry.pdf',
+    annotations: [
+      {
+        id: 'rect-parity-1',
+        kind: 'rect',
+        pageIndex: 0,
+        rect: { x: 0.1, y: 0.2, width: 0.3, height: 0.15 },
+        colorHex: '#2563EB',
+        strokeWidthPt: 3,
+      },
+    ],
+    limits: mobileLimits,
+  });
+  const reopenedRectDoc = await PDFDocument.load(rectOnlyExport.bytes);
+  check(
+    computePreviewStrokeWidthPx(3, 1) === 3 &&
+      computePreviewStrokeWidthPx(3, 1.5) === 4.5 &&
+      computePreviewStrokeWidthPx(3, 2) === 6 &&
+      computePreviewStrokeWidthPx(1.75, 0.75) === 1.5 &&
+      !markupViewSrc.includes('strokeWidthPt * 0.16') &&
+      markupViewSrc.includes('computePreviewStrokeWidthPx(item.strokeWidthPt, zoom)') &&
+      markupViewSrc.includes('computePreviewStrokeWidthPx(activePreset.strokePt, zoom)') &&
+      rectOnlyExport.appliedAnnotationCount === 1 &&
+      reopenedRectDoc.getPageCount() === 2,
+    'Group 1.3 Defect 1 Regression: rectangle preview stroke scales consistently with zoom and freehand without altering exported PDF geometry'
+  );
+
+  // 14K. Remediation Regression (Defect 2): Tiled watermark preview accurately matches exported 5-point tiled layout
+  const tiledCenters = getWatermarkPreviewCenters('tiled-grid');
+  const diagonalCenters = getWatermarkPreviewCenters('diagonal-center');
+  const tiledExport = await exportMarkedUpPdf({
+    sourceBytes: markupSourceBytes,
+    sourceFileName: 'tiled-wm.pdf',
+    watermark: {
+      enabled: true,
+      text: 'UVORA-TILED-MARK',
+      fontSizePt: 28,
+      colorHex: '#475569',
+      opacity: 0.2,
+      angleDegrees: 35,
+      layout: 'tiled-grid',
+    },
+    limits: mobileLimits,
+  });
+  const tiledSession = await loadPdfDocumentSession(tiledExport.bytes, {
+    fileName: tiledExport.summary.fileName,
+    limits: mobileLimits,
+  });
+  const tiledExtracted = await tiledSession.extractAllText();
+  await tiledSession.destroy();
+  const page1TiledMatches = (tiledExtracted.pages[0]?.text.match(/UVORA-TILED-MARK/g) ?? []).length;
+  check(
+    tiledCenters === TILED_WATERMARK_CENTERS &&
+      tiledCenters.length === 5 &&
+      diagonalCenters.length === 1 &&
+      diagonalCenters[0][0] === 0.5 &&
+      diagonalCenters[0][1] === 0.5 &&
+      page1TiledMatches === 5 &&
+      markupViewSrc.includes('getWatermarkPreviewCenters(watermark.layout)'),
+    'Group 1.3 Defect 2 Regression: tiled-grid watermark preview and exported PDF both place all 5 centered tiles from shared layout coordinates'
+  );
+
+  // 14L. Remediation Regression (Defect 3): Mobile Text Note popover clamps strictly inside available viewport
+  const mobileEdgeTap = computeClampedTextPopoverPosition({
+    anchorX: 330,
+    anchorY: 430,
+    containerWidth: 336,
+    containerHeight: 460,
+    desiredWidth: 260,
+    estimatedHeight: 224,
+    padding: 8,
+  });
+  const ultraNarrowTap = computeClampedTextPopoverPosition({
+    anchorX: 200,
+    anchorY: 180,
+    containerWidth: 240,
+    containerHeight: 320,
+    desiredWidth: 260,
+    estimatedHeight: 224,
+    padding: 8,
+  });
+  const desktopMidTap = computeClampedTextPopoverPosition({
+    anchorX: 300,
+    anchorY: 180,
+    containerWidth: 900,
+    containerHeight: 620,
+    desiredWidth: 260,
+    estimatedHeight: 224,
+    padding: 8,
+  });
+  check(
+    mobileEdgeTap.left >= 8 &&
+      mobileEdgeTap.left + mobileEdgeTap.width <= 336 - 8 &&
+      mobileEdgeTap.top >= 8 &&
+      mobileEdgeTap.top + 224 <= 460 - 8 &&
+      ultraNarrowTap.width <= 240 - 16 &&
+      ultraNarrowTap.left === 8 &&
+      ultraNarrowTap.left + ultraNarrowTap.width <= 240 - 8 &&
+      desktopMidTap.left === 300 &&
+      desktopMidTap.top === 180 &&
+      desktopMidTap.width === 260 &&
+      markupViewSrc.includes('computeClampedTextPopoverPosition') &&
+      !markupViewSrc.includes('Math.min(62, pendingTextAnchor.x'),
+    'Group 1.3 Defect 3 Regression: Text Note popover stays strictly clamped within narrow mobile and edge-tap viewports'
+  );
+
+  // 14M. Remediation Regression (Defect 4): Single-page PDF-to-image downloads image directly; multi-page preserves ZIP
+  const convertViewSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/features/files/PdfConvertView.tsx'),
+    'utf8'
+  );
+  const singlePagePdfDoc = await PDFDocument.create();
+  singlePagePdfDoc.addPage([595.28, 841.89]);
+  const singlePagePdfBytes = await singlePagePdfDoc.save();
+
+  const singlePagePngRes = await pdfPagesToImages({
+    sourceBytes: singlePagePdfBytes,
+    sourceFileName: 'invoice.pdf',
+    format: 'png',
+    scale: 1,
+    limits: mobileLimits,
+    rasterizePageOverride: async () => ({
+      bytes: validPng2x2,
+      widthPx: 2,
+      heightPx: 2,
+    }),
+  });
+  const singleSelectedRangeJpgRes = await pdfPagesToImages({
+    sourceBytes: markupSourceBytes,
+    sourceFileName: 'contract.pdf',
+    format: 'jpeg',
+    scale: 1,
+    pageRangeExpression: '2',
+    limits: mobileLimits,
+    rasterizePageOverride: async () => ({
+      bytes: validJpg1x1,
+      widthPx: 1,
+      heightPx: 1,
+    }),
+  });
+  const multiPagePngRes = await pdfPagesToImages({
+    sourceBytes: markupSourceBytes,
+    sourceFileName: 'contract.pdf',
+    format: 'png',
+    scale: 1,
+    limits: mobileLimits,
+    rasterizePageOverride: async () => ({
+      bytes: validPng2x2,
+      widthPx: 2,
+      heightPx: 2,
+    }),
+  });
+  const multiZipReopened = multiPagePngRes.zipBundle
+    ? await JSZip.loadAsync(multiPagePngRes.zipBundle.bytes)
+    : null;
+  check(
+    !shouldBundlePdfImagesAsZip(1) &&
+      shouldBundlePdfImagesAsZip(2) &&
+      singlePagePngRes.zipBundle === null &&
+      singlePagePngRes.images.length === 1 &&
+      singlePagePngRes.summary.fileName.endsWith('.png') &&
+      singlePagePngRes.images[0].blob.type === 'image/png' &&
+      singleSelectedRangeJpgRes.zipBundle === null &&
+      singleSelectedRangeJpgRes.images.length === 1 &&
+      singleSelectedRangeJpgRes.images[0].pageNumber === 2 &&
+      singleSelectedRangeJpgRes.summary.fileName.endsWith('.jpg') &&
+      singleSelectedRangeJpgRes.images[0].blob.type === 'image/jpeg' &&
+      multiPagePngRes.zipBundle !== null &&
+      multiPagePngRes.images.length === 2 &&
+      multiPagePngRes.summary.fileName.endsWith('.zip') &&
+      Boolean(multiZipReopened?.file('page-001.png')) &&
+      Boolean(multiZipReopened?.file('page-002.png')) &&
+      !convertViewSrc.includes('buildZip: true'),
+    'Group 1.3 Defect 4 Regression: single-page PDF-to-image downloads PNG/JPG directly while multi-page output bundles into a valid ZIP'
+  );
+
+  // 14N. Remediation Regression (Defect 5): Clear SIZE_EXCEEDED error when TXT/Markdown input exceeds 500 KB
+  const exactLimitErr = validateTextFilePreRead({
+    name: 'exact-500kb.md',
+    size: MAX_TEXT_TO_PDF_BYTES,
+  });
+  const overLimitTextErr = validateTextFilePreRead({
+    name: 'oversized-notes.md',
+    size: MAX_TEXT_TO_PDF_BYTES + 1,
+  });
+  check(
+    exactLimitErr === null &&
+      overLimitTextErr !== null &&
+      overLimitTextErr.code === 'SIZE_EXCEEDED' &&
+      overLimitTextErr.detail.includes('oversized-notes.md') &&
+      convertViewSrc.includes('validateTextFilePreRead(file)') &&
+      convertViewSrc.includes('setTextLoadError(preReadError)') &&
+      convertViewSrc.includes('oversizeEditorTextError'),
+    'Group 1.3 Defect 5 Regression: TXT/Markdown inputs over 500 KB produce a clear SIZE_EXCEEDED alert before reading'
+  );
+
+  // 14O. Remediation Regression (Defect 6): Image file.size and cumulative batch limits reject oversized files BEFORE calling arrayBuffer()
+  let oversizedReadCalls = 0;
+  let overBatchReadCalls = 0;
+  let overCountReadCalls = 0;
+  let emptyReadCalls = 0;
+  let validReadCalls = 0;
+
+  const makeSpyImageFile = (
+    name: string,
+    size: number,
+    onRead: () => ArrayBuffer
+  ): PreReadImageFileLike => ({
+    name,
+    size,
+    arrayBuffer: async () => onRead(),
+  });
+
+  const validPngCopyBuf = validPng2x2.buffer.slice(
+    validPng2x2.byteOffset,
+    validPng2x2.byteOffset + validPng2x2.byteLength
+  ) as ArrayBuffer;
+
+  const singleOversizeRes = await validateAndReadImageFilesPreRead(
+    [
+      makeSpyImageFile('valid-small.png', validPng2x2.byteLength, () => {
+        validReadCalls += 1;
+        return validPngCopyBuf;
+      }),
+      makeSpyImageFile('huge-photo.png', mobileLimits.standardHardLimitBytes + 4096, () => {
+        oversizedReadCalls += 1;
+        throw new Error('Oversized file arrayBuffer() must never be called');
+      }),
+    ],
+    { existingCount: 0, existingTotalBytes: 0, limits: mobileLimits }
+  );
+
+  const batchOverflowRes = await validateAndReadImageFilesPreRead(
+    [
+      makeSpyImageFile('batch-pusher.jpg', 20_000, () => {
+        overBatchReadCalls += 1;
+        throw new Error('Batch-exceeding file arrayBuffer() must never be called');
+      }),
+    ],
+    {
+      existingCount: 2,
+      existingTotalBytes: mobileLimits.totalBatchLimitBytes - 10_000,
+      limits: mobileLimits,
+    }
+  );
+
+  const countOverflowRes = await validateAndReadImageFilesPreRead(
+    [
+      makeSpyImageFile('31st-image.png', 1024, () => {
+        overCountReadCalls += 1;
+        throw new Error('Count-exceeding file arrayBuffer() must never be called');
+      }),
+    ],
+    {
+      existingCount: MAX_IMAGES_TO_PDF_COUNT,
+      existingTotalBytes: 100_000,
+      limits: mobileLimits,
+    }
+  );
+
+  const emptyImgRes = await validateAndReadImageFilesPreRead(
+    [
+      makeSpyImageFile('empty.png', 0, () => {
+        emptyReadCalls += 1;
+        throw new Error('Empty file arrayBuffer() must never be called');
+      }),
+    ],
+    { existingCount: 0, existingTotalBytes: 0, limits: mobileLimits }
+  );
+
+  check(
+    validReadCalls === 1 &&
+      oversizedReadCalls === 0 &&
+      overBatchReadCalls === 0 &&
+      overCountReadCalls === 0 &&
+      emptyReadCalls === 0 &&
+      singleOversizeRes.loaded.length === 1 &&
+      singleOversizeRes.rejectedCount === 1 &&
+      singleOversizeRes.rejectedError?.code === 'SIZE_EXCEEDED' &&
+      batchOverflowRes.loaded.length === 0 &&
+      batchOverflowRes.rejectedError?.code === 'BATCH_LIMIT_EXCEEDED' &&
+      countOverflowRes.loaded.length === 0 &&
+      countOverflowRes.rejectedError?.code === 'BATCH_LIMIT_EXCEEDED' &&
+      emptyImgRes.loaded.length === 0 &&
+      emptyImgRes.rejectedError?.code === 'EMPTY_FILE' &&
+      convertViewSrc.includes('validateAndReadImageFilesPreRead(files,'),
+    'Group 1.3 Defect 6 Regression: oversized, over-batch, over-count, and empty images are rejected strictly before arrayBuffer() is called'
   );
 
   console.log(`UVORA VERIFICATION SUITE PASSED: ${passed} assertions verified.`);

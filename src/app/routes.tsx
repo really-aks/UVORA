@@ -21,6 +21,12 @@ const TechnologyPage = lazy(() => import('../pages/spaces/TechnologyPage'));
 const ExplorePage = lazy(() => import('../pages/spaces/ExplorePage'));
 const AnswersPage = lazy(() => import('../pages/spaces/AnswersPage'));
 const ResourcesPage = lazy(() => import('../pages/spaces/ResourcesPage'));
+const FileInspectorHashPage = lazy(() => import('../pages/spaces/FileInspectorHashPage'));
+const ZipArchiveStudioPage = lazy(() => import('../pages/spaces/ZipArchiveStudioPage'));
+const PdfViewerPage = lazy(() => import('../pages/spaces/PdfViewerPage'));
+const PdfOrganizerPage = lazy(() => import('../pages/spaces/PdfOrganizerPage'));
+const PdfMarkupPage = lazy(() => import('../pages/spaces/PdfMarkupPage'));
+const PdfConvertPage = lazy(() => import('../pages/spaces/PdfConvertPage'));
 const EntryDetailPage = lazy(() => import('../pages/spaces/EntryDetailPage'));
 const CollectionDetailPage = lazy(() => import('../pages/CollectionDetailPage'));
 const SearchPage = lazy(() => import('../pages/SearchPage'));
@@ -108,6 +114,54 @@ export function AppRoutes() {
           element={
             <Suspense fallback={<RouteFallback />}>
               <ResourcesPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/file-inspector-hash"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <FileInspectorHashPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/zip-archive-studio"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <ZipArchiveStudioPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/pdf-viewer"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <PdfViewerPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/pdf-organizer"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <PdfOrganizerPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/pdf-markup"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <PdfMarkupPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/pdf-convert"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <PdfConvertPage />
             </Suspense>
           }
         />
