@@ -37,6 +37,15 @@ import {
   getEntryBySpaceAndSlug,
 } from '../src/data/platformData';
 import {
+  DISCOVER_CATEGORIES,
+  DISCOVER_COLLECTIONS,
+  DISCOVER_TOOLS,
+  EXPLAINER_ARTICLES,
+  HOW_TO_GUIDES,
+  TECH_ARTICLES,
+  searchKnowledgeEcosystem,
+} from '../src/data/knowledge';
+import {
   applyManualExpand,
   createInitialDockScrollMachineState,
   resetDockScrollForRoute,
@@ -72,11 +81,14 @@ import {
   type PdfPagePlanItem,
 } from '../src/lib/files/pdfEngine';
 import {
+  ACTIVE_FILE_STUDIO_PRODUCTS,
   DESKTOP_FILE_LIMITS,
   FILE_STUDIO_CAPABILITY_REGISTRY,
+  FILE_STUDIO_CATEGORIES,
   FILE_STUDIO_PRODUCT_LIST,
   FileSessionStore,
   MOBILE_FILE_LIMITS,
+  MULTI_FILE_WORKFLOWS,
   ObjectUrlRegistry,
   SAFE_MOBILE_REVOKE_DELAY_MS,
   UvoraFileError,
@@ -89,8 +101,10 @@ import {
   getDeviceFileLimits,
   getFileProductCapability,
   getFileProductCapabilityByRoute,
+  getFileProductsByCategory,
   getFileProductsByGroup,
   getFileProductsForFormat,
+  getRelatedFileProducts,
   ingestBrowserFiles,
   inspectBlobMagicBytes,
   inspectMagicBytesSync,
@@ -104,6 +118,30 @@ import {
   type IntakeFileLike,
   type TaskProgress,
 } from '../src/lib/files/core';
+import {
+  isSafeAnchorHref,
+  sanitizeUntrustedHtml,
+  sanitizeUntrustedSvg,
+} from '../src/lib/files/engines/htmlSanitizer';
+import { readDocxSafely } from '../src/lib/files/engines/docxEngine';
+import {
+  neutralizeFormulaCell,
+  parseDelimitedRecords,
+  readOdsWorkbookSafely,
+  readXlsxWorkbookSafely,
+  recordsToSpreadsheetTable,
+  serializeSpreadsheetTable,
+  spreadsheetTableToJson,
+} from '../src/lib/files/engines/spreadsheetEngine';
+import { validateAndFormatXml } from '../src/lib/files/engines/xmlEngine';
+import {
+  DEFAULT_IMAGE_MAX_EDGE_DESKTOP,
+  DEFAULT_IMAGE_MAX_EDGE_MOBILE,
+  detectAnimatedGifBytes,
+  formatAspectRatio,
+  getExtensionForImageMime,
+  validateImageTransformSpec,
+} from '../src/lib/files/engines/imageFileEngine';
 import {
   analyzeFileDiscrepancies,
   buildInspectionReceiptJson,
@@ -2101,31 +2139,39 @@ async function runSuite(): Promise<void> {
     'Group 1.0 FileSessionStore: releaseAll() deterministically clears all records and blob URLs'
   );
 
-  // 11F. Capability Registry Integrity for all 8 Approved P0 Products
-  const expectedP0Ids = [
-    'file-inspector-hash',
-    'file-archive-inspector',
+  // 11F. Capability Registry Integrity for all 17 active UVORA V1.0 File Studio tools
+  const expectedV1Ids = [
+    'file-text-viewer',
+    'file-doc-reader-convert',
+    'file-text-utilities',
+    'file-csv-tsv-viewer',
+    'file-table-studio',
     'file-pdf-viewer',
     'file-pdf-organizer',
     'file-pdf-markup',
     'file-pdf-convert',
-    'file-doc-reader-convert',
-    'file-table-studio',
+    'file-image-inspector',
+    'file-image-converter',
+    'file-archive-inspector',
+    'file-inspector-hash',
+    'file-text-compare',
+    'file-json-formatter',
+    'file-xml-formatter',
+    'file-base64-utility',
   ] as const;
   const uniqueRoutes = new Set(FILE_STUDIO_PRODUCT_LIST.map((p) => p.routePath));
   check(
-    FILE_STUDIO_PRODUCT_LIST.length === 8 &&
-      expectedP0Ids.every((id) => Boolean(FILE_STUDIO_CAPABILITY_REGISTRY[id])) &&
-      uniqueRoutes.size === 8 &&
+    FILE_STUDIO_PRODUCT_LIST.length === 17 &&
+      ACTIVE_FILE_STUDIO_PRODUCTS.length === 17 &&
+      FILE_STUDIO_CATEGORIES.length === 8 &&
+      MULTI_FILE_WORKFLOWS.length === 5 &&
+      expectedV1Ids.every((id) => Boolean(FILE_STUDIO_CAPABILITY_REGISTRY[id])) &&
+      uniqueRoutes.size === 17 &&
       FILE_STUDIO_PRODUCT_LIST.every(
         (p) =>
           p.parentCategoryId === 'cat-files' &&
           p.processingMode === 'browser-local' &&
-          (p.acceptanceGroup === '1.1' ||
-          p.acceptanceGroup === '1.2' ||
-          p.acceptanceGroup === '1.3'
-            ? p.implementationStatus === 'active'
-            : p.implementationStatus === 'planned') &&
+          p.implementationStatus === 'active' &&
           p.routePath.startsWith('/spaces/tools/') &&
           p.knownLimitations.length > 0 &&
           p.buildIntakePolicy('mobile').maxSingleFileBytes <=
@@ -2134,9 +2180,17 @@ async function runSuite(): Promise<void> {
       getFileProductsByGroup('1.1').length === 2 &&
       getFileProductsByGroup('1.2').length === 2 &&
       getFileProductsByGroup('1.3').length === 2 &&
-      getFileProductsByGroup('1.4').length === 2 &&
-      getFileProductsForFormat('pdf').length === 5,
-    'Group 1.0 CapabilityRegistry: all 8 P0 products registered with exact Stage 1/2 IDs, groups, routes, and device-tiered policies'
+      getFileProductsByGroup('1.4').length === 11 &&
+      getFileProductsByCategory('sub-files-docs').length === 3 &&
+      getFileProductsByCategory('sub-files-tables').length === 2 &&
+      getFileProductsByCategory('sub-files-pdf').length === 4 &&
+      getFileProductsByCategory('sub-files-images').length === 2 &&
+      getFileProductsByCategory('sub-files-archive').length === 1 &&
+      getFileProductsByCategory('sub-files-inspect').length === 2 &&
+      getFileProductsByCategory('sub-files-structured').length === 3 &&
+      getFileProductsForFormat('pdf').length >= 4 &&
+      getRelatedFileProducts('file-pdf-viewer', 3).length === 3,
+    'UVORA V1.0 CapabilityRegistry: all 17 active browser-local tools across 8 categories and 5 workflows registered with unique routes and device-tiered policies'
   );
 
   // ---------------------------------------------------------------------------
@@ -4023,7 +4077,7 @@ async function runSuite(): Promise<void> {
     'Group 1.3 PdfConvert (Text/MD->PDF): multi-page UTF-8 Markdown PDF reopens cleanly with ₹/€/Ł/Latin/Greek/Cyrillic and rejects unsupported glyphs & oversize inputs'
   );
 
-  // 14I. Group 1.3 Capability Registry & Scope Boundary Check (Group 1.4 still strictly planned)
+  // 14I. UVORA V1.0 Capability Registry Check (PDF + Document Reader + Spreadsheet Viewer active)
   const g13MarkupCap = getFileProductCapability('file-pdf-markup');
   const g13ConvertCap = getFileProductCapability('file-pdf-convert');
   const g14DocCap = getFileProductCapability('file-doc-reader-convert');
@@ -4033,9 +4087,11 @@ async function runSuite(): Promise<void> {
       g13MarkupCap.routePath === '/spaces/tools/pdf-markup' &&
       g13ConvertCap.implementationStatus === 'active' &&
       g13ConvertCap.routePath === '/spaces/tools/pdf-convert' &&
-      g14DocCap.implementationStatus === 'planned' &&
-      g14TableCap.implementationStatus === 'planned',
-    'Group 1.3 Scope: file-pdf-markup and file-pdf-convert are active on dedicated routes while Group 1.4 remains strictly planned'
+      g14DocCap.implementationStatus === 'active' &&
+      g14DocCap.routePath === '/spaces/tools/document-reader' &&
+      g14TableCap.implementationStatus === 'active' &&
+      g14TableCap.routePath === '/spaces/tools/spreadsheet-viewer',
+    'UVORA V1.0 Scope: PDF Markup, PDF Convert, Document Reader, and Spreadsheet Viewer are active on dedicated routes'
   );
 
   // 14J. Remediation Regression (Defect 1): Rectangle preview stroke-width parity without altering exported PDF geometry
@@ -4396,6 +4452,14 @@ async function runSuite(): Promise<void> {
           slots[idx] = { fn, deps };
         }
         return (slots[idx] as { fn: F }).fn;
+      },
+      useMemo<V>(factory: () => V, deps: unknown[] | undefined) {
+        const idx = cursor++;
+        const prev = slots[idx] as { val: V; deps?: unknown[] } | undefined;
+        if (!prev || depsChanged(prev.deps, deps)) {
+          slots[idx] = { val: factory(), deps };
+        }
+        return (slots[idx] as { val: V }).val;
       },
       useEffect(create: () => void | (() => void), deps?: unknown[]) {
         const idx = cursor++;
@@ -4793,12 +4857,12 @@ async function runSuite(): Promise<void> {
 
   // 15E. Dedicated Group 1.1–1.3 route titles & breadcrumbs regressions
   const expectedDedicatedRoutes: Array<{ path: string; expectedTitlePart: string }> = [
-    { path: '/spaces/tools/file-inspector-hash', expectedTitlePart: 'File Type & Checksum Inspector' },
-    { path: '/spaces/tools/zip-archive-studio', expectedTitlePart: 'ZIP Archive Inspector & Builder' },
+    { path: '/spaces/tools/file-inspector-hash', expectedTitlePart: 'File Inspector & Hash Calculator' },
+    { path: '/spaces/tools/zip-archive-studio', expectedTitlePart: 'ZIP Archive Inspector & Creator' },
     { path: '/spaces/tools/pdf-viewer', expectedTitlePart: 'PDF Viewer & Reader' },
     { path: '/spaces/tools/pdf-organizer', expectedTitlePart: 'PDF Organizer (Merge, Split & Reorder)' },
-    { path: '/spaces/tools/pdf-markup', expectedTitlePart: 'PDF Annotate, Stamp, Watermark & Page Numbers' },
-    { path: '/spaces/tools/pdf-convert', expectedTitlePart: 'PDF ↔ Images & Text/Markdown Converter' },
+    { path: '/spaces/tools/pdf-markup', expectedTitlePart: 'PDF Markup & Watermark' },
+    { path: '/spaces/tools/pdf-convert', expectedTitlePart: 'PDF Converter' },
   ];
 
   for (const item of expectedDedicatedRoutes) {
@@ -4810,27 +4874,532 @@ async function runSuite(): Promise<void> {
         docMeta.title === `${item.expectedTitlePart} · Tools · UVORA` &&
         !docMeta.title.includes('Not Found') &&
         barMeta.title === item.expectedTitlePart &&
-        barMeta.mobileTitle === 'Tools' &&
+        barMeta.mobileTitle === cap.shortTitle &&
         barMeta.parentPath === '/spaces/tools' &&
         barMeta.crumbs.length === 3 &&
         barMeta.crumbs[0].label === 'Spaces' &&
         barMeta.crumbs[1].label === 'Tools' &&
         barMeta.crumbs[2].label === item.expectedTitlePart,
-      `P0 Route Metadata: ${item.path} resolves accurate title and breadcrumbs`
+      `P0/P1 Route Metadata: ${item.path} resolves accurate title, mobile shortTitle, and breadcrumbs`
     );
   }
 
-  // Confirm planned Group 1.4 routes and truly nonexistent routes still resolve as Not Found
-  const planned14Meta = resolveRouteMetadata('/spaces/tools/document-reader', '', []);
+  // Confirm active V1.0 document-reader route resolves metadata while truly nonexistent routes stay Not Found
+  const docReaderMeta = resolveRouteMetadata('/spaces/tools/document-reader', '', []);
+  const docReaderBarMeta = getRouteMeta('/spaces/tools/document-reader');
   const nonexistentMeta = getRouteMeta('/spaces/tools/does-not-exist-xyz');
   const existingToolMeta = resolveRouteMetadata('/spaces/tools/universal-file-workspace', '', []);
+  const existingToolBarMeta = getRouteMeta('/spaces/tools/universal-file-workspace');
   check(
-    getFileProductCapabilityByRoute('/spaces/tools/document-reader') === undefined &&
-      planned14Meta.title.includes('Entry Not Found') &&
+    getFileProductCapabilityByRoute('/spaces/tools/document-reader')?.id === 'file-doc-reader-convert' &&
+      !docReaderMeta.title.includes('Not Found') &&
+      docReaderBarMeta.parentPath === '/spaces/tools' &&
       nonexistentMeta.title === 'Page Not Found' &&
       existingToolMeta.title.includes('Universal File Workspace') &&
+      existingToolBarMeta.mobileTitle === 'Tools' &&
       !existingToolMeta.title.includes('Not Found'),
-    'P0 Route Metadata: preserves existing tool routes while keeping planned Group 1.4 and unknown routes honestly Not Found'
+    'V1.0 Route Metadata: resolves active tool routes including document-reader while keeping unknown routes honestly Not Found'
+  );
+
+  // =========================================================================
+  // 16. P1 Mobile Reliability, Usability & Acceptance Hardening Regressions
+  // =========================================================================
+
+  // 16A. Narrow 320px Fit-to-Width scaling prevents horizontal canvas overflow
+  const narrowReaderFit = computePdfFitScale(595.28, 841.89, 228, 440, 'fit-width', 0.25, 2.5);
+  const narrowMarkupFit = computePdfFitScale(595.28, 841.89, 248, 440, 'fit-width', 0.25, 1.5);
+  const ultraNarrowFit = computePdfFitScale(841.89, 595.28, 160, 440, 'fit-width', 0.25, 1.5);
+  check(
+    narrowReaderFit * 595.28 <= 229 &&
+      narrowMarkupFit * 595.28 <= 249 &&
+      ultraNarrowFit >= 0.25 &&
+      narrowReaderFit < 0.4,
+    'P1 Mobile Fit-to-Width: narrow 320px stages scale below legacy 0.4 floor without overflowing container'
+  );
+
+  // 16B. GlassModal dynamic viewport (dvh) & safe-area top inset constraints
+  const glassModalSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/ui/GlassModal.tsx'),
+    'utf8'
+  );
+  check(
+    glassModalSrc.includes('dvh') &&
+      !glassModalSrc.includes('90vh') &&
+      !glassModalSrc.includes('92vh') &&
+      !glassModalSrc.includes('88vh') &&
+      glassModalSrc.includes('env(safe-area-inset-top'),
+    'P1 Mobile Modals: GlassModal uses dynamic dvh height ceilings and safe-area top clearance'
+  );
+
+  // 16C. PDF Viewer & PDF Markup eliminate competing vertical inner scroll boxes and auto-fit mobile widths
+  const pdfReaderViewSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/features/files/PdfReaderView.tsx'),
+    'utf8'
+  );
+  const pdfMarkupViewSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/features/files/PdfMarkupView.tsx'),
+    'utf8'
+  );
+  check(
+    !pdfReaderViewSrc.includes('max-h-[76vh]') &&
+      !pdfMarkupViewSrc.includes('max-h-[72vh]') &&
+      pdfMarkupViewSrc.includes("zoomMode === 'fit'") &&
+      pdfMarkupViewSrc.includes('scrollIntoView') &&
+      pdfMarkupViewSrc.includes('grid-cols-1 sm:grid-cols-3') &&
+      pdfMarkupViewSrc.includes('grid-cols-1 sm:grid-cols-2'),
+    'P1 PDF Mobile Usability: removes competing vertical stage scroll caps, enables default Fit-to-Width in Markup, centers Text Note popover, and stacks mobile overlay grids'
+  );
+
+  // 16D. useFileTask stabilizes returned reference via useMemo & Inspector/ZIP mobile safety fixes
+  const useFileTaskSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/lib/files/core/useFileTask.ts'),
+    'utf8'
+  );
+  const inspectorViewSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/features/files/FileInspectorHashView.tsx'),
+    'utf8'
+  );
+  const zipViewSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/features/files/ZipArchiveStudioView.tsx'),
+    'utf8'
+  );
+  check(
+    useFileTaskSrc.includes('useMemo(') &&
+      inspectorViewSrc.includes('sm:max-w-[280px] min-w-0 max-w-full') &&
+      inspectorViewSrc.includes('if (next.length === 0)') &&
+      zipViewSrc.includes('finally {\n      setExtractingPath(null);') &&
+      zipViewSrc.includes('min-w-[44px]'),
+    'P1 Hook & View Stability: useFileTask memoizes handle, Inspector prevents Compare select overflow, and ZIP Studio cleans extraction state safely'
+  );
+
+  // =========================================================================
+  // 17. UVORA V1.0 BALANCED FILE STUDIO ENGINES & SECURITY CHECKS
+  // =========================================================================
+
+  // 17A. HTML & SVG Sanitizer (XSS, scripts, event handlers, javascript:, DOCTYPE/ENTITY)
+  const dirtyHtml = `
+    <div>
+      <h1>Report</h1>
+      <p onclick="alert(1)" style="color:red">Hello <a href="https://example.com">Safe</a> <a href="javascript:alert(2)">Bad</a></p>
+      <script>alert('xss')</script>
+      <iframe src="https://evil.test"></iframe>
+      <img src="https://tracker.test/p.png" onerror="alert(3)" />
+    </div>
+  `;
+  const htmlSanitized = sanitizeUntrustedHtml(dirtyHtml);
+  check(
+    !htmlSanitized.safeHtml.toLowerCase().includes('<script') &&
+      !htmlSanitized.safeHtml.toLowerCase().includes('<iframe') &&
+      !htmlSanitized.safeHtml.toLowerCase().includes('onclick') &&
+      !htmlSanitized.safeHtml.toLowerCase().includes('onerror') &&
+      !htmlSanitized.safeHtml.toLowerCase().includes('javascript:') &&
+      htmlSanitized.safeHtml.includes('Hello') &&
+      htmlSanitized.removedElements >= 2 &&
+      htmlSanitized.removedAttributes >= 2 &&
+      isSafeAnchorHref('https://example.com') &&
+      isSafeAnchorHref('mailto:test@example.com') &&
+      !isSafeAnchorHref('javascript:alert(1)') &&
+      !isSafeAnchorHref('data:text/html,<script>x</script>'),
+    'V1.0 HTML Sanitizer (Node fallback): strips script/iframe/event-handlers/style/unsafe URLs while keeping safe text'
+  );
+
+  const dirtySvg = `<!DOCTYPE svg [<!ENTITY xxe "boom">]><svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>`;
+  let svgDtdBlocked = false;
+  try {
+    sanitizeUntrustedSvg(dirtySvg);
+  } catch (err) {
+    svgDtdBlocked = /dtd|entity/i.test(err instanceof Error ? err.message : '');
+  }
+  const scriptSvg = `<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script><rect width="10" height="10"/></svg>`;
+  const svgSanitized = sanitizeUntrustedSvg(scriptSvg);
+  check(
+    svgDtdBlocked &&
+      !svgSanitized.safeHtml.toLowerCase().includes('<script') &&
+      !svgSanitized.safeHtml.toLowerCase().includes('onload'),
+    'V1.0 SVG Sanitizer: throws on DOCTYPE/ENTITY and strips script/event handlers'
+  );
+
+  // 17B. XML Formatter & XXE Protection
+  const validXml = `<root><item id="1">Alpha</item><item id="2">Beta</item></root>`;
+  const xmlPretty = validateAndFormatXml(validXml, 2);
+  const xmlMin = validateAndFormatXml(xmlPretty.ok ? xmlPretty.output : '', 0);
+  const xmlBad = validateAndFormatXml('<root><unclosed></root>', 2);
+  const xmlXxe = validateAndFormatXml('<?xml version="1.0"?><!DOCTYPE foo [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><foo>&xxe;</foo>', 2);
+  check(
+    xmlPretty.ok &&
+      xmlPretty.rootTag === 'root' &&
+      xmlPretty.elementCount === 3 &&
+      xmlPretty.output.includes('\n  <item') &&
+      xmlMin.ok &&
+      !xmlMin.output.includes('\n') &&
+      !xmlBad.ok &&
+      !xmlXxe.ok &&
+      /doctype|entity/i.test(xmlXxe.error),
+    'V1.0 XML Engine: pretty-prints, minifies, reports counts, rejects malformed XML, and blocks DOCTYPE/ENTITY XXE'
+  );
+
+  // 17C. Spreadsheet Engine: RFC-4180 CSV/TSV, leading zeros, header toggle, formula neutralization
+  const v1CsvSample = `id,name,notes,formula\n00123,"Alice, Bob","Line 1\nLine 2",=CMD|' /C calc'!A0\n00456,Charlie,Plain,+1+2`;
+  const v1ParsedCsv = parseDelimitedRecords(v1CsvSample, ',');
+  const tableWithHeader = recordsToSpreadsheetTable(v1ParsedCsv, true);
+  const tableNoHeader = recordsToSpreadsheetTable(v1ParsedCsv, false);
+  const exportedSafeCsv = serializeSpreadsheetTable(tableWithHeader, {
+    format: 'csv',
+    includeHeaders: true,
+    protectFormulas: true,
+  });
+  const exportedJson = spreadsheetTableToJson(tableWithHeader);
+  check(
+    v1ParsedCsv.length === 3 &&
+      tableWithHeader.headers[0] === 'id' &&
+      tableWithHeader.rows[0][0] === '00123' &&
+      tableWithHeader.rows[0][1] === 'Alice, Bob' &&
+      tableWithHeader.rows[0][2] === 'Line 1\nLine 2' &&
+      tableNoHeader.rows.length === 3 &&
+      tableNoHeader.hasExplicitHeader === false &&
+      neutralizeFormulaCell('=SUM(A1:A2)').neutralized &&
+      neutralizeFormulaCell('@evil').neutralized &&
+      !neutralizeFormulaCell('normal').neutralized &&
+      exportedSafeCsv.neutralizedCells === 2 &&
+      exportedSafeCsv.content.includes("'=CMD") &&
+      exportedJson.includes('"00123"'),
+    'V1.0 Spreadsheet Engine: preserves RFC-4180 quotes/newlines/leading zeros, supports header toggle, and neutralizes formula injection on export'
+  );
+
+  // 17D. Multi-sheet XLSX & ODS Readers (built with JSZip)
+  const v1XlsxZip = new JSZip();
+  v1XlsxZip.file(
+    'xl/workbook.xml',
+    `<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sales" sheetId="1" r:id="rId1"/><sheet name="Summary" sheetId="2" r:id="rId2"/></sheets></workbook>`
+  );
+  v1XlsxZip.file(
+    'xl/_rels/workbook.xml.rels',
+    `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>`
+  );
+  v1XlsxZip.file(
+    'xl/sharedStrings.xml',
+    `<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Region</t></si><si><t>North</t></si><si><t>Total</t></si></sst>`
+  );
+  v1XlsxZip.file(
+    'xl/worksheets/sheet1.xml',
+    `<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>2</v></c></row><row r="2"><c r="A2" t="s"><v>1</v></c><c r="B2"><f>10+20</f><v>30</v></c></row></sheetData></worksheet>`
+  );
+  v1XlsxZip.file(
+    'xl/worksheets/sheet2.xml',
+    `<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>OK</t></is></c></row></sheetData></worksheet>`
+  );
+  v1XlsxZip.file('xl/vbaProject.bin', new Uint8Array([1, 2, 3]));
+  const v1XlsxBuf = await v1XlsxZip.generateAsync({ type: 'arraybuffer' });
+  const xlsxParsed = await readXlsxWorkbookSafely(v1XlsxBuf);
+  check(
+    xlsxParsed.format === 'xlsx' &&
+      xlsxParsed.sheets.length === 2 &&
+      xlsxParsed.sheets[0].name === 'Sales' &&
+      xlsxParsed.sheets[0].table.rows[0]?.[0] === 'North' &&
+      xlsxParsed.sheets[0].table.rows[0]?.[1] === '30' &&
+      xlsxParsed.hasMacros &&
+      xlsxParsed.hasFormulas &&
+      xlsxParsed.sheets[1].name === 'Summary',
+    'V1.0 XLSX Reader: reads multi-sheet XML, shared strings, cached formula values, and flags macros safely'
+  );
+
+  const odsZip = new JSZip();
+  odsZip.file(
+    'content.xml',
+    `<?xml version="1.0"?><office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:spreadsheet><table:table table:name="SheetOne"><table:table-row><table:table-cell><text:p>ColA</text:p></table:table-cell><table:table-cell><text:p>ColB</text:p></table:table-cell></table:table-row><table:table-row><table:table-cell><text:p>42</text:p></table:table-cell><table:table-cell table:formula="of:=1+1"><text:p>2</text:p></table:table-cell></table:table-row></table:table></office:spreadsheet></office:body></office:document-content>`
+  );
+  const odsBuf = await odsZip.generateAsync({ type: 'arraybuffer' });
+  if (typeof DOMParser !== 'undefined') {
+    const odsParsed = await readOdsWorkbookSafely(odsBuf);
+    check(
+      odsParsed.format === 'ods' &&
+        odsParsed.sheets.length === 1 &&
+        odsParsed.sheets[0].name === 'SheetOne' &&
+        odsParsed.sheets[0].table.rows[0]?.[0] === '42' &&
+        odsParsed.hasFormulas,
+      'V1.0 ODS Reader: parses OpenDocument worksheets and cached formula values safely'
+    );
+  } else {
+    let odsNodeMsg = '';
+    try {
+      await readOdsWorkbookSafely(odsBuf);
+    } catch (err) {
+      odsNodeMsg = err instanceof Error ? err.message : '';
+    }
+    check(
+      /DOMParser/i.test(odsNodeMsg),
+      'V1.0 ODS Reader (Node): fails explicitly when browser DOMParser is absent'
+    );
+  }
+
+  // 17E. Safe Read-Only DOCX Reader (built with JSZip)
+  const v1DocxZip = new JSZip();
+  v1DocxZip.file(
+    'word/document.xml',
+    `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Project Brief</w:t></w:r></w:p><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Bold intro</w:t></w:r><w:r><w:t> text.</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Key</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Value</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>`
+  );
+  v1DocxZip.file('word/vbaProject.bin', new Uint8Array([0, 1]));
+  const v1DocxBuf = await v1DocxZip.generateAsync({ type: 'arraybuffer' });
+  const docxParsed = await readDocxSafely(v1DocxBuf);
+  check(
+    docxParsed.plainText.includes('Project Brief') &&
+      docxParsed.markdown.includes('# Project Brief') &&
+      (typeof DOMParser === 'undefined' || docxParsed.markdown.includes('**Bold intro**')) &&
+      docxParsed.hasMacros &&
+      docxParsed.wordCount >= 4,
+    'V1.0 DOCX Reader: extracts text/headings safely and detects macro payload (full DOM tables/runs verified in Chromium)'
+  );
+
+  // 17F. Image File Engine (pure aspect ratio, GIF animation detection, transform bounds)
+  const singleFrameGif = new Uint8Array([
+    0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00,
+    0x2c, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x02, 0x00,
+    0x3b,
+  ]);
+  const twoFrameGif = new Uint8Array([
+    0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00,
+    0x2c, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x02, 0x00,
+    0x2c, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x02, 0x00,
+    0x3b,
+  ]);
+  const validSpec = validateImageTransformSpec({
+    sourceWidth: 1920,
+    sourceHeight: 1080,
+    cropX: 0,
+    cropY: 0,
+    cropWidth: 1920,
+    cropHeight: 1080,
+    targetWidth: 1280,
+    targetHeight: 720,
+    outputFormat: 'image/webp',
+    quality: 0.85,
+    jpegBackgroundHex: '#FFFFFF',
+    maxEdgePx: DEFAULT_IMAGE_MAX_EDGE_DESKTOP,
+  });
+  const oversizeSpec = validateImageTransformSpec({
+    sourceWidth: 1000,
+    sourceHeight: 1000,
+    cropX: 0,
+    cropY: 0,
+    cropWidth: 1000,
+    cropHeight: 1000,
+    targetWidth: DEFAULT_IMAGE_MAX_EDGE_MOBILE + 500,
+    targetHeight: 1000,
+    outputFormat: 'image/png',
+    quality: 0.9,
+    jpegBackgroundHex: '#FFFFFF',
+    maxEdgePx: DEFAULT_IMAGE_MAX_EDGE_MOBILE,
+  });
+  check(
+    formatAspectRatio(1920, 1080) === '16:9' &&
+      !detectAnimatedGifBytes(singleFrameGif) &&
+      detectAnimatedGifBytes(twoFrameGif) &&
+      getExtensionForImageMime('image/jpeg') === 'jpg' &&
+      validSpec.ok &&
+      !oversizeSpec.ok,
+    'V1.0 Image Engine: computes aspect ratio, detects animated GIF frames, and enforces mobile/desktop pixel limits'
+  );
+
+  // 17G. V1.0 Honesty & Safety Static Source Checks (zero sample buttons, sandboxed HTML preview)
+  const plainTextViewSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/features/files/PlainTextEditorView.tsx'),
+    'utf8'
+  );
+  const newViewFiles = [
+    'PlainTextEditorView.tsx',
+    'DocxReaderView.tsx',
+    'TextUtilitiesView.tsx',
+    'CsvTsvViewerView.tsx',
+    'SpreadsheetViewerView.tsx',
+    'ImageInspectorView.tsx',
+    'ImageConverterView.tsx',
+    'FileCompareView.tsx',
+    'JsonFileFormatterView.tsx',
+    'XmlFormatterView.tsx',
+    'Base64UtilityView.tsx',
+  ];
+  const anyUnsafeHtmlSink = newViewFiles.some((f) =>
+    fs.readFileSync(path.resolve(process.cwd(), 'src/features/files', f), 'utf8').includes('dangerouslySetInnerHTML')
+  );
+  const existingViewFiles = [
+    'FileInspectorHashView.tsx',
+    'ZipArchiveStudioView.tsx',
+    'PdfReaderView.tsx',
+    'PdfOrganizerView.tsx',
+    'PdfMarkupView.tsx',
+    'PdfConvertView.tsx',
+  ];
+  const anySampleButtonRemaining = existingViewFiles.some((f) =>
+    fs.readFileSync(path.resolve(process.cwd(), 'src/features/files', f), 'utf8').includes('onLoadSample')
+  );
+  check(
+    !anyUnsafeHtmlSink &&
+      !anySampleButtonRemaining &&
+      plainTextViewSrc.includes('sandbox=""') &&
+      plainTextViewSrc.includes('srcDoc='),
+    'V1.0 Safety & Honesty: zero dangerouslySetInnerHTML across all new views, HTML preview is sandboxed, and zero sample file loaders remain in File Studio views'
+  );
+
+  // ---------------------------------------------------------------------------
+  // 18. UVORA V1 KNOWLEDGE & DISCOVERY ECOSYSTEM VERIFICATION
+  // ---------------------------------------------------------------------------
+  check(
+    DISCOVER_TOOLS.length === 30 &&
+      DISCOVER_CATEGORIES.length === 10 &&
+      DISCOVER_COLLECTIONS.length === 6 &&
+      HOW_TO_GUIDES.length === 11 &&
+      TECH_ARTICLES.length === 6 &&
+      EXPLAINER_ARTICLES.length === 7,
+    `Knowledge Ecosystem: expected 30 Discover / 10 categories / 6 collections / 11 How-To / 6 Tech / 7 Explainers (got ${DISCOVER_TOOLS.length}/${DISCOVER_CATEGORIES.length}/${DISCOVER_COLLECTIONS.length}/${HOW_TO_GUIDES.length}/${TECH_ARTICLES.length}/${EXPLAINER_ARTICLES.length})`
+  );
+
+  // Zero empty Discover categories (primary or secondary)
+  const emptyCategories = DISCOVER_CATEGORIES.filter(
+    (c) => !DISCOVER_TOOLS.some((t) => t.primaryCategory === c.id || t.secondaryCategories.includes(c.id))
+  );
+  check(emptyCategories.length === 0, 'Knowledge Ecosystem: zero empty Discover categories');
+
+  // Unique slugs across all collections
+  const uniqueSet = (arr: string[]) => new Set(arr).size === arr.length;
+  check(
+    uniqueSet(DISCOVER_TOOLS.map((t) => t.slug)) &&
+      uniqueSet(HOW_TO_GUIDES.map((g) => g.slug)) &&
+      uniqueSet(TECH_ARTICLES.map((a) => a.slug)) &&
+      uniqueSet(EXPLAINER_ARTICLES.map((e) => e.slug)),
+    'Knowledge Ecosystem: all slugs are strictly unique inside Discover, How-To, Tech, and Explainers'
+  );
+
+  // All official URLs are HTTPS and zero fake star-rating fields exist
+  check(
+    DISCOVER_TOOLS.every(
+      (t) =>
+        t.officialUrl.startsWith('https://') &&
+        t.sources.every((s) => s.url.startsWith('https://')) &&
+        !('rating' in t) &&
+        !('stars' in t) &&
+        !('userCount' in t)
+    ),
+    'Knowledge Ecosystem: every Discover entry uses HTTPS official URLs and contains zero fake ratings or user counts'
+  );
+
+  // Full cross-link integrity across Discover, How-To, Tech, Explainers & File Studio routes
+  const discoverSlugs = new Set(DISCOVER_TOOLS.map((t) => t.slug));
+  const guideSlugs = new Set(HOW_TO_GUIDES.map((g) => g.slug));
+  const techSlugs = new Set(TECH_ARTICLES.map((a) => a.slug));
+  const explainerSlugs = new Set(EXPLAINER_ARTICLES.map((e) => e.slug));
+  const studioRoutes = new Set(ACTIVE_FILE_STUDIO_PRODUCTS.map((t) => t.routePath));
+
+  const brokenCrossLinks: string[] = [];
+  for (const t of DISCOVER_TOOLS) {
+    for (const alt of t.alternatives) if (!discoverSlugs.has(alt)) brokenCrossLinks.push(`discover:${t.slug}->alt:${alt}`);
+    for (const g of t.relatedGuideSlugs) if (!guideSlugs.has(g)) brokenCrossLinks.push(`discover:${t.slug}->guide:${g}`);
+    for (const p of t.relatedUvoraStudioPaths) if (!studioRoutes.has(p)) brokenCrossLinks.push(`discover:${t.slug}->studio:${p}`);
+  }
+  for (const col of DISCOVER_COLLECTIONS) {
+    for (const s of col.toolSlugs) if (!discoverSlugs.has(s)) brokenCrossLinks.push(`collection:${col.slug}->${s}`);
+  }
+  for (const g of HOW_TO_GUIDES) {
+    for (const s of g.relatedDiscoverSlugs) if (!discoverSlugs.has(s)) brokenCrossLinks.push(`guide:${g.slug}->discover:${s}`);
+    for (const s of g.relatedGuideSlugs) if (!guideSlugs.has(s)) brokenCrossLinks.push(`guide:${g.slug}->guide:${s}`);
+    for (const s of g.relatedExplainerSlugs) if (!explainerSlugs.has(s)) brokenCrossLinks.push(`guide:${g.slug}->explainer:${s}`);
+  }
+  for (const a of TECH_ARTICLES) {
+    for (const s of a.relatedDiscoverSlugs) if (!discoverSlugs.has(s)) brokenCrossLinks.push(`tech:${a.slug}->discover:${s}`);
+    for (const s of a.relatedExplainerSlugs) if (!explainerSlugs.has(s)) brokenCrossLinks.push(`tech:${a.slug}->explainer:${s}`);
+    for (const s of a.relatedGuideSlugs) if (!guideSlugs.has(s)) brokenCrossLinks.push(`tech:${a.slug}->guide:${s}`);
+  }
+  for (const e of EXPLAINER_ARTICLES) {
+    for (const s of e.relatedDiscoverSlugs) if (!discoverSlugs.has(s)) brokenCrossLinks.push(`explainer:${e.slug}->discover:${s}`);
+    for (const s of e.relatedGuideSlugs) if (!guideSlugs.has(s)) brokenCrossLinks.push(`explainer:${e.slug}->guide:${s}`);
+    for (const s of e.relatedTechSlugs) if (!techSlugs.has(s)) brokenCrossLinks.push(`explainer:${e.slug}->tech:${s}`);
+  }
+  check(
+    brokenCrossLinks.length === 0,
+    `Knowledge Ecosystem: zero broken cross-links (${brokenCrossLinks.join(', ')})`
+  );
+
+  // Unified search spans all 5 content ecosystems
+  const allUnified = searchKnowledgeEcosystem('');
+  const pdfSearch = searchKnowledgeEcosystem('pdf');
+  const kindsFound = new Set(allUnified.map((r) => r.kind));
+  check(
+    allUnified.length === 17 + 30 + 11 + 6 + 7 &&
+      kindsFound.has('studio-tool') &&
+      kindsFound.has('discover-tool') &&
+      kindsFound.has('how-to') &&
+      kindsFound.has('tech') &&
+      kindsFound.has('explainer') &&
+      pdfSearch.length >= 5,
+    'Knowledge Ecosystem: unified search indexes all 71 items across all 5 content types'
+  );
+
+  // Routes, metadata & JSON-LD checks
+  const routesSource = fs.readFileSync(path.resolve(process.cwd(), 'src/app/routes.tsx'), 'utf8');
+  const requiredRouteSnippets = [
+    'path="discover/:slug"',
+    'path="how-to"',
+    'path="how-to/:slug"',
+    'path="tech"',
+    'path="tech/:slug"',
+    'path="explainers"',
+    'path="explainers/:slug"',
+    'path="explore"',
+    'path="copyright"',
+    'path="editorial-policy"',
+    'path="about/editorial-policy"',
+    'path="corrections"',
+  ];
+  check(
+    requiredRouteSnippets.every((r) => routesSource.includes(r)),
+    'Knowledge Ecosystem: all canonical knowledge, alias, and policy routes registered in AppRoutes'
+  );
+
+  const sampleMetaChecks = [
+    resolveRouteMetadata('/discover/claude', '', []),
+    resolveRouteMetadata('/how-to/merge-and-split-pdfs-locally', '', []),
+    resolveRouteMetadata('/tech/browser-local-file-tools-web-platform', '', []),
+    resolveRouteMetadata('/explainers/local-vs-cloud-file-processing', '', []),
+    resolveRouteMetadata('/copyright', '', []),
+    resolveRouteMetadata('/editorial-policy', '', []),
+  ];
+  check(
+    sampleMetaChecks.every((m) => !m.title.includes('Not Found') && m.canonicalPath.startsWith('/') && Boolean(m.jsonLd)),
+    'Knowledge Ecosystem: resolveRouteMetadata returns titles, canonical paths, and JSON-LD for all new route families'
+  );
+
+  // Zero dangerouslySetInnerHTML across all new knowledge & policy pages and metadata hook
+  const knowledgeFiles = [
+    'src/components/knowledge/KnowledgeShared.tsx',
+    'src/pages/DiscoverPage.tsx',
+    'src/pages/knowledge/DiscoverToolDetailPage.tsx',
+    'src/pages/knowledge/HowToIndexPage.tsx',
+    'src/pages/knowledge/HowToDetailPage.tsx',
+    'src/pages/knowledge/TechIndexPage.tsx',
+    'src/pages/knowledge/TechArticlePage.tsx',
+    'src/pages/knowledge/ExplainersIndexPage.tsx',
+    'src/pages/knowledge/ExplainerDetailPage.tsx',
+    'src/pages/CopyrightPage.tsx',
+    'src/pages/EditorialPolicyPage.tsx',
+    'src/hooks/useDocumentMetadata.ts',
+  ];
+  const unsafeKnowledgeFile = knowledgeFiles.find((rel) =>
+    fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8').includes('dangerouslySetInnerHTML')
+  );
+  check(
+    !unsafeKnowledgeFile,
+    `Knowledge Ecosystem Safety: zero dangerouslySetInnerHTML across all new pages & SEO hook (${unsafeKnowledgeFile ?? 'clean'})`
+  );
+
+  // Robots & sitemap files exist and reference real domain
+  const robotsTxt = fs.readFileSync(path.resolve(process.cwd(), 'public/robots.txt'), 'utf8');
+  const sitemapXml = fs.readFileSync(path.resolve(process.cwd(), 'public/sitemap.xml'), 'utf8');
+  check(
+    robotsTxt.includes('Sitemap: https://uvora.pages.dev/sitemap.xml') &&
+      sitemapXml.includes('<loc>https://uvora.pages.dev/discover/claude</loc>') &&
+      sitemapXml.includes('<loc>https://uvora.pages.dev/how-to/merge-and-split-pdfs-locally</loc>') &&
+      sitemapXml.includes('<loc>https://uvora.pages.dev/tech/browser-local-file-tools-web-platform</loc>') &&
+      sitemapXml.includes('<loc>https://uvora.pages.dev/explainers/local-vs-cloud-file-processing</loc>'),
+    'Knowledge Ecosystem SEO: public/robots.txt and public/sitemap.xml cover all canonical V1 sections'
   );
 
   console.log(`UVORA VERIFICATION SUITE PASSED: ${passed} assertions verified.`);

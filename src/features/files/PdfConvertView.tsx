@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router';
 import {
   ArrowDown,
   ArrowUp,
@@ -91,108 +92,23 @@ function nextImageId(): string {
   return `img-${Date.now()}-${convertImgUid}`;
 }
 
-const SAMPLE_UNICODE_MARKDOWN = `# UVORA Browser-Local Report
-
-This PDF was generated 100% locally using **Noto Sans Regular** (subset embedded).
-
-## Multilingual & Currency Verification
-- Accented Latin: Café, naïve, über, señor, façade
-- Latin-Extended: Łódź, Gdańsk, Kraków
-- Currencies: €49.90, ₹1,250.00, £32.00, $99.00
-- Greek: Αθήνα, Ωμέγα, βήτα
-- Cyrillic: Привет мир, локальный PDF
-
-> Original text stays in your browser RAM and is never sent to any remote server.
-
-### Notes
-1. Clean headings, paragraphs, lists, quotes, and code blocks paginate automatically.
-2. Unsupported scripts (such as CJK, Devanagari, Arabic, or emoji) trigger a clear error rather than being silently stripped.
-`;
-
-async function buildSampleThreePagePdf(): Promise<{ bytes: Uint8Array; fileName: string }> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
-  const doc = await PDFDocument.create();
-  const font = await doc.embedFont(StandardFonts.HelveticaBold);
-  const body = await doc.embedFont(StandardFonts.Helvetica);
-
-  const accents = [
-    rgb(0.15, 0.39, 0.92),
-    rgb(0.02, 0.59, 0.65),
-    rgb(0.06, 0.63, 0.45),
-  ];
-
-  for (let i = 0; i < 3; i += 1) {
-    const page = doc.addPage([595.28, 841.89]);
-    page.drawRectangle({
-      x: 42,
-      y: 720,
-      width: 511,
-      height: 76,
-      color: accents[i],
-    });
-    page.drawText(`UVORA Sample PDF — Page ${i + 1} of 3`, {
-      x: 62,
-      y: 752,
-      size: 20,
-      font,
-      color: rgb(1, 1, 1),
-    });
-    page.drawText(
-      `Local rasterization verification sheet #${i + 1}. Export as PNG or JPEG at 1x, 1.5x, or 2x.`,
-      {
-        x: 48,
-        y: 660,
-        size: 12,
-        font: body,
-        color: rgb(0.15, 0.2, 0.3),
-      }
-    );
-  }
-
-  const bytes = await doc.save();
-  return { bytes, fileName: 'uvora-convert-sample-3pages.pdf' };
-}
-
-async function buildSampleImageBlobs(): Promise<Array<{ fileName: string; bytes: Uint8Array }>> {
-  if (typeof document === 'undefined') return [];
-  const specs = [
-    { fileName: 'sample-slide-01.png', bg: '#1D4ED8', title: 'Sample Photo 1', sub: 'Portrait / A4 Test' },
-    { fileName: 'sample-slide-02.png', bg: '#0F766E', title: 'Sample Photo 2', sub: 'Reorder & Rotate Test' },
-  ];
-  const outputs: Array<{ fileName: string; bytes: Uint8Array }> = [];
-
-  for (const spec of specs) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 640;
-    canvas.height = 420;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.fillStyle = spec.bg;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 34px sans-serif';
-      ctx.fillText(spec.title, 44, 190);
-      ctx.font = '20px sans-serif';
-      ctx.fillText(spec.sub, 44, 236);
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-      canvas.width = 0;
-      canvas.height = 0;
-      if (blob) {
-        outputs.push({
-          fileName: spec.fileName,
-          bytes: new Uint8Array(await blob.arrayBuffer()),
-        });
-      }
-    }
-  }
-  return outputs;
-}
-
 export function PdfConvertView() {
   const capability = useMemo(() => getFileProductCapability('file-pdf-convert'), []);
   const limits = useMemo(() => getDeviceFileLimits(), []);
+  const [searchParams] = useSearchParams();
+  const initialConvertMode: ConvertStudioMode = (() => {
+    const raw = searchParams.get('mode');
+    if (raw === 'images-to-pdf' || raw === 'text-to-pdf' || raw === 'pdf-to-images') return raw;
+    return 'pdf-to-images';
+  })();
 
-  const [mode, setMode] = useState<ConvertStudioMode>('pdf-to-images');
+  const [mode, setMode] = useState<ConvertStudioMode>(initialConvertMode);
+  useEffect(() => {
+    const raw = searchParams.get('mode');
+    if (raw === 'images-to-pdf' || raw === 'text-to-pdf' || raw === 'pdf-to-images') {
+      setMode(raw);
+    }
+  }, [searchParams]);
 
   // Managed Blob URL registries (always revoked on clear/unmount)
   const imageQueueUrlRegRef = useRef<ObjectUrlRegistry | null>(null);
@@ -311,15 +227,6 @@ export function PdfConvertView() {
     }
   };
 
-  const handleLoadSamplePdf = async () => {
-    try {
-      const sample = await buildSampleThreePagePdf();
-      await loadConvertPdfBytes(sample.bytes, sample.fileName);
-    } catch (err) {
-      setPdfLoadError(normalizeUnknownFileError(err));
-    }
-  };
-
   const handleRunPdfToImages = async () => {
     if (!sourcePdf) return;
     renderedPreviewUrlRegRef.current?.revokeAll();
@@ -425,11 +332,6 @@ export function PdfConvertView() {
     } catch (err) {
       setImageQueueError(normalizeUnknownFileError(err));
     }
-  };
-
-  const handleLoadSampleImages = async () => {
-    const samples = await buildSampleImageBlobs();
-    appendImageBytesList(samples);
   };
 
   const handleRemoveQueuedImage = (id: string) => {
@@ -621,9 +523,7 @@ export function PdfConvertView() {
                 title="Drop a PDF to export pages as PNG or JPEG images"
                 description={`Pages rasterize strictly one canvas at a time (${limits.tier} cap: up to ${activePageCap} pages at ${imgScale}×).`}
                 acceptedFormatsLabel="PDF (.pdf)"
-                sampleLabel="Load 3-page sample PDF"
                 onFilesSelected={handlePdfSelected}
-                onLoadSample={handleLoadSamplePdf}
               />
               {pdfLoadError && (
                 <FileErrorAlert error={pdfLoadError} onDismiss={() => setPdfLoadError(null)} />
@@ -665,7 +565,22 @@ export function PdfConvertView() {
                     <span className="font-semibold text-slate-700 dark:text-slate-200">Output Format</span>
                     <select
                       value={imgFormat}
-                      onChange={(e) => setImgFormat(e.target.value as PdfImageExportFormat)}
+                      onChange={(e) => {
+                        const nextFmt = e.target.value as PdfImageExportFormat;
+                        setImgFormat(nextFmt);
+                        if (sourcePdf && !pdfToImagesTask.isBusy) {
+                          pdfToImagesTask.reset();
+                          renderedPreviewUrlRegRef.current?.revokeAll();
+                          setRenderedPreviewUrls([]);
+                          setPdfExportFilename(
+                            buildExportFilename(
+                              sourcePdf.fileName,
+                              sourcePdf.pageCount > 1 ? `pages-${nextFmt}` : 'page-001',
+                              sourcePdf.pageCount > 1 ? 'zip' : nextFmt === 'jpeg' ? 'jpg' : 'png'
+                            )
+                          );
+                        }
+                      }}
                       className="w-full min-h-[44px] rounded-[12px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3"
                     >
                       <option value="png">PNG (Lossless graphic)</option>
@@ -704,15 +619,17 @@ export function PdfConvertView() {
                       <span className="font-semibold text-slate-700 dark:text-slate-200">
                         JPEG Quality ({Math.round(jpegQuality * 100)}%)
                       </span>
-                      <input
-                        type="range"
-                        min={0.55}
-                        max={0.96}
-                        step={0.03}
-                        value={jpegQuality}
-                        onChange={(e) => setJpegQuality(Number(e.target.value))}
-                        className="w-full mt-3"
-                      />
+                      <div className="min-h-[44px] flex items-center">
+                        <input
+                          type="range"
+                          min={0.55}
+                          max={0.96}
+                          step={0.03}
+                          value={jpegQuality}
+                          onChange={(e) => setJpegQuality(Number(e.target.value))}
+                          className="w-full h-8 cursor-pointer"
+                        />
+                      </div>
                     </label>
                   )}
                 </div>
@@ -798,7 +715,7 @@ export function PdfConvertView() {
                             type="button"
                             aria-label={`Download ${item.fileName}`}
                             onClick={() => exportSingleBlob(item.blob, item.fileName)}
-                            className="min-w-[40px] min-h-[40px] rounded-[10px] border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
+                            className="min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] rounded-[10px] border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
                           >
                             <Download className="w-4 h-4" />
                           </button>
@@ -821,10 +738,8 @@ export function PdfConvertView() {
             title="Drop PNG, JPEG, or WebP images to combine into one PDF"
             description={`Up to ${MAX_IMAGES_TO_PDF_COUNT} images (${formatFileBytes(limits.totalBatchLimitBytes)} max batch). WebP images convert locally in browser RAM.`}
             acceptedFormatsLabel="PNG, JPEG, WebP"
-            sampleLabel="Add 2 sample images"
             compact={imageQueue.length > 0}
             onFilesSelected={handleImagesSelected}
-            onLoadSample={handleLoadSampleImages}
           />
 
           {imageQueueError && (
@@ -1015,20 +930,6 @@ export function PdfConvertView() {
                   onClick={() => textFileInputRef.current?.click()}
                 >
                   Load .txt / .md File
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setTextLoadError(null);
-                    setDocText(SAMPLE_UNICODE_MARKDOWN);
-                    setTextMode('markdown');
-                    setTextTitle('UVORA Unicode Sample');
-                    setTextPdfFilename('uvora-unicode-sample.pdf');
-                    textToPdfTask.reset();
-                  }}
-                >
-                  Load Unicode Markdown Sample
                 </Button>
               </div>
               <span className="text-xs font-mono text-slate-500 dark:text-slate-400">

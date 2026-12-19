@@ -171,14 +171,14 @@ export function computePdfFitScale(
 ): number {
   const safeW = Math.max(1, pageWidthPt);
   const safeH = Math.max(1, pageHeightPt);
-  const availW = Math.max(200, containerWidthPx);
-  const availH = Math.max(200, containerHeightPx);
+  const availW = Math.max(120, containerWidthPx);
+  const availH = Math.max(120, containerHeightPx);
 
   const widthScale = availW / safeW;
   const heightScale = availH / safeH;
   const raw = mode === 'fit-page' ? Math.min(widthScale, heightScale) : widthScale;
   const clamped = Math.max(minScale, Math.min(maxScale, raw));
-  return Math.round(clamped * 100) / 100;
+  return Math.floor(clamped * 100) / 100;
 }
 
 /**

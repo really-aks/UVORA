@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type FileTaskSnapshot,
   type ManagedTaskContext,
@@ -82,5 +82,8 @@ export function useFileTask<TResult = unknown>(): UseFileTaskReturn<TResult> {
 
   const isBusy = snapshot.phase === 'validating' || snapshot.phase === 'running';
 
-  return { snapshot, isBusy, run, cancel, reset };
+  return useMemo(
+    () => ({ snapshot, isBusy, run, cancel, reset }),
+    [snapshot, isBusy, run, cancel, reset]
+  );
 }

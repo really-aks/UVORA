@@ -1,30 +1,21 @@
 import {
-  Bookmark,
-  ChevronDown,
+  BookOpen,
   Compass,
+  FolderOpen,
+  GraduationCap,
+  HelpCircle,
   Home,
-  LayoutGrid,
-  MoreHorizontal,
+  Info,
+  Mail,
+  Newspaper,
   Search,
   Settings,
 } from 'lucide-react';
-import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import {
-  getActivePrimaryNav,
-  getActiveSpaceId,
-  isSidebarMoreActive,
-  isSidebarSettingsActive,
-  normalizePathname,
-} from '../../app/routing/navState';
-import {
-  PLATFORM_SECTIONS,
-  getEntriesBySection,
-  getSpacePath,
-} from '../../data/platformData';
+import { normalizePathname } from '../../app/routing/navState';
 import type { ThemeMode } from '../../theme/tokens';
 import { ThemeToggle } from '../ui/ThemeToggle';
-import { SECTION_VISUALS, UvoraEmblem } from '../ui/UvoraBrand';
+import { UvoraEmblem } from '../ui/UvoraBrand';
 
 interface DesktopSidebarProps {
   theme: ThemeMode;
@@ -40,22 +31,29 @@ export function DesktopSidebar({
   onOpenSearch,
 }: DesktopSidebarProps) {
   const { pathname } = useLocation();
-  const [spacesExpanded, setSpacesExpanded] = useState(true);
-
   const normalized = normalizePathname(pathname);
-  const activePrimary = getActivePrimaryNav(normalized);
-  const activeSpaceId = getActiveSpaceId(normalized);
 
-  const isHome = activePrimary === 'home';
-  const isDiscover = activePrimary === 'discover';
-  const isSpacesRoot = normalized === '/spaces';
-  const isInSpaces = activePrimary === 'spaces';
-  const isLibrary = activePrimary === 'library';
-  const isSettings = isSidebarSettingsActive(normalized);
-  const isMore = isSidebarMoreActive(normalized);
+  const isHome = normalized === '/';
+  const isStudio =
+    normalized === '/files' ||
+    normalized === '/files/tools' ||
+    normalized.startsWith('/spaces/tools/');
+  const isDiscover =
+    normalized === '/discover' || normalized.startsWith('/discover/');
+  const isHowTo = normalized === '/how-to' || normalized.startsWith('/how-to/');
+  const isTech = normalized === '/tech' || normalized.startsWith('/tech/');
+  const isExplainers =
+    normalized === '/explainers' ||
+    normalized.startsWith('/explainers/') ||
+    normalized === '/explore';
+
+  const isHelp = normalized === '/help';
+  const isAbout = normalized === '/about';
+  const isContact = normalized === '/contact' || normalized === '/feedback';
+  const isSettings = normalized === '/settings' || normalized.startsWith('/settings/');
 
   const navLinkClass = (active: boolean) =>
-    `min-h-[42px] px-3 rounded-[14px] flex items-center justify-between gap-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+    `min-h-[42px] px-3 rounded-[14px] flex items-center gap-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
       active
         ? 'glass-tinted text-[#0A1124] dark:text-white font-semibold'
         : 'text-slate-700 dark:text-slate-300 hover:bg-slate-900/5 dark:hover:bg-white/6 hover:text-[#0A1124] dark:hover:text-white font-medium'
@@ -79,12 +77,11 @@ export function DesktopSidebar({
                 UVORA
               </span>
               <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5 truncate">
-                One place. Endless possibilities.
+                Knowledge & File Studio
               </span>
             </div>
           </Link>
 
-          {/* Global Search Trigger */}
           <button
             type="button"
             onClick={onOpenSearch}
@@ -104,135 +101,104 @@ export function DesktopSidebar({
           </button>
         </div>
 
-        {/* Scrollable Primary Navigation */}
+        {/* V1 Primary Destinations */}
         <nav
           aria-label="Main destinations"
           className="flex-1 overflow-y-auto no-scrollbar px-2.5 py-3 space-y-1"
         >
-          <Link
-            to="/"
-            aria-current={isHome ? 'page' : undefined}
-            className={navLinkClass(isHome)}
-          >
-            <span className="flex items-center gap-2.5 truncate">
-              <Home className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Home</span>
-            </span>
+          <Link to="/" aria-current={isHome ? 'page' : undefined} className={navLinkClass(isHome)}>
+            <Home className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Home</span>
           </Link>
+
+          <Link
+            to="/files"
+            aria-current={isStudio ? 'page' : undefined}
+            className={navLinkClass(isStudio)}
+          >
+            <FolderOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>File Studio</span>
+          </Link>
+
+          <div className="pt-3 pb-1 px-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">
+              Knowledge
+            </p>
+          </div>
 
           <Link
             to="/discover"
             aria-current={isDiscover ? 'page' : undefined}
             className={navLinkClass(isDiscover)}
           >
-            <span className="flex items-center gap-2.5 truncate">
-              <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Discover</span>
-            </span>
+            <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Discover</span>
           </Link>
 
-          {/* Spaces Group with Expandable Sub-tree */}
-          <div className="pt-0.5">
-            <div className="flex items-center gap-1">
-              <Link
-                to="/spaces"
-                aria-current={isSpacesRoot ? 'page' : undefined}
-                className={`flex-1 ${navLinkClass(isSpacesRoot || (isInSpaces && !spacesExpanded))}`}
-              >
-                <span className="flex items-center gap-2.5 truncate">
-                  <LayoutGrid className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Spaces</span>
-                </span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => setSpacesExpanded((prev) => !prev)}
-                aria-label={spacesExpanded ? 'Collapse Spaces list' : 'Expand Spaces list'}
-                aria-expanded={spacesExpanded}
-                className="min-h-[38px] min-w-[34px] rounded-[11px] flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-900/5 dark:hover:bg-white/6 hover:text-[#0A1124] dark:hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
-              >
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                    spacesExpanded ? 'rotate-0' : '-rotate-90'
-                  }`}
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-
-            {spacesExpanded && (
-              <div className="mt-1 ml-3 pl-2.5 border-l border-slate-900/10 dark:border-white/10 space-y-0.5">
-                {PLATFORM_SECTIONS.map((section) => {
-                  const visual = SECTION_VISUALS[section.id];
-                  const Icon = visual.icon;
-                  const path = getSpacePath(section.id);
-                  const active = activeSpaceId === section.id;
-                  const count = getEntriesBySection(section.id).length;
-
-                  return (
-                    <Link
-                      key={section.id}
-                      to={path}
-                      aria-current={active ? 'page' : undefined}
-                      className={`min-h-[36px] px-2.5 rounded-[11px] flex items-center justify-between gap-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
-                        active
-                          ? 'bg-slate-900/7 dark:bg-white/10 text-[#0A1124] dark:text-white font-semibold'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-900/5 dark:hover:bg-white/6 hover:text-[#0A1124] dark:hover:text-slate-100 font-medium'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 truncate">
-                        <Icon
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            active ? visual.accentText : 'text-slate-500 dark:text-slate-400'
-                          }`}
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{section.title}</span>
-                      </span>
-                      <span className="font-mono text-[10.5px] text-slate-400 dark:text-slate-500 tabular-nums">
-                        {count}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <Link
+            to="/how-to"
+            aria-current={isHowTo ? 'page' : undefined}
+            className={navLinkClass(isHowTo)}
+          >
+            <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>How-To</span>
+          </Link>
 
           <Link
-            to="/library"
-            aria-current={isLibrary ? 'page' : undefined}
-            className={navLinkClass(isLibrary)}
+            to="/tech"
+            aria-current={isTech ? 'page' : undefined}
+            className={navLinkClass(isTech)}
           >
-            <span className="flex items-center gap-2.5 truncate">
-              <Bookmark className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Library</span>
-            </span>
+            <Newspaper className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Tech</span>
+          </Link>
+
+          <Link
+            to="/explainers"
+            aria-current={isExplainers ? 'page' : undefined}
+            className={navLinkClass(isExplainers)}
+          >
+            <GraduationCap className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Explainers</span>
           </Link>
         </nav>
 
         {/* Pinned Utility Footer */}
-        <div className="p-2.5 border-t border-slate-900/8 dark:border-white/10 space-y-1">
+        <div className="p-2.5 border-t border-slate-900/8 dark:border-white/10 space-y-0.5">
+          <Link
+            to="/help"
+            aria-current={isHelp ? 'page' : undefined}
+            className={navLinkClass(isHelp)}
+          >
+            <HelpCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Help</span>
+          </Link>
+
+          <Link
+            to="/about"
+            aria-current={isAbout ? 'page' : undefined}
+            className={navLinkClass(isAbout)}
+          >
+            <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>About</span>
+          </Link>
+
+          <Link
+            to="/contact"
+            aria-current={isContact ? 'page' : undefined}
+            className={navLinkClass(isContact)}
+          >
+            <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Contact</span>
+          </Link>
+
           <Link
             to="/settings"
             aria-current={isSettings ? 'page' : undefined}
             className={navLinkClass(isSettings)}
           >
-            <span className="flex items-center gap-2.5 truncate">
-              <Settings className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Settings</span>
-            </span>
-          </Link>
-
-          <Link
-            to="/more"
-            aria-current={isMore ? 'page' : undefined}
-            className={navLinkClass(isMore)}
-          >
-            <span className="flex items-center gap-2.5 truncate">
-              <MoreHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>More</span>
-            </span>
+            <Settings className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Settings</span>
           </Link>
 
           <div className="pt-2 px-0.5">

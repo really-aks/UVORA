@@ -17,26 +17,35 @@ type DraftMode = 'feedback' | 'problem';
 
 const CATEGORIES = [
   'Navigation & Layout',
-  'Interactive Tools',
+  'File Studio Tools',
+  'Discover Directory Listing',
+  'Editorial Correction',
+  'Copyright / Takedown Request',
   'Search & Filtering',
-  'Library & Local Storage',
   'Accessibility & Theme',
-  'Content & Clarity',
   'Other',
 ] as const;
 
 const ROUTE_SUGGESTIONS = [
   '/',
+  '/files',
+  '/files/tools',
   '/discover',
-  '/spaces',
-  '/spaces/tools',
-  '/spaces/education',
-  '/spaces/technology',
-  '/spaces/explore',
-  '/spaces/answers',
-  '/spaces/resources',
-  '/library',
-  '/search',
+  '/how-to',
+  '/tech',
+  '/explainers',
+  '/editorial-policy',
+  '/copyright',
+  '/spaces/tools/pdf-viewer',
+  '/spaces/tools/pdf-organizer',
+  '/spaces/tools/pdf-markup',
+  '/spaces/tools/pdf-convert',
+  '/spaces/tools/csv-tsv-viewer',
+  '/spaces/tools/spreadsheet-viewer',
+  '/spaces/tools/document-reader',
+  '/spaces/tools/image-converter',
+  '/spaces/tools/zip-archive-studio',
+  '/help',
   '/settings',
 ];
 
@@ -144,24 +153,27 @@ export default function FeedbackPage() {
       <div>
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#2563EB] dark:text-cyan-300">
           <MessageSquarePlus className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Support</span>
+          <span>Contact &amp; Support</span>
         </div>
         <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0A1124] dark:text-white">
-          Feedback &amp; Problem Report Builder
+          Contact &amp; Support Message Builder
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          Prepare a structured suggestion or bug report locally, then copy or download it as a plain-text draft.
+          Draft a support message, bug report, or feedback note locally, then copy or download it as
+          a plain-text file.
         </p>
       </div>
 
       {/* Honest Local-Only Notice */}
-      <div className="rounded-[16px] surface-subtle px-4 py-3 flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-        <Info className="w-4 h-4 text-[#2563EB] dark:text-cyan-300 shrink-0 mt-0.5" aria-hidden="true" />
+      <div className="rounded-[16px] border border-amber-500/35 bg-amber-500/10 px-4 py-3 flex items-start gap-2.5 text-xs text-amber-950 dark:text-amber-100 leading-relaxed">
+        <Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
         <p>
-          <span className="font-semibold text-[#0A1124] dark:text-white">
-            Local draft builder — no remote submission.
+          <span className="font-semibold">
+            No remote submission endpoint is configured in V1.0.
           </span>{' '}
-          UVORA currently runs without a backend server, so nothing typed here is uploaded automatically. Your private bookmarks, search history, and tool inputs are never added to a draft.
+          Nothing typed here is sent over the network, and no support email address is fabricated.
+          Never paste passwords, private keys, or sensitive personal file contents into a report
+          draft.
         </p>
       </div>
 

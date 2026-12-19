@@ -16,7 +16,6 @@ import {
   RotateCcw,
   RotateCw,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -55,7 +54,6 @@ import {
 } from '../../lib/files/officeEngine';
 import {
   type PdfInspectionSummary,
-  createSampleDemoPdf,
   inspectPdfBuffer,
 } from '../../lib/files/pdfEngine';
 import { processJson } from '../../lib/tools/jsonTools';
@@ -83,32 +81,6 @@ interface WorkspaceItem {
   libraryFileId?: string;
   savedSnapshot?: boolean;
 }
-
-const SAMPLE_CSV = `Project,Owner,Status,Priority,Target Date
-UVORA Mobile Dock,Design Team,Verified,High,2026-12-10
-File Workspace Studio,Core Engineering,Active,High,2026-12-11
-WCAG Contrast Audit,Accessibility,Complete,Medium,2026-12-11
-Markdown Safe Renderer,Docs Team,Verified,Medium,2026-12-09`;
-
-const SAMPLE_JSON = `{
-  "workspace": "UVORA Local Studio",
-  "privacy": "zero-upload-in-browser",
-  "supportedFamilies": ["documents", "tables", "pdf", "images", "code"],
-  "exportPolicy": {
-    "overwriteOriginal": false,
-    "preserveSnapshot": true
-  }
-}`;
-
-const SAMPLE_MD = `# Quarterly Planning Brief
-
-## Objective
-Prepare a clean, readable summary without relying on cloud document converters.
-
-## Action Items
-- Review uploaded CSV data for missing cells
-- Export a separate clean copy with a descriptive filename
-- Keep sensitive drafts strictly inside local browser memory`;
 
 type ImageCropPreset = 'original' | '1:1' | '16:9' | '4:3';
 type ImageOutputFormat = 'image/png' | 'image/jpeg' | 'image/webp';
@@ -501,119 +473,6 @@ export default function UniversalFileWorkspaceTool() {
     [recordWorkspaceFile]
   );
 
-  const loadSampleFile = async (kind: 'pdf' | 'image' | 'csv' | 'json' | 'md') => {
-    setErrorMsg(null);
-    const id = `ws-sample-${kind}-${Date.now().toString(36)}`;
-    if (kind === 'pdf') {
-      setIsBusy(true);
-      try {
-        const { bytes, fileName } = await createSampleDemoPdf();
-        const copy = new Uint8Array(bytes.byteLength);
-        copy.set(bytes);
-        const buffer = copy.buffer;
-        const summary = await inspectPdfBuffer(buffer.slice(0));
-        const info = classifySupportedFile(fileName);
-        const item: WorkspaceItem = {
-          id,
-          fileName,
-          sizeBytes: bytes.byteLength,
-          info,
-          rawBuffer: buffer,
-          pdfSummary: summary,
-        };
-        setItems((prev) => [item, ...prev]);
-        setActiveId(id);
-        setStatusMsg('Loaded sample 3-page PDF into Visual PDF Studio.');
-      } catch (err) {
-        setErrorMsg(
-          err instanceof Error ? err.message : 'Could not generate sample PDF.'
-        );
-      } finally {
-        setIsBusy(false);
-      }
-    } else if (kind === 'image') {
-      const canvas = document.createElement('canvas');
-      canvas.width = 960;
-      canvas.height = 600;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        const grad = ctx.createLinearGradient(0, 0, 960, 600);
-        grad.addColorStop(0, '#0F172A');
-        grad.addColorStop(0.5, '#1D4ED8');
-        grad.addColorStop(1, '#0891B2');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 960, 600);
-        ctx.fillStyle = 'rgba(255,255,255,0.12)';
-        ctx.beginPath();
-        ctx.arc(740, 180, 150, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 46px sans-serif';
-        ctx.fillText('UVORA Image Studio', 72, 260);
-        ctx.fillStyle = '#BAE6FD';
-        ctx.font = '24px sans-serif';
-        ctx.fillText('960 x 600 Sample PNG · Resize, Crop, Rotate & Convert Locally', 72, 315);
-      }
-      canvas.toBlob((blob) => {
-        if (!blob) return;
-        const objectUrl = URL.createObjectURL(blob);
-        const info = classifySupportedFile('uvora-sample-banner.png');
-        const item: WorkspaceItem = {
-          id,
-          fileName: 'uvora-sample-banner.png',
-          sizeBytes: blob.size,
-          info,
-          objectUrl,
-        };
-        setItems((prev) => [item, ...prev]);
-        setActiveId(id);
-        setStatusMsg('Loaded sample 960×600 PNG into Image Studio.');
-      }, 'image/png');
-    } else if (kind === 'csv') {
-      const info = classifySupportedFile('uvora-project-tracker.csv');
-      const table = parseCsvText(SAMPLE_CSV);
-      const item: WorkspaceItem = {
-        id,
-        fileName: 'uvora-project-tracker.csv',
-        sizeBytes: new Blob([SAMPLE_CSV]).size,
-        info,
-        originalText: SAMPLE_CSV,
-        workingText: SAMPLE_CSV,
-        originalTable: table,
-        table,
-      };
-      setItems((prev) => [item, ...prev]);
-      setActiveId(id);
-      setStatusMsg('Loaded sample CSV table locally.');
-    } else if (kind === 'json') {
-      const info = classifySupportedFile('uvora-workspace-config.json');
-      const item: WorkspaceItem = {
-        id,
-        fileName: 'uvora-workspace-config.json',
-        sizeBytes: new Blob([SAMPLE_JSON]).size,
-        info,
-        originalText: SAMPLE_JSON,
-        workingText: SAMPLE_JSON,
-      };
-      setItems((prev) => [item, ...prev]);
-      setActiveId(id);
-      setStatusMsg('Loaded sample JSON file locally.');
-    } else {
-      const info = classifySupportedFile('quarterly-planning-brief.md');
-      const item: WorkspaceItem = {
-        id,
-        fileName: 'quarterly-planning-brief.md',
-        sizeBytes: new Blob([SAMPLE_MD]).size,
-        info,
-        originalText: SAMPLE_MD,
-        workingText: SAMPLE_MD,
-      };
-      setItems((prev) => [item, ...prev]);
-      setActiveId(id);
-      setStatusMsg('Loaded sample Markdown draft locally.');
-    }
-  };
-
   const updateActiveItem = (updater: (item: WorkspaceItem) => WorkspaceItem) => {
     if (!activeId) return;
     setItems((prev) => prev.map((it) => (it.id === activeId ? updater(it) : it)));
@@ -830,59 +689,6 @@ export default function UniversalFileWorkspaceTool() {
             <Upload className="w-4 h-4" aria-hidden="true" />
             <span>{isBusy ? 'Processing…' : 'Choose Files'}</span>
           </Button>
-        </div>
-
-        {/* Instant Sample Launchers */}
-        <div className="mt-4 pt-3.5 border-t border-slate-900/8 dark:border-white/8 flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-slate-500 dark:text-slate-400 font-medium inline-flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            Try without uploading:
-          </span>
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={() => void loadSampleFile('pdf')}
-            className={`min-h-[34px] px-3 rounded-lg font-semibold cursor-pointer ${
-              requestedMode === 'pdf' && !activeItem
-                ? 'uv-accent-bg'
-                : 'surface-subtle surface-interactive text-[#0A1124] dark:text-slate-100'
-            }`}
-          >
-            Sample 3-Page PDF
-          </button>
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={() => void loadSampleFile('image')}
-            className={`min-h-[34px] px-3 rounded-lg font-semibold cursor-pointer ${
-              requestedMode === 'image' && !activeItem
-                ? 'uv-accent-bg'
-                : 'surface-subtle surface-interactive text-[#0A1124] dark:text-slate-100'
-            }`}
-          >
-            Sample PNG Image
-          </button>
-          <button
-            type="button"
-            onClick={() => void loadSampleFile('csv')}
-            className="min-h-[34px] px-3 rounded-lg surface-subtle surface-interactive font-semibold text-[#0A1124] dark:text-slate-100 cursor-pointer"
-          >
-            Sample CSV Table
-          </button>
-          <button
-            type="button"
-            onClick={() => void loadSampleFile('json')}
-            className="min-h-[34px] px-3 rounded-lg surface-subtle surface-interactive font-semibold text-[#0A1124] dark:text-slate-100 cursor-pointer"
-          >
-            Sample JSON
-          </button>
-          <button
-            type="button"
-            onClick={() => void loadSampleFile('md')}
-            className="min-h-[34px] px-3 rounded-lg surface-subtle surface-interactive font-semibold text-[#0A1124] dark:text-slate-100 cursor-pointer"
-          >
-            Sample Markdown
-          </button>
         </div>
       </div>
 

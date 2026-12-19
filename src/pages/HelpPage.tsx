@@ -1,19 +1,11 @@
-import {
-  ChevronDown,
-  HelpCircle,
-  Keyboard,
-  MessageSquarePlus,
-  Search,
-  Settings,
-} from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { usePageContextualAction } from '../app/providers/ContextualActionContext';
+import { ChevronDown, HelpCircle, Keyboard, Search, Settings } from 'lucide-react';
+import { Link } from 'react-router';
 import { SurfaceCard } from '../components/ui/SurfaceCard';
 
 interface FaqItem {
   id: string;
-  category: 'Navigation' | 'Tools' | 'Library' | 'Search' | 'Settings & Privacy';
+  category: 'Getting Started' | 'Formats & Limits' | 'Privacy & Security' | 'Troubleshooting' | 'Accessibility';
   question: string;
   answer: string;
   link?: { label: string; to: string };
@@ -21,122 +13,108 @@ interface FaqItem {
 
 const FAQ_CATEGORIES = [
   'All',
-  'Navigation',
-  'Tools',
-  'Library',
-  'Search',
-  'Settings & Privacy',
+  'Getting Started',
+  'Formats & Limits',
+  'Privacy & Security',
+  'Troubleshooting',
+  'Accessibility',
 ] as const;
 
 const FAQ_ITEMS: FaqItem[] = [
   {
-    id: 'nav-five-destinations',
-    category: 'Navigation',
-    question: 'How is UVORA organized across the five primary destinations?',
+    id: 'start-using',
+    category: 'Getting Started',
+    question: 'How do I start using UVORA File & Document Studio?',
     answer:
-      'UVORA keeps navigation predictable with five primary areas: Home (quick task launcher, File Workspace spotlight, and recent files/history), Discover (editorial highlights, curated workflows, and full catalog browsing), Spaces (the six domain hubs: Tools, Education, Technology, Explore, Answers, and Resources), Library (your locally saved bookmarks, workspace file snapshots, collections, and reading history), and More (Settings, Help, Feedback, updates, and platform notes).',
-    link: { label: 'Open Spaces Overview', to: '/spaces' },
+      'Open File Studio or browse the Tool Directory, search by tool name or file extension (for example csv, docx, pdf, webp, or zip), select a tool, and drop or choose a file from your device. No account or sign-up is needed.',
+    link: { label: 'Open Tool Directory', to: '/files/tools' },
   },
   {
-    id: 'nav-adaptive-dock',
-    category: 'Navigation',
-    question: 'How does the Adaptive Liquid Glass Dock work on mobile screens?',
+    id: 'supported-formats',
+    category: 'Formats & Limits',
+    question: 'Which file formats are supported in V1.0?',
     answer:
-      'At the top of a page, the floating dock shows all five primary destinations and supports both tapping and continuous finger-tracked drag-to-scrub from anywhere along the dock bar. As you scroll down, the dock smoothly compresses into a compact layout showing your active destination circle on the left, a Universal Search pill in the centre, and—only when the current page has a genuine quick action—a contextual action button on the right. Tap the left circle or scroll back up to expand, or lock it to Always Expanded in Settings.',
-    link: { label: 'Configure Dock in Settings', to: '/settings/personalisation' },
+      'V1.0 covers TXT, Markdown, and sanitized HTML; read-only DOCX documents; CSV, TSV, XLSX, and ODS spreadsheets; PDF viewing, organizing, merging, splitting, markup, and conversion; PNG, JPEG, WebP, GIF, BMP, and sanitized SVG images; standard ZIP archives; magic-byte inspection and SHA-256/384/512 hashing; text file comparison; JSON and XXE-safe XML formatting; and Base64 encoding/decoding.',
   },
   {
-    id: 'tools-local-execution',
-    category: 'Tools',
-    question: 'Do UVORA tools or the File Workspace upload my files or text to a server?',
+    id: 'deferred-formats',
+    category: 'Formats & Limits',
+    question: 'Which formats or features are intentionally not included in V1.0?',
     answer:
-      'No. All 15 interactive utilities in the Tools Space—Universal File Workspace, Quick Notes & Scratchpad, Focus Timer & Task Board, QR Code Studio, Password & Passphrase Generator, Regex Tester & Pattern Lab, World Clock & Timestamp Studio, Text & Case Formatter, Text & Draft Compare, Unit Converter, JSON Inspector & Formatter, Encoding/Hash/UUID Toolkit, Color & WCAG Contrast Studio, Percentage/Ratio/Date Calculator, and Safe Markdown Preview—run 100% locally inside your browser.',
-    link: { label: 'Open Tools Space', to: '/spaces/tools' },
+      'Legacy binary Office files (.doc, .xls, .ppt), RAR/7z/TAR.GZ archives, YAML formatting, OCR for scanned PDFs, PDF-to-Word editing, true PDF redaction, PKI digital signatures, password bypass/cracking, audio/video transcoding, and AI rewriting are not part of V1.0.',
   },
   {
-    id: 'tools-file-workspace',
-    category: 'Tools',
-    question: 'What file formats work in Universal File Workspace, and are originals modified?',
+    id: 'size-limits',
+    category: 'Formats & Limits',
+    question: 'Why are there different file size limits on mobile vs desktop?',
     answer:
-      'Universal File Workspace inspects and works locally with TXT, MD, JSON, XML, HTML, CSS, JS, TS, JSX, TSX, CSV, XLSX, PDF, PNG, JPG, JPEG, WEBP, SVG, DOCX, PPTX, and RTF files up to 25 MB. Your original file on disk is never overwritten: edits always download as a clean separate copy. Text-based files up to 60 KB can optionally be saved as reopenable local snapshots in Library, while binary PDFs, Office archives, and images stay strictly in temporary session RAM.',
-    link: { label: 'Launch Universal File Workspace', to: '/spaces/tools/universal-file-workspace' },
+      'All processing runs in your browser’s RAM. Mobile browsers enforce stricter tab memory limits than desktop computers, so UVORA sets conservative ceilings on mobile (for example 25 MB standard files / 15 MB tables / 4096 px images) and higher ceilings on desktop (50 MB standard files / 30 MB tables / 8192 px images).',
   },
   {
-    id: 'tools-uuid-crypto',
-    category: 'Tools',
-    question: 'How are UUIDs and SHA hashes generated in the Encoding, Hash & UUID Toolkit?',
+    id: 'privacy-local',
+    category: 'Privacy & Security',
+    question: 'Are my uploaded files sent to a server?',
     answer:
-      'UUID v4 identifiers and SHA-256 / SHA-512 cryptographic digests are computed directly via your browser’s Web Crypto API (crypto.randomUUID, crypto.getRandomValues, and crypto.subtle.digest) rather than predictable Math.random fallbacks.',
+      'No. Files are read, inspected, edited, and converted strictly inside your local browser session and never transmitted to a UVORA server. Your original file on disk is never overwritten; exports always download as a new file copy.',
+    link: { label: 'Read Privacy Policy', to: '/privacy' },
   },
   {
-    id: 'library-local-storage',
-    category: 'Library',
-    question: 'Where are my saved bookmarks, workspace file snapshots, and reading history stored?',
+    id: 'zip-safety',
+    category: 'Privacy & Security',
+    question: 'How does UVORA handle ZIP archives safely?',
     answer:
-      'Your Library is stored strictly in local browser storage on this device (key: uvora_library_v1). UVORA does not require an account and does not automatically sync your bookmarks, collections, or file snapshots to other devices or browsers.',
-    link: { label: 'Open Library', to: '/library' },
+      'ZIP Archive Studio inspects the central directory first without auto-extracting files. Traversal paths (zip-slip such as ../), encrypted entries, and archives exceeding device uncompressed-size or entry-count ceilings are blocked or flagged before download.',
+    link: { label: 'Open ZIP Archive Studio', to: '/spaces/tools/zip-archive-studio' },
   },
   {
-    id: 'library-collections',
-    category: 'Library',
-    question: 'How do I group entries into a custom collection?',
+    id: 'html-svg-xml-safety',
+    category: 'Privacy & Security',
+    question: 'Is it safe to preview HTML, SVG, or XML files?',
     answer:
-      'Create a collection from the Collections tab in Library, or open any entry detail page and use the Add to Collection button in the top action bar. Entries can belong to multiple collections without creating duplicates inside the same collection.',
+      'Uploaded HTML defaults to source view and uses a strict allowlist sanitizer inside a sandboxed iframe when previewed. SVGs strip scripts, DTD/ENTITY blocks, event handlers, and external URLs before rendering inside an isolated image frame. XML formatting blocks <!DOCTYPE> and <!ENTITY> declarations to prevent XXE expansion.',
   },
   {
-    id: 'search-ranking',
-    category: 'Search',
-    question: 'How can I search across all six Spaces and share a filtered search link?',
+    id: 'csv-formula-injection',
+    category: 'Privacy & Security',
+    question: 'What is formula-injection protection in CSV / TSV exports?',
     answer:
-      'Press Cmd+K (Mac) or Ctrl+K (Windows/Linux), tap Search in the top bar, or tap the Search pill in the compressed mobile dock for instant modal search. For multi-filter browsing (Space, Entry Type, Category, Status) and shareable URLs (?q=&space=), open the dedicated Full Search page.',
-    link: { label: 'Open Full Search', to: '/search' },
+      'When enabled (default on export), cells beginning with =, +, -, @, tab, or carriage return are prefixed with a leading apostrophe so spreadsheet programs treat them as literal text rather than executable formulas.',
   },
   {
-    id: 'settings-accessibility',
-    category: 'Settings & Privacy',
-    question: 'Which accessibility and visual comfort settings are available?',
+    id: 'corrupt-password',
+    category: 'Troubleshooting',
+    question: 'Why did my PDF, DOCX, XLSX, or ZIP fail to open?',
     answer:
-      'Settings includes a live Settings Search bar plus real-time controls for Light/Dark/System theme, four accent palettes, layout density, text scaling (100%, 112%, 125%), in-app reduced motion, reduced Liquid Glass transparency, high contrast borders, enhanced keyboard focus rings, and mobile dock behavior.',
+      'Common causes include a renamed file whose real magic-byte header does not match its extension, a password-encrypted archive or PDF (ZIP decryption and PDF organizer edits on locked files are unsupported), a legacy binary .doc/.xls file, or a corrupted/truncated upload.',
+  },
+  {
+    id: 'mobile-downloads',
+    category: 'Troubleshooting',
+    question: 'What if a download does not start on my phone?',
+    answer:
+      'UVORA keeps download links alive for 10 seconds to give mobile download managers time to start. If a browser blocks multiple sequential downloads, export them together as a single ZIP bundle where offered, or check your browser’s Downloads permission.',
+  },
+  {
+    id: 'keyboard-a11y',
+    category: 'Accessibility',
+    question: 'Can I navigate UVORA using a keyboard or adjust readability?',
+    answer:
+      'Yes. All buttons, dropzones, tabs, and links support keyboard navigation with visible focus indicators. Press Cmd+K / Ctrl+K from anywhere to search tools, and open Settings to switch Light/Dark themes, text scaling, or reduced motion.',
     link: { label: 'Open Settings', to: '/settings' },
-  },
-  {
-    id: 'education-flashcards',
-    category: 'Library',
-    question: 'Can I create my own study flashcards in the Education Space?',
-    answer:
-      'Yes. Open the Education Space to launch the Interactive Study Flashcards studio, flip built-in concept cards, mark cards as mastered, or add your own custom question/answer cards saved privately in local browser storage.',
-    link: { label: 'Open Education Space', to: '/spaces/education' },
-  },
-  {
-    id: 'settings-clear-data',
-    category: 'Settings & Privacy',
-    question: 'How do I back up, restore, inspect, or clear the data UVORA saves in my browser?',
-    answer:
-      'Go to Settings → Privacy & Storage to view measured byte usage across Settings, Library, Quick Notes, Focus Tasks, Flashcards, and Search History. You can export a portable JSON backup of your entire local workspace, restore it later on any browser, or clear specific stores without affecting unrelated websites.',
-    link: { label: 'Open Privacy & Storage', to: '/settings/privacy' },
   },
 ];
 
 const SHORTCUTS = [
-  { keys: '⌘ K / Ctrl K', action: 'Open Universal Search from any page' },
-  { keys: '↑ / ↓', action: 'Move through ranked search results in the Search modal' },
-  { keys: 'Enter', action: 'Open the highlighted search result' },
-  { keys: 'Esc', action: 'Close Universal Search or open popovers' },
-  { keys: 'Tab / Shift + Tab', action: 'Navigate interactive controls with keyboard focus rings' },
+  { keys: '⌘ K / Ctrl K', action: 'Open quick search from any page' },
+  { keys: 'Enter / Space', action: 'Activate focused file dropzone or button' },
+  { keys: 'Tab / Shift + Tab', action: 'Move focus across interactive controls' },
+  { keys: 'Esc', action: 'Close search modal or dialog overlays' },
 ];
 
 export default function HelpPage() {
-  const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<(typeof FAQ_CATEGORIES)[number]>('All');
   const [openFaqId, setOpenFaqId] = useState<string | null>(FAQ_ITEMS[0].id);
-
-  usePageContextualAction({
-    id: 'help-report-problem',
-    icon: MessageSquarePlus,
-    label: 'Draft feedback or report an issue',
-    onAction: () => navigate('/feedback?from=/help'),
-  });
 
   const filteredFaqs = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -149,21 +127,20 @@ export default function HelpPage() {
 
   return (
     <div className="w-full max-w-3xl space-y-6">
-      {/* Header */}
       <div>
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider uv-accent-text">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1D4ED8] dark:text-cyan-300">
           <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Support</span>
+          <span>Help Centre</span>
         </div>
         <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0A1124] dark:text-white">
-          Help Centre &amp; FAQs
+          Help &amp; Troubleshooting
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          Practical guidance on UVORA’s navigation, Universal File Workspace, local browser tools, Library, search, and accessibility controls.
+          Practical answers on supported formats, browser-local processing, device limits, file
+          safety, and downloads.
         </p>
       </div>
 
-      {/* Search & Category Filter */}
       <SurfaceCard variant="solid" className="p-4 sm:p-5 space-y-3">
         <div className="relative">
           <Search
@@ -174,13 +151,13 @@ export default function HelpPage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search help topics (e.g. file workspace, PDF, dock, storage, SHA-256)…"
-            aria-label="Search Help Centre FAQs"
-            className="w-full min-h-[44px] pl-10 pr-4 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+            placeholder="Search help topics (e.g. mobile, password, zip, csv, size limit)…"
+            aria-label="Search Help Centre"
+            className="w-full min-h-[44px] pl-10 pr-4 rounded-xl border border-slate-300/85 dark:border-slate-700/85 bg-white/90 dark:bg-slate-950/75 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {FAQ_CATEGORIES.map((cat) => {
             const active = category === cat;
             return (
@@ -189,9 +166,9 @@ export default function HelpPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setCategory(cat)}
-                className={`min-h-[38px] px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                className={`min-h-[38px] px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                   active
-                    ? 'uv-accent-bg'
+                    ? 'bg-[#2563EB] text-white'
                     : 'surface-subtle text-slate-700 dark:text-slate-200'
                 }`}
               >
@@ -202,34 +179,22 @@ export default function HelpPage() {
         </div>
       </SurfaceCard>
 
-      {/* Accordion FAQ List */}
       <section aria-label="Frequently asked questions" className="space-y-2.5">
         {filteredFaqs.length === 0 ? (
           <SurfaceCard variant="solid" className="p-6 text-center space-y-2">
             <p className="text-sm font-semibold text-[#0A1124] dark:text-white">
               No help topics matched “{query}”
             </p>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              Try a broader term or search across the full UVORA catalog.
-            </p>
-            <div className="pt-2 flex flex-wrap justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery('');
-                  setCategory('All');
-                }}
-                className="min-h-[40px] px-3.5 rounded-xl surface-subtle text-xs font-semibold cursor-pointer"
-              >
-                Reset Help Filter
-              </button>
-              <Link
-                to={`/search?q=${encodeURIComponent(query)}`}
-                className="min-h-[40px] px-3.5 rounded-xl uv-accent-bg text-xs font-semibold inline-flex items-center"
-              >
-                Search Full Catalog
-              </Link>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                setCategory('All');
+              }}
+              className="mt-2 min-h-[40px] px-3.5 rounded-xl surface-subtle text-xs font-semibold cursor-pointer"
+            >
+              Reset filter
+            </button>
           </SurfaceCard>
         ) : (
           filteredFaqs.map((faq) => {
@@ -266,7 +231,7 @@ export default function HelpPage() {
                     {faq.link && (
                       <Link
                         to={faq.link.to}
-                        className="inline-flex items-center text-xs font-semibold uv-accent-text hover:underline"
+                        className="inline-flex items-center text-xs font-semibold text-[#1D4ED8] dark:text-cyan-300 hover:underline"
                       >
                         {faq.link.label} →
                       </Link>
@@ -279,10 +244,9 @@ export default function HelpPage() {
         )}
       </section>
 
-      {/* Keyboard Shortcuts */}
       <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-3">
         <div className="flex items-center gap-2">
-          <Keyboard className="w-4 h-4 uv-accent-text" aria-hidden="true" />
+          <Keyboard className="w-4 h-4 text-[#1D4ED8] dark:text-cyan-300" aria-hidden="true" />
           <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
             Keyboard Shortcuts
           </h2>
@@ -307,32 +271,31 @@ export default function HelpPage() {
         </dl>
       </SurfaceCard>
 
-      {/* Quick Support Actions */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <SurfaceCard variant="solid" className="p-4 flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-[#0A1124] dark:text-white">
-              Need to report a bug or suggestion?
+              Report an issue or question
             </p>
             <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-              Prepare a structured report draft locally.
+              Prepare a local support message draft.
             </p>
           </div>
           <Link
-            to="/feedback?from=/help"
-            className="min-h-[40px] px-3.5 rounded-xl uv-accent-bg text-xs font-semibold inline-flex items-center shrink-0"
+            to="/contact?from=/help"
+            className="min-h-[40px] px-3.5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold inline-flex items-center shrink-0"
           >
-            Open Builder
+            Contact
           </Link>
         </SurfaceCard>
 
         <SurfaceCard variant="solid" className="p-4 flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-[#0A1124] dark:text-white">
-              Adjust display or storage
+              Theme &amp; local storage
             </p>
             <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-              Customize theme, dock behavior, and data.
+              Adjust display or clear browser data.
             </p>
           </div>
           <Link

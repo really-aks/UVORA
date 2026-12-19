@@ -7,6 +7,12 @@ import {
   isValidSpaceId,
 } from '../../data/platformData';
 import { getFileProductCapabilityByRoute } from '../../lib/files/core/capabilityRegistry';
+import {
+  getDiscoverToolBySlug,
+  getExplainerBySlug,
+  getHowToGuideBySlug,
+  getTechArticleBySlug,
+} from '../../data/knowledge';
 import type { ThemeMode } from '../../theme/tokens';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { UvoraEmblem } from '../ui/UvoraBrand';
@@ -38,6 +44,106 @@ export function getRouteMeta(rawPathname: string): RouteMeta {
       crumbs: [{ label: 'Home', to: '/' }, { label: 'Discover' }],
     };
   }
+  if (pathname.startsWith('/discover/')) {
+    const slug = pathname.replace('/discover/', '').split('/')[0];
+    const tool = getDiscoverToolBySlug(slug);
+    return {
+      title: tool ? tool.name : 'Directory Entry',
+      mobileTitle: tool ? tool.name : 'Discover',
+      parentPath: '/discover',
+      crumbs: [
+        { label: 'Home', to: '/' },
+        { label: 'Discover', to: '/discover' },
+        { label: tool ? tool.name : 'Not Found' },
+      ],
+    };
+  }
+  if (pathname === '/how-to') {
+    return {
+      title: 'How-To Guides',
+      mobileTitle: 'How-To',
+      parentPath: '/',
+      crumbs: [{ label: 'Home', to: '/' }, { label: 'How-To' }],
+    };
+  }
+  if (pathname.startsWith('/how-to/')) {
+    const slug = pathname.replace('/how-to/', '').split('/')[0];
+    const guide = getHowToGuideBySlug(slug);
+    return {
+      title: guide ? guide.title : 'Guide Not Found',
+      mobileTitle: 'How-To',
+      parentPath: '/how-to',
+      crumbs: [
+        { label: 'Home', to: '/' },
+        { label: 'How-To', to: '/how-to' },
+        { label: guide ? guide.title : 'Not Found' },
+      ],
+    };
+  }
+  if (pathname === '/tech') {
+    return {
+      title: 'UVORA Tech',
+      mobileTitle: 'Tech',
+      parentPath: '/',
+      crumbs: [{ label: 'Home', to: '/' }, { label: 'Tech' }],
+    };
+  }
+  if (pathname.startsWith('/tech/')) {
+    const slug = pathname.replace('/tech/', '').split('/')[0];
+    const article = getTechArticleBySlug(slug);
+    return {
+      title: article ? article.headline : 'Briefing Not Found',
+      mobileTitle: 'Tech',
+      parentPath: '/tech',
+      crumbs: [
+        { label: 'Home', to: '/' },
+        { label: 'Tech', to: '/tech' },
+        { label: article ? article.headline : 'Not Found' },
+      ],
+    };
+  }
+  if (pathname === '/explainers' || pathname === '/explore') {
+    return {
+      title: 'Explainers & Research',
+      mobileTitle: 'Explainers',
+      parentPath: '/',
+      crumbs: [{ label: 'Home', to: '/' }, { label: 'Explainers' }],
+    };
+  }
+  if (pathname.startsWith('/explainers/')) {
+    const slug = pathname.replace('/explainers/', '').split('/')[0];
+    const explainer = getExplainerBySlug(slug);
+    return {
+      title: explainer ? explainer.title : 'Explainer Not Found',
+      mobileTitle: 'Explainers',
+      parentPath: '/explainers',
+      crumbs: [
+        { label: 'Home', to: '/' },
+        { label: 'Explainers', to: '/explainers' },
+        { label: explainer ? explainer.title : 'Not Found' },
+      ],
+    };
+  }
+  if (pathname === '/files') {
+    return {
+      title: 'File & Document Studio',
+      mobileTitle: 'File Studio',
+      parentPath: '/',
+      crumbs: [{ label: 'Home', to: '/' }, { label: 'File Studio' }],
+    };
+  }
+  if (pathname === '/files/tools') {
+    return {
+      title: 'Tool Directory',
+      mobileTitle: 'Tools',
+      parentPath: '/files',
+      crumbs: [
+        { label: 'Home', to: '/' },
+        { label: 'File Studio', to: '/files' },
+        { label: 'Tools' },
+      ],
+    };
+  }
   if (pathname === '/spaces') {
     return {
       title: 'Spaces',
@@ -60,7 +166,7 @@ export function getRouteMeta(rawPathname: string): RouteMeta {
             if (capability) {
               return {
                 title: capability.title,
-                mobileTitle: space.title,
+                mobileTitle: capability.shortTitle,
                 parentPath: `/spaces/${spaceId}`,
                 crumbs: [
                   { label: 'Spaces', to: '/spaces' },
@@ -148,19 +254,26 @@ export function getRouteMeta(rawPathname: string): RouteMeta {
 
   const staticTitles: Record<string, string> = {
     '/help': 'Help Centre',
-    '/feedback': 'Feedback',
+    '/contact': 'Contact & Support',
+    '/feedback': 'Contact & Support',
     '/whats-new': "What's New",
     '/about': 'About UVORA',
+    '/privacy': 'Privacy Policy',
+    '/terms': 'Terms of Use',
     '/legal/privacy': 'Privacy Policy',
     '/legal/terms': 'Terms of Use',
+    '/copyright': 'Copyright Policy',
+    '/editorial-policy': 'Editorial Policy',
+    '/about/editorial-policy': 'Editorial Policy',
+    '/corrections': 'Corrections Log',
   };
 
   if (staticTitles[pathname]) {
     return {
       title: staticTitles[pathname],
       mobileTitle: staticTitles[pathname],
-      parentPath: '/more',
-      crumbs: [{ label: 'More', to: '/more' }, { label: staticTitles[pathname] }],
+      parentPath: '/',
+      crumbs: [{ label: 'Home', to: '/' }, { label: staticTitles[pathname] }],
     };
   }
 
@@ -172,7 +285,13 @@ export function getRouteMeta(rawPathname: string): RouteMeta {
   };
 }
 
-const PRIMARY_ROOT_PATHS = new Set(['/', '/discover', '/spaces', '/library', '/more']);
+const PRIMARY_ROOT_PATHS = new Set([
+  '/',
+  '/files',
+  '/discover',
+  '/how-to',
+  '/more',
+]);
 
 export function TopContextBar({
   theme,
@@ -203,7 +322,7 @@ export function TopContextBar({
   };
 
   return (
-    <header className="relative lg:sticky lg:top-0 z-20 pt-3 lg:pt-3.5 pb-1">
+    <header className="relative lg:sticky lg:top-0 z-20 pt-[max(0.75rem,env(safe-area-inset-top))] lg:pt-3.5 pb-1">
       <div className="w-full max-w-[1140px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
         {/* Left: Mobile Brand/Context or Back button; Desktop Contextual Breadcrumbs */}
         <div className="flex items-center gap-2 min-w-0">

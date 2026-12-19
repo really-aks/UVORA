@@ -50,7 +50,9 @@ import {
 } from '../../lib/files/core';
 import {
   type PdfDocumentSession,
+  computePdfFitScale,
   loadPdfDocumentSession,
+  normalizePdfRotation,
   validatePdfInputPreRead,
 } from '../../lib/files/engines/pdfDocumentEngine';
 import {
@@ -96,7 +98,7 @@ const SIZE_PRESETS = [
   { id: 'lg', label: 'L', strokePt: 5, fontSizePt: 19 },
 ] as const;
 
-const ZOOM_LEVELS = [0.75, 1, 1.25, 1.5, 2] as const;
+const ZOOM_LEVELS = [0.4, 0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 
 interface ActiveSignatureAsset {
   bytes: Uint8Array;
@@ -128,68 +130,6 @@ function nextMarkupId(prefix: string): string {
   return `${prefix}-${Date.now()}-${markupUid}`;
 }
 
-async function buildSampleMarkupPdf(): Promise<{ bytes: Uint8Array; fileName: string }> {
-  const { PDFDocument, StandardFonts, degrees, rgb } = await import('pdf-lib');
-  const doc = await PDFDocument.create();
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-
-  const p1 = doc.addPage([595.28, 841.89]);
-  p1.drawText('UVORA PDF Markup Sample (Page 1 - Upright 0 deg)', {
-    x: 48,
-    y: 780,
-    size: 16,
-    font: bold,
-    color: rgb(0.06, 0.1, 0.2),
-  });
-  p1.drawText(
-    'Try Highlight, Freehand Draw, Rectangle Box, Unicode Text Notes (Cafe, EUR, INR, Greek, Cyrillic),',
-    { x: 48, y: 744, size: 11, font, color: rgb(0.2, 0.26, 0.36) }
-  );
-  p1.drawText(
-    'Visual Signature Stamps, Page Numbers, and Diagonal Watermarks locally in your browser.',
-    { x: 48, y: 726, size: 11, font, color: rgb(0.2, 0.26, 0.36) }
-  );
-  p1.drawRectangle({
-    x: 48,
-    y: 520,
-    width: 499,
-    height: 150,
-    borderColor: rgb(0.75, 0.8, 0.88),
-    borderWidth: 1,
-  });
-  p1.drawText('Signature & Review Box Area', {
-    x: 64,
-    y: 644,
-    size: 11,
-    font: bold,
-    color: rgb(0.32, 0.38, 0.48),
-  });
-
-  // Page 2 is intentionally rotated 90° so rotation-safe markup & page numbers can be tested directly
-  const p2 = doc.addPage([595.28, 841.89]);
-  p2.setRotation(degrees(90));
-  p2.drawText('Page 2 - Rotated 90 deg Landscape Sheet', {
-    x: 80,
-    y: 120,
-    size: 15,
-    font: bold,
-    color: rgb(0.06, 0.1, 0.2),
-    rotate: degrees(90),
-  });
-  p2.drawText('Page numbers, notes, and stamps map cleanly to visual orientation.', {
-    x: 115,
-    y: 120,
-    size: 11,
-    font,
-    color: rgb(0.22, 0.28, 0.38),
-    rotate: degrees(90),
-  });
-
-  const bytes = await doc.save();
-  return { bytes, fileName: 'uvora-markup-sample.pdf' };
-}
-
 export function PdfMarkupView() {
   const capability = useMemo(() => getFileProductCapability('file-pdf-markup'), []);
   const limits = useMemo(() => getDeviceFileLimits(), []);
@@ -205,7 +145,9 @@ export function PdfMarkupView() {
   const [isLoadingDoc, setIsLoadingDoc] = useState(false);
 
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
+  const [zoomMode, setZoomMode] = useState<'fit' | 'custom'>('fit');
   const [zoom, setZoom] = useState<number>(1);
+  const [viewportResizeTick, setViewportResizeTick] = useState(0);
   const [renderedSize, setRenderedSize] = useState<{ width: number; height: number }>({
     width: 0,
     height: 0,
@@ -281,14 +223,18 @@ export function PdfMarkupView() {
   const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
+  const textPopoverRef = useRef<HTMLDivElement | null>(null);
   const activePreset = useMemo(
     () => SIZE_PRESETS.find((p) => p.id === sizePresetId) ?? SIZE_PRESETS[1],
     [sizePresetId]
   );
 
-  // Re-clamp open Text Note popover if mobile viewport rotates or resizes
+  // Re-clamp & center open Text Note popover when it opens or viewport rotates/resizes
   useEffect(() => {
     if (!pendingTextAnchor) return;
+    const scrollTimer = window.setTimeout(() => {
+      textPopoverRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 40);
     const onResize = () => {
       const stageRect = stageWrapperRef.current?.getBoundingClientRect();
       if (!stageRect) return;
@@ -303,8 +249,40 @@ export function PdfMarkupView() {
       );
     };
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    return () => {
+      window.clearTimeout(scrollTimer);
+      window.removeEventListener('resize', onResize);
+    };
   }, [pendingTextAnchor !== null]);
+
+  // Recompute Fit-to-Width zoom on resize or orientation change when in fit mode
+  useEffect(() => {
+    if (!docState || zoomMode !== 'fit') return;
+    let rafId: number | null = null;
+    const onResize = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        setViewportResizeTick((t) => t + 1);
+      });
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, [docState, zoomMode]);
+
+  // Reset in-flight draft shapes and pointer tracking if active tool or page switches
+  useEffect(() => {
+    activePointerIdRef.current = null;
+    setDraftRect(null);
+    setDraftStroke(null);
+  }, [activeTool, currentPageIndex]);
 
   // Clean up PDF.js handle and managed blob URLs on unmount
   const docHandleRef = useRef<PdfDocumentSession | null>(null);
@@ -368,6 +346,7 @@ export function PdfMarkupView() {
 
         setDocState({ fileName, bytes, handle });
         setCurrentPageIndex(0);
+        setZoomMode('fit');
         setZoom(1);
         setAnnotations([]);
         setActiveTool('view');
@@ -400,45 +379,55 @@ export function PdfMarkupView() {
     [openPdfBytes]
   );
 
-  const handleLoadSample = useCallback(async () => {
-    setIsLoadingDoc(true);
-    setLoadError(null);
-    try {
-      const sample = await buildSampleMarkupPdf();
-      await openPdfBytes(sample.bytes, sample.fileName);
-    } catch (err) {
-      setLoadError(normalizeUnknownFileError(err));
-      setIsLoadingDoc(false);
-    }
-  }, [openPdfBytes]);
-
-  // Render active PDF page to canvas
+  // Render active PDF page to canvas (auto-fitting width on open/resize when in fit mode)
   useEffect(() => {
     if (!docState || !canvasRef.current) return;
     let cancelled = false;
     const controller = new AbortController();
 
-    docState.handle
-      .renderPageToCanvas(currentPageIndex, canvasRef.current, {
-        scale: zoom,
-        extraRotation: 0,
-        limits,
-        signal: controller.signal,
-      })
-      .then((res) => {
+    const render = async () => {
+      try {
+        let resolvedScale = zoom;
+        if (zoomMode === 'fit') {
+          const dims = await docState.handle.getPageDimensions(currentPageIndex);
+          if (cancelled || controller.signal.aborted) return;
+          const rot = normalizePdfRotation(dims.rotation);
+          const swap = rot === 90 || rot === 270;
+          const visualW = swap ? dims.heightPt : dims.widthPt;
+          const visualH = swap ? dims.widthPt : dims.heightPt;
+          const container = stageWrapperRef.current;
+          const availW = container ? Math.max(160, container.clientWidth - 28) : 640;
+          const availH =
+            typeof window !== 'undefined' ? Math.max(320, window.innerHeight * 0.65) : 700;
+          resolvedScale = computePdfFitScale(visualW, visualH, availW, availH, 'fit-width', 0.25, 1.5);
+          if (Math.abs(resolvedScale - zoom) > 0.01) {
+            setZoom(resolvedScale);
+          }
+        }
+
+        const canvas = canvasRef.current;
+        if (!canvas || cancelled || controller.signal.aborted) return;
+        const res = await docState.handle.renderPageToCanvas(currentPageIndex, canvas, {
+          scale: resolvedScale,
+          extraRotation: 0,
+          limits,
+          signal: controller.signal,
+        });
         if (!cancelled && res) {
           setRenderedSize({ width: res.cssWidth, height: res.cssHeight });
         }
-      })
-      .catch(() => {
+      } catch {
         // Cancellation errors during fast page flips are expected
-      });
+      }
+    };
+
+    void render();
 
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [docState, currentPageIndex, zoom, limits]);
+  }, [docState, currentPageIndex, zoom, zoomMode, limits, viewportResizeTick]);
 
   // Keyboard Undo (Ctrl/Cmd + Z) on active page
   const handleUndoPage = useCallback(() => {
@@ -860,10 +849,8 @@ export function PdfMarkupView() {
           title="Drop a PDF to annotate, stamp, watermark, or add page numbers"
           description="100% browser-local RAM processing. Source PDFs are never uploaded or overwritten."
           acceptedFormatsLabel="Unencrypted PDF (.pdf)"
-          sampleLabel="Load 2-page sample PDF (includes 90° page)"
           disabled={isLoadingDoc}
           onFilesSelected={handleFilesSelected}
-          onLoadSample={handleLoadSample}
         />
 
         {loadError && (
@@ -919,7 +906,7 @@ export function PdfMarkupView() {
               onClick={() => setCurrentPageIndex((p) => Math.max(0, p - 1))}
               disabled={currentPageIndex === 0}
               aria-label="Previous page"
-              className="min-w-[40px] min-h-[40px] rounded-[9px] inline-flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
+              className="min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] rounded-[9px] inline-flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -931,7 +918,7 @@ export function PdfMarkupView() {
               onClick={() => setCurrentPageIndex((p) => Math.min(pageCount - 1, p + 1))}
               disabled={currentPageIndex >= pageCount - 1}
               aria-label="Next page"
-              className="min-w-[40px] min-h-[40px] rounded-[9px] inline-flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
+              className="min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] rounded-[9px] inline-flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -941,29 +928,45 @@ export function PdfMarkupView() {
             <button
               type="button"
               onClick={() => {
-                const idx = ZOOM_LEVELS.indexOf(zoom as (typeof ZOOM_LEVELS)[number]);
-                if (idx > 0) setZoom(ZOOM_LEVELS[idx - 1]);
+                const lower = ZOOM_LEVELS.filter((z) => z < zoom - 0.02);
+                const nextZoom = lower.length > 0 ? lower[lower.length - 1] : ZOOM_LEVELS[0];
+                setZoomMode('custom');
+                setZoom(nextZoom);
               }}
               disabled={zoom <= ZOOM_LEVELS[0]}
               aria-label="Zoom out"
-              className="min-w-[40px] min-h-[40px] rounded-[9px] inline-flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
+              className="min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] rounded-[9px] inline-flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
             >
               <ZoomOut className="w-4 h-4" />
             </button>
-            <span className="px-1.5 text-xs font-mono font-semibold text-slate-700 dark:text-slate-200">
+            <span className="px-1.5 text-xs font-mono font-semibold tabular-nums text-slate-700 dark:text-slate-200">
               {Math.round(zoom * 100)}%
             </span>
             <button
               type="button"
               onClick={() => {
-                const idx = ZOOM_LEVELS.indexOf(zoom as (typeof ZOOM_LEVELS)[number]);
-                if (idx >= 0 && idx < ZOOM_LEVELS.length - 1) setZoom(ZOOM_LEVELS[idx + 1]);
+                const higher = ZOOM_LEVELS.filter((z) => z > zoom + 0.02);
+                const nextZoom = higher.length > 0 ? higher[0] : ZOOM_LEVELS[ZOOM_LEVELS.length - 1];
+                setZoomMode('custom');
+                setZoom(nextZoom);
               }}
               disabled={zoom >= ZOOM_LEVELS[ZOOM_LEVELS.length - 1]}
               aria-label="Zoom in"
-              className="min-w-[40px] min-h-[40px] rounded-[9px] inline-flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
+              className="min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] rounded-[9px] inline-flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
             >
               <ZoomIn className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              aria-pressed={zoomMode === 'fit'}
+              onClick={() => setZoomMode('fit')}
+              className={`min-h-[44px] min-w-[44px] sm:min-h-[40px] px-2.5 rounded-[9px] text-xs font-semibold transition-colors ${
+                zoomMode === 'fit'
+                  ? 'bg-[#2563EB] text-white'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              Fit
             </button>
           </div>
 
@@ -1069,7 +1072,7 @@ export function PdfMarkupView() {
 
         {/* Color Swatches & Size Presets */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/75 dark:border-slate-800">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Color:</span>
             {MARKUP_COLORS.map((swatch) => {
               const selected = activeColor === swatch.hex;
@@ -1080,7 +1083,7 @@ export function PdfMarkupView() {
                   aria-label={`Select color ${swatch.label}`}
                   aria-pressed={selected}
                   onClick={() => setActiveColor(swatch.hex)}
-                  className={`w-9 h-9 rounded-full flex items-center justify-center transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                  className={`w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
                     selected ? 'ring-2 ring-offset-2 ring-[#2563EB] dark:ring-offset-slate-950 scale-105' : ''
                   }`}
                 >
@@ -1103,7 +1106,7 @@ export function PdfMarkupView() {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setSizePresetId(preset.id)}
-                  className={`min-w-[40px] min-h-[40px] rounded-[10px] text-xs font-bold transition-colors ${
+                  className={`min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] rounded-[10px] text-xs font-bold transition-colors ${
                     selected
                       ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
                       : 'border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -1151,7 +1154,7 @@ export function PdfMarkupView() {
               type="button"
               onClick={() => setSignatureDrawerOpen(false)}
               aria-label="Close signature pad"
-              className="min-w-[40px] min-h-[40px] rounded-[10px] inline-flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] rounded-[10px] inline-flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1223,7 +1226,7 @@ export function PdfMarkupView() {
               type="button"
               onClick={() => setOverlaysPanelOpen(false)}
               aria-label="Close overlays panel"
-              className="min-w-[40px] min-h-[40px] rounded-[10px] inline-flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] rounded-[10px] inline-flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1247,7 +1250,7 @@ export function PdfMarkupView() {
               </label>
 
               {pageNumbers.enabled && (
-                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                   <label className="space-y-1">
                     <span className="text-slate-600 dark:text-slate-400">Position</span>
                     <select
@@ -1356,45 +1359,49 @@ export function PdfMarkupView() {
                     />
                   </label>
 
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <label className="space-y-1">
                       <span className="text-slate-600 dark:text-slate-400">
                         Opacity ({Math.round(watermark.opacity * 100)}%)
                       </span>
-                      <input
-                        type="range"
-                        min={0.08}
-                        max={0.65}
-                        step={0.02}
-                        value={watermark.opacity}
-                        onChange={(e) =>
-                          setWatermark((prev) => ({
-                            ...prev,
-                            opacity: Number(e.target.value),
-                          }))
-                        }
-                        className="w-full"
-                      />
+                      <div className="min-h-[44px] flex items-center">
+                        <input
+                          type="range"
+                          min={0.08}
+                          max={0.65}
+                          step={0.02}
+                          value={watermark.opacity}
+                          onChange={(e) =>
+                            setWatermark((prev) => ({
+                              ...prev,
+                              opacity: Number(e.target.value),
+                            }))
+                          }
+                          className="w-full h-8 cursor-pointer"
+                        />
+                      </div>
                     </label>
 
                     <label className="space-y-1">
                       <span className="text-slate-600 dark:text-slate-400">
                         Angle ({watermark.angleDegrees}°)
                       </span>
-                      <input
-                        type="range"
-                        min={-60}
-                        max={60}
-                        step={5}
-                        value={watermark.angleDegrees}
-                        onChange={(e) =>
-                          setWatermark((prev) => ({
-                            ...prev,
-                            angleDegrees: Number(e.target.value),
-                          }))
-                        }
-                        className="w-full"
-                      />
+                      <div className="min-h-[44px] flex items-center">
+                        <input
+                          type="range"
+                          min={-60}
+                          max={60}
+                          step={5}
+                          value={watermark.angleDegrees}
+                          onChange={(e) =>
+                            setWatermark((prev) => ({
+                              ...prev,
+                              angleDegrees: Number(e.target.value),
+                            }))
+                          }
+                          className="w-full h-8 cursor-pointer"
+                        />
+                      </div>
                     </label>
 
                     <label className="space-y-1">
@@ -1407,7 +1414,7 @@ export function PdfMarkupView() {
                             layout: e.target.value as 'diagonal-center' | 'tiled-grid',
                           }))
                         }
-                        className="w-full min-h-[38px] rounded-[10px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2"
+                        className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5"
                       >
                         <option value="diagonal-center">Center</option>
                         <option value="tiled-grid">Tiled</option>
@@ -1500,7 +1507,7 @@ export function PdfMarkupView() {
         ref={stageWrapperRef}
         className="relative rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-950/70"
       >
-        <div className="p-3 sm:p-5 overflow-auto max-h-[72vh]">
+        <div className="p-3 sm:p-5 overflow-x-auto">
           <div className="mx-auto flex justify-center min-w-fit">
             <div
               ref={overlayRef}
@@ -1769,6 +1776,7 @@ export function PdfMarkupView() {
             });
             return (
               <div
+                ref={textPopoverRef}
                 role="dialog"
                 aria-label="Add Unicode text note"
                 onPointerDown={(e) => e.stopPropagation()}

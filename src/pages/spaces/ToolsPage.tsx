@@ -320,7 +320,7 @@ export default function ToolsPage() {
                       }
                       aria-pressed={saved}
                       onClick={() => toggleSaved(tool.id)}
-                      className="min-h-[38px] min-w-[38px] -mt-1 -mr-1 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/8 flex items-center justify-center text-slate-500 dark:text-slate-300 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] -mt-1 -mr-1 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/8 flex items-center justify-center text-slate-500 dark:text-slate-300 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
                     >
                       {saved ? (
                         <BookmarkCheck className="w-4 h-4 uv-accent-text" aria-hidden="true" />

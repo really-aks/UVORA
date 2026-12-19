@@ -47,10 +47,10 @@ export function GlassModal({
 
   const panelShape =
     placement === 'drawer'
-      ? `w-full ${maxWidthClass} rounded-t-[30px] sm:rounded-[26px] max-h-[92vh] sm:max-h-[calc(100vh-2rem)]`
+      ? `w-full ${maxWidthClass} rounded-t-[30px] sm:rounded-[26px] max-h-[92dvh] sm:max-h-[calc(100dvh-2rem)]`
       : placement === 'bottom'
-        ? 'w-full rounded-t-[30px] border-b-0 max-h-[88vh]'
-        : `w-full ${maxWidthClass} rounded-t-[30px] sm:rounded-[26px] max-h-[90vh] sm:max-h-[82vh]`;
+        ? 'w-full rounded-t-[30px] border-b-0 max-h-[88dvh]'
+        : `w-full ${maxWidthClass} rounded-t-[30px] sm:rounded-[26px] max-h-[90dvh] sm:max-h-[82dvh]`;
 
   const motionInitial =
     placement === 'drawer'
@@ -65,7 +65,7 @@ export function GlassModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16, ease: EASE_OUT }}
-          className={`fixed inset-0 z-50 flex ${containerAlignment} bg-slate-950/55 dark:bg-[#01030A]/78 backdrop-blur-[5px]`}
+          className={`fixed inset-0 z-50 pt-[env(safe-area-inset-top,0px)] flex ${containerAlignment} bg-slate-950/55 dark:bg-[#01030A]/78 backdrop-blur-[5px]`}
           role="dialog"
           aria-modal="true"
           aria-label={ariaLabel}

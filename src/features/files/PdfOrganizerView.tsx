@@ -41,7 +41,6 @@ import {
 } from '../../lib/files/core';
 import {
   type PdfDocumentSession,
-  createSampleReaderPdfFile,
   loadPdfDocumentSession,
 } from '../../lib/files/engines/pdfDocumentEngine';
 import {
@@ -266,12 +265,6 @@ export function PdfOrganizerView() {
         );
       }
     }
-  };
-
-  const handleLoadSample = async () => {
-    setIntakeError(null);
-    const sampleFile = await createSampleReaderPdfFile();
-    await handleFilesSelected([sampleFile]);
   };
 
   const handleRemoveSource = async (sourceDocId: string) => {
@@ -527,11 +520,9 @@ export function PdfOrganizerView() {
         description="Your original PDF files are never altered. Add multiple PDFs to merge them in your exact chosen order."
         acceptedFormatsLabel={`Unencrypted PDFs (.pdf, up to ${policy.maxFiles} files)`}
         buttonLabel={sources.length > 0 ? 'Add more PDFs (merge)' : 'Choose PDF file(s)'}
-        sampleLabel="Load sample 3-page PDF"
         compact={sources.length > 0}
         disabled={task.isBusy}
         onFilesSelected={handleFilesSelected}
-        onLoadSample={handleLoadSample}
       />
 
       {/* Local Privacy Notice */}
@@ -789,13 +780,15 @@ export function PdfOrganizerView() {
                     </div>
 
                     {/* Lazy Low-Res Thumbnail */}
-                    <PdfPageThumbnail
-                      session={sourceEntry?.previewSession ?? null}
-                      sourcePageIndex={item.sourcePageIndex}
-                      extraRotation={item.extraRotation}
-                      maxWidth={168}
-                      label={`Page ${item.sourcePageIndex + 1} of ${item.sourceFileName}, rotated ${effectiveRot} degrees`}
-                    />
+                    <div className="w-full max-w-[180px] sm:max-w-none mx-auto">
+                      <PdfPageThumbnail
+                        session={sourceEntry?.previewSession ?? null}
+                        sourcePageIndex={item.sourcePageIndex}
+                        extraRotation={item.extraRotation}
+                        maxWidth={168}
+                        label={`Page ${item.sourcePageIndex + 1} of ${item.sourceFileName}, rotated ${effectiveRot} degrees`}
+                      />
+                    </div>
 
                     {/* Source Reference */}
                     <p
@@ -816,7 +809,8 @@ export function PdfOrganizerView() {
                         aria-label={`Move page ${idx + 1} earlier`}
                         className="min-h-[44px] rounded-[10px] border border-slate-300/80 dark:border-slate-700/80 bg-white/75 dark:bg-slate-900/70 inline-flex items-center justify-center text-slate-700 dark:text-slate-200 disabled:opacity-40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
                       >
-                        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                        <ArrowUp className="w-4 h-4 sm:hidden" aria-hidden="true" />
+                        <ArrowLeft className="w-4 h-4 hidden sm:block" aria-hidden="true" />
                       </button>
 
                       <button
@@ -826,7 +820,8 @@ export function PdfOrganizerView() {
                         aria-label={`Move page ${idx + 1} later`}
                         className="min-h-[44px] rounded-[10px] border border-slate-300/80 dark:border-slate-700/80 bg-white/75 dark:bg-slate-900/70 inline-flex items-center justify-center text-slate-700 dark:text-slate-200 disabled:opacity-40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
                       >
-                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        <ArrowDown className="w-4 h-4 sm:hidden" aria-hidden="true" />
+                        <ArrowRight className="w-4 h-4 hidden sm:block" aria-hidden="true" />
                       </button>
 
                       <button

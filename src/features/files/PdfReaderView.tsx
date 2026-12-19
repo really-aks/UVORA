@@ -45,7 +45,6 @@ import {
   type PdfExtractedPageText,
   type PdfFitMode,
   computePdfFitScale,
-  createSampleReaderPdfFile,
   formatExtractedPdfTextExport,
   loadPdfDocumentSession,
   normalizePdfRotation,
@@ -55,7 +54,7 @@ import { copyTextSafely } from '../../lib/clipboard';
 
 type ReaderSideTab = 'text' | 'search';
 
-const ZOOM_MIN = 0.5;
+const ZOOM_MIN = 0.25;
 const ZOOM_MAX = 2.5;
 const ZOOM_STEP = 0.25;
 
@@ -93,6 +92,7 @@ export function PdfReaderView() {
   const [viewRotation, setViewRotation] = useState<0 | 90 | 180 | 270>(0);
   const [isRenderingPage, setIsRenderingPage] = useState(false);
   const [showThumbnails, setShowThumbnails] = useState(false);
+  const [containerResizeTick, setContainerResizeTick] = useState(0);
   const [pageStatusAnnouncement, setPageStatusAnnouncement] = useState('');
 
   // Text extraction & local search state
@@ -227,12 +227,6 @@ export function PdfReaderView() {
     }
   };
 
-  const handleLoadSample = async () => {
-    setIntakeError(null);
-    const sampleFile = await createSampleReaderPdfFile();
-    await handleFilesSelected([sampleFile]);
-  };
-
   const handleUnlockWithPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pendingPasswordRecord || !passwordInput) return;
@@ -272,7 +266,29 @@ export function PdfReaderView() {
     [pdfSession]
   );
 
-  // Render active page to canvas whenever page, scale, fitMode, or viewRotation changes
+  // Re-compute fit-width / fit-page scale when viewport rotates or resizes
+  useEffect(() => {
+    if (!pdfSession || fitMode === 'custom') return;
+    let rafId: number | null = null;
+    const onResize = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        setContainerResizeTick((t) => t + 1);
+      });
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, [pdfSession, fitMode]);
+
+  // Render active page to canvas whenever page, scale, fitMode, viewRotation, or viewport size changes
   useEffect(() => {
     if (!pdfSession || pdfSession.isDestroyed) return;
     const canvas = canvasRef.current;
@@ -297,11 +313,11 @@ export function PdfReaderView() {
           const visualH = swap ? dims.widthPt : dims.heightPt;
 
           const container = stageContainerRef.current;
-          const availW = container ? Math.max(240, container.clientWidth - 24) : 640;
+          const availW = container ? Math.max(160, container.clientWidth - 24) : 640;
           const availH =
-            typeof window !== 'undefined' ? Math.max(360, window.innerHeight * 0.65) : 700;
+            typeof window !== 'undefined' ? Math.max(320, window.innerHeight * 0.65) : 700;
 
-          resolvedScale = computePdfFitScale(visualW, visualH, availW, availH, fitMode);
+          resolvedScale = computePdfFitScale(visualW, visualH, availW, availH, fitMode, 0.25, ZOOM_MAX);
           if (Math.abs(resolvedScale - zoomScale) > 0.01) {
             setZoomScale(resolvedScale);
           }
@@ -329,7 +345,7 @@ export function PdfReaderView() {
       active = false;
       controller.abort();
     };
-  }, [pdfSession, currentPage, zoomScale, fitMode, viewRotation, limits]);
+  }, [pdfSession, currentPage, zoomScale, fitMode, viewRotation, limits, containerResizeTick]);
 
   // Extract current page text automatically when page changes (lightweight single-page read)
   useEffect(() => {
@@ -518,11 +534,9 @@ export function PdfReaderView() {
         description="Validates %PDF- headers locally before loading. Renders pages cleanly in browser memory with zero network uploads."
         acceptedFormatsLabel="PDF documents (.pdf)"
         buttonLabel={pdfSession ? 'Open another PDF' : 'Choose PDF file'}
-        sampleLabel="Load sample 3-page PDF"
         compact={Boolean(pdfSession)}
         disabled={task.isBusy}
         onFilesSelected={handleFilesSelected}
-        onLoadSample={handleLoadSample}
       />
 
       {/* Local-Only Privacy & Honesty Notice */}
@@ -841,7 +855,7 @@ export function PdfReaderView() {
             >
               <div
                 ref={stageContainerRef}
-                className="relative w-full min-h-[360px] max-h-[76vh] overflow-auto rounded-[12px] bg-slate-200/70 dark:bg-slate-950/70 p-3 flex justify-center items-start"
+                className="relative w-full min-h-[280px] overflow-x-auto rounded-[12px] bg-slate-200/70 dark:bg-slate-950/70 p-3 flex justify-center items-start"
               >
                 <canvas
                   ref={canvasRef}

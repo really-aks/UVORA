@@ -44,7 +44,6 @@ import {
   compareExpectedChecksum,
   compareTwoFileDigests,
   computeFileDigests,
-  createSampleInspectorFile,
   formatHexToSafeAscii,
 } from '../../lib/files/engines/fileHashEngine';
 import { copyTextSafely } from '../../lib/clipboard';
@@ -233,11 +232,6 @@ export function FileInspectorHashView() {
     }
   };
 
-  const handleLoadSample = async () => {
-    const sampleFile = createSampleInspectorFile();
-    await handleFilesSelected([sampleFile]);
-  };
-
   const handleToggleAlgorithm = async (algo: SupportedHashAlgorithm) => {
     const isCurrentlySelected = selectedAlgorithms.includes(algo);
     const next = isCurrentlySelected
@@ -262,7 +256,11 @@ export function FileInspectorHashView() {
     sessionStoreRef.current?.release(id);
     setItems((prev) => {
       const next = prev.filter((item) => item.record.id !== id);
-      if (activeId === id) {
+      if (next.length === 0) {
+        hashTask.cancel();
+        hashTask.reset();
+        setActiveId(null);
+      } else if (activeId === id) {
         setActiveId(next[0]?.record.id ?? null);
       }
       return next;
@@ -299,11 +297,9 @@ export function FileInspectorHashView() {
         description="Checks real magic bytes, container sub-types (DOCX/XLSX/ODT/ZIP), extension & MIME mismatches, and SHA-256 / SHA-512 hashes locally."
         acceptedFormatsLabel="Any file type (0 B empty files supported; read passively without execution)"
         buttonLabel={items.length > 0 ? 'Add more files' : 'Choose file(s)'}
-        sampleLabel="Load sample file"
         compact={items.length > 0}
         disabled={hashTask.isBusy}
         onFilesSelected={handleFilesSelected}
-        onLoadSample={handleLoadSample}
       />
 
       {/* Explicit Scope Honesty Notice */}
@@ -673,7 +669,7 @@ export function FileInspectorHashView() {
                   type="text"
                   value={expectedHash}
                   onChange={(e) => setExpectedHash(e.target.value)}
-                  placeholder="Paste published SHA-256, SHA-512, SHA-384, or SHA-1 hash…"
+                  placeholder="Paste published SHA-256, SHA-384, or SHA-512 hash (legacy SHA-1 optional)…"
                   spellCheck={false}
                   autoComplete="off"
                   className="flex-1 min-h-[44px] rounded-[12px] border border-slate-300/85 dark:border-slate-700/85 bg-white/80 dark:bg-slate-900/70 px-3 py-2 font-mono text-xs sm:text-sm text-[#081022] dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
@@ -721,12 +717,12 @@ export function FileInspectorHashView() {
                   </h2>
                 </div>
 
-                <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                  <span>Compare against:</span>
+                <label className="w-full sm:w-auto flex flex-col sm:flex-row sm:items-center gap-2 text-xs text-slate-600 dark:text-slate-300 min-w-0">
+                  <span className="shrink-0">Compare against:</span>
                   <select
                     value={compareRightId}
                     onChange={(e) => setCompareRightId(e.target.value)}
-                    className="min-h-[44px] sm:min-h-[38px] rounded-[12px] border border-slate-300/85 dark:border-slate-700/85 bg-white dark:bg-slate-900 px-3 text-xs font-medium text-[#081022] dark:text-slate-100"
+                    className="w-full sm:w-auto sm:max-w-[280px] min-w-0 max-w-full min-h-[44px] sm:min-h-[38px] rounded-[12px] border border-slate-300/85 dark:border-slate-700/85 bg-white dark:bg-slate-900 px-3 text-xs font-medium text-[#081022] dark:text-slate-100"
                   >
                     {items
                       .filter((it) => it.record.id !== activeItem.record.id)

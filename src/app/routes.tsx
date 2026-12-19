@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { Route, Routes } from 'react-router';
 import DiscoverPage from '../pages/DiscoverPage';
 import HomePage from '../pages/HomePage';
 import LibraryPage from '../pages/LibraryPage';
@@ -7,10 +7,10 @@ import MorePage from '../pages/MorePage';
 import SpacesPage from '../pages/SpacesPage';
 import { AppShell } from './layouts/AppShell';
 
-function FilesAliasRedirect() {
-  const { search } = useLocation();
-  return <Navigate to={`/spaces/tools/universal-file-workspace${search}`} replace />;
-}
+const FileStudioPage = lazy(() => import('../pages/files/FileStudioPage'));
+const FileStudioToolPage = lazy(() =>
+  import('../pages/files/FileStudioToolPage').then((m) => ({ default: m.FileStudioToolPage }))
+);
 
 // Primary navigation tabs (Home, Discover, Spaces, Library, More) load eagerly
 // for instantaneous local switching with zero skeleton flash.
@@ -39,6 +39,22 @@ const PrivacyPolicyPage = lazy(() => import('../pages/PrivacyPolicyPage'));
 const TermsPage = lazy(() => import('../pages/TermsPage'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
 
+const DiscoverToolDetailPage = lazy(
+  () => import('../pages/knowledge/DiscoverToolDetailPage')
+);
+const HowToIndexPage = lazy(() => import('../pages/knowledge/HowToIndexPage'));
+const HowToDetailPage = lazy(() => import('../pages/knowledge/HowToDetailPage'));
+const TechIndexPage = lazy(() => import('../pages/knowledge/TechIndexPage'));
+const TechArticlePage = lazy(() => import('../pages/knowledge/TechArticlePage'));
+const ExplainersIndexPage = lazy(
+  () => import('../pages/knowledge/ExplainersIndexPage')
+);
+const ExplainerDetailPage = lazy(
+  () => import('../pages/knowledge/ExplainerDetailPage')
+);
+const CopyrightPage = lazy(() => import('../pages/CopyrightPage'));
+const EditorialPolicyPage = lazy(() => import('../pages/EditorialPolicyPage'));
+
 function RouteFallback() {
   return (
     <div
@@ -55,7 +71,22 @@ export function AppRoutes() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
-        <Route path="files" element={<FilesAliasRedirect />} />
+        <Route
+          path="files"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <FileStudioPage mode="studio" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="files/tools"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <FileStudioPage mode="directory" />
+            </Suspense>
+          }
+        />
 
         <Route
           path="search"
@@ -67,6 +98,70 @@ export function AppRoutes() {
         />
 
         <Route path="discover" element={<DiscoverPage />} />
+        <Route
+          path="discover/:slug"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <DiscoverToolDetailPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="how-to"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <HowToIndexPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="how-to/:slug"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <HowToDetailPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="tech"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <TechIndexPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="tech/:slug"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <TechArticlePage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="explainers"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <ExplainersIndexPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="explainers/:slug"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <ExplainerDetailPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="explore"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <ExplainersIndexPage />
+            </Suspense>
+          }
+        />
         <Route path="spaces" element={<SpacesPage />} />
 
         <Route
@@ -166,6 +261,94 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="spaces/tools/text-viewer"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <FileStudioToolPage productId="file-text-viewer" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/document-reader"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <FileStudioToolPage productId="file-doc-reader-convert" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/text-utilities"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <FileStudioToolPage productId="file-text-utilities" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/csv-tsv-viewer"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <FileStudioToolPage productId="file-csv-tsv-viewer" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/spreadsheet-viewer"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <FileStudioToolPage productId="file-table-studio" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/image-inspector"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <FileStudioToolPage productId="file-image-inspector" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/image-converter"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <FileStudioToolPage productId="file-image-converter" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/file-compare"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <FileStudioToolPage productId="file-text-compare" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/json-formatter"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <FileStudioToolPage productId="file-json-formatter" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/xml-formatter"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <FileStudioToolPage productId="file-xml-formatter" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="spaces/tools/base64-utility"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <FileStudioToolPage productId="file-base64-utility" />
+            </Suspense>
+          }
+        />
+        <Route
           path="spaces/:spaceId/:slug"
           element={
             <Suspense fallback={<RouteFallback />}>
@@ -211,6 +394,14 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="contact"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <FeedbackPage />
+            </Suspense>
+          }
+        />
+        <Route
           path="feedback"
           element={
             <Suspense fallback={<RouteFallback />}>
@@ -235,6 +426,22 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="privacy"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <PrivacyPolicyPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="terms"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <TermsPage />
+            </Suspense>
+          }
+        />
+        <Route
           path="legal/privacy"
           element={
             <Suspense fallback={<RouteFallback />}>
@@ -247,6 +454,38 @@ export function AppRoutes() {
           element={
             <Suspense fallback={<RouteFallback />}>
               <TermsPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="copyright"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <CopyrightPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="editorial-policy"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <EditorialPolicyPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="about/editorial-policy"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <EditorialPolicyPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="corrections"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <EditorialPolicyPage />
             </Suspense>
           }
         />

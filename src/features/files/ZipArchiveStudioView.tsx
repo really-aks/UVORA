@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import {
   AlertTriangle,
   Archive,
@@ -44,7 +45,6 @@ import {
   type ZipArchiveEntryInfo,
   type ZipArchiveInspection,
   type ZipCompressionPreset,
-  createSampleDemoZip,
   createZipArchive,
   extractZipEntrySafely,
   inspectZipArchive,
@@ -88,7 +88,16 @@ export function ZipArchiveStudioView() {
 
   const task = useFileTask<unknown>();
 
-  const [mode, setMode] = useState<ZipStudioMode>('inspect');
+  const [searchParams] = useSearchParams();
+  const initialMode: ZipStudioMode =
+    searchParams.get('mode') === 'create' ? 'create' : 'inspect';
+  const [mode, setMode] = useState<ZipStudioMode>(initialMode);
+  useEffect(() => {
+    const requested = searchParams.get('mode');
+    if (requested === 'create' || requested === 'inspect') {
+      setMode(requested);
+    }
+  }, [searchParams]);
   const [intakeError, setIntakeError] = useState<StructuredFileError | null>(null);
 
   // Inspect / Extract State
@@ -183,12 +192,6 @@ export function ZipArchiveStudioView() {
     }
   };
 
-  const handleLoadSampleZip = async () => {
-    setIntakeError(null);
-    const sampleFile = await createSampleDemoZip();
-    await handleInspectFilesSelected([sampleFile]);
-  };
-
   const handleExtractEntry = async (entry: ZipArchiveEntryInfo) => {
     if (!activeArchiveRecord || entry.isDirectory || !entry.isSafePath || entry.isEncrypted) {
       return;
@@ -196,24 +199,27 @@ export function ZipArchiveStudioView() {
     setIntakeError(null);
     setExtractingPath(entry.path);
 
-    const snap = await task.run(async (ctx) => {
-      ctx.reportProgress(0, 0, `Extracting ${entry.name} safely…`);
-      const extracted = await extractZipEntrySafely(activeArchiveRecord.file, entry.path, {
-        limits,
-        signal: ctx.signal,
-      });
-      exportSingleBlob(extracted.blob, extracted.safeDownloadName, {
-        sourceBytes: entry.compressedBytes,
-      });
-      return extracted;
-    }, `Extracting ${entry.name}…`);
+    try {
+      const snap = await task.run(async (ctx) => {
+        ctx.reportProgress(0, 0, `Extracting ${entry.name} safely…`);
+        const extracted = await extractZipEntrySafely(activeArchiveRecord.file, entry.path, {
+          limits,
+          signal: ctx.signal,
+        });
+        exportSingleBlob(extracted.blob, extracted.safeDownloadName, {
+          sourceBytes: entry.compressedBytes,
+        });
+        return extracted;
+      }, `Extracting ${entry.name}…`);
 
-    setExtractingPath(null);
-    if (snap.phase === 'succeeded' && snap.result) {
-      const res = snap.result as Awaited<ReturnType<typeof extractZipEntrySafely>>;
-      setLastExtractedNotice(
-        `Downloaded "${res.safeDownloadName}" (${formatFileBytes(res.actualBytes)} · ${res.detectedLabel}).`
-      );
+      if (snap.phase === 'succeeded' && snap.result) {
+        const res = snap.result as Awaited<ReturnType<typeof extractZipEntrySafely>>;
+        setLastExtractedNotice(
+          `Downloaded "${res.safeDownloadName}" (${formatFileBytes(res.actualBytes)} · ${res.detectedLabel}).`
+        );
+      }
+    } finally {
+      setExtractingPath(null);
     }
   };
 
@@ -354,6 +360,7 @@ export function ZipArchiveStudioView() {
           onClick={() => {
             setMode('inspect');
             setIntakeError(null);
+            if (!task.isBusy) task.reset();
           }}
           className={`min-h-[44px] px-4 py-2 rounded-[12px] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
             mode === 'inspect'
@@ -374,6 +381,7 @@ export function ZipArchiveStudioView() {
           onClick={() => {
             setMode('create');
             setIntakeError(null);
+            if (!task.isBusy) task.reset();
           }}
           className={`min-h-[44px] px-4 py-2 rounded-[12px] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
             mode === 'create'
@@ -421,13 +429,11 @@ export function ZipArchiveStudioView() {
             policy={inspectPolicy}
             title="Drop a .zip archive to inspect safely before extracting"
             description="Reads the central directory without auto-extracting payloads. Blocks zip-slip traversal paths and enforces device memory safety limits."
-            acceptedFormatsLabel="Standard unencrypted .ZIP archives"
+            acceptedFormatsLabel="Standard unencrypted .ZIP archives (RAR/7z not supported)"
             buttonLabel={inspection ? 'Open another ZIP' : 'Choose ZIP file'}
-            sampleLabel="Load sample ZIP"
             compact={Boolean(inspection)}
             disabled={task.isBusy}
             onFilesSelected={handleInspectFilesSelected}
-            onLoadSample={handleLoadSampleZip}
           />
 
           <div className="rounded-[16px] surface-subtle px-4 py-3 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2.5">
@@ -642,7 +648,7 @@ export function ZipArchiveStudioView() {
                             type="button"
                             aria-pressed={entryFilter === key}
                             onClick={() => setEntryFilter(key)}
-                            className={`min-h-[44px] sm:min-h-[38px] px-3 rounded-[9px] text-xs font-semibold cursor-pointer transition-colors ${
+                            className={`min-h-[44px] min-w-[44px] sm:min-h-[38px] px-3 rounded-[9px] text-xs font-semibold cursor-pointer transition-colors ${
                               entryFilter === key
                                 ? 'bg-[#2563EB] text-white'
                                 : 'text-slate-600 dark:text-slate-300'

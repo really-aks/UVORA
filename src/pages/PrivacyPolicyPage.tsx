@@ -4,20 +4,54 @@ import { SurfaceCard } from '../components/ui/SurfaceCard';
 
 const STORAGE_KEYS = [
   {
-    key: 'uvora_library_v1',
-    purpose: 'Stores your saved bookmarks, custom collections, reading history, and Education lesson completion state.',
-  },
-  {
     key: 'uvora_settings_v1',
-    purpose: 'Stores your theme preference, accent color, density, text size, accessibility toggles, dock mode, and search preferences.',
-  },
-  {
-    key: 'uvora_recent_searches_v1',
-    purpose: 'Stores optional recent search terms for quick recall. Can be disabled or cleared in Settings.',
+    purpose:
+      'Stores your theme preference, accent color, layout density, text size, accessibility toggles, dock mode, and search preferences.',
   },
   {
     key: 'uvora_theme_v1',
-    purpose: 'Legacy theme preference key retained only for clean migration into uvora_settings_v1.',
+    purpose:
+      'Stores the initial light/dark theme mode read at page load to prevent visual flashing.',
+  },
+  {
+    key: 'uvora_library_v1',
+    purpose:
+      'Stores locally saved bookmarks, custom collections, and reading history from legacy workspace routes.',
+  },
+  {
+    key: 'uvora_recent_searches_v1',
+    purpose:
+      'Stores optional recent search terms inside your browser. Can be cleared anytime in Settings.',
+  },
+  {
+    key: 'uvora_notes_v1',
+    purpose:
+      'Stores notes created inside the legacy Quick Notes tool locally on your device.',
+  },
+  {
+    key: 'uvora_focus_v1',
+    purpose:
+      'Stores tasks and timer preferences created inside the legacy Focus Timer tool locally on your device.',
+  },
+  {
+    key: 'uvora_flashcards_v1',
+    purpose:
+      'Stores custom study flashcards created inside the legacy Education view locally on your device.',
+  },
+  {
+    key: 'uvora_discover_shortlist_v1',
+    purpose:
+      'Stores products you bookmark inside the Discover directory locally on your device.',
+  },
+  {
+    key: 'uvora_howto_progress_v1',
+    purpose:
+      'Stores optional step-completion checkmarks inside How-To guides locally in this browser.',
+  },
+  {
+    key: 'uvora_chunk_reload_guard_v1 (sessionStorage)',
+    purpose:
+      'Prevents reload loops during lazy-loaded route recovery after a new deployment; cleared automatically when the tab closes.',
   },
 ] as const;
 
@@ -27,46 +61,67 @@ export default function PrivacyPolicyPage() {
       <div>
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#2563EB] dark:text-cyan-300">
           <Shield className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Informational Notice</span>
+          <span>Effective December 19, 2026</span>
         </div>
         <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0A1124] dark:text-white">
-          Privacy Policy Overview
+          Privacy Policy
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          Plain-language description of how this client-side UVORA build handles browser data.
+          Plain-language description of how UVORA V1.0 handles files, browser storage, and external
+          font requests.
         </p>
       </div>
 
-      {/* Draft Disclaimer */}
       <div className="rounded-[16px] border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
-        <strong>Informational draft:</strong> This document accurately reflects the current local-only client architecture of UVORA. It has not been reviewed by legal counsel and makes no formal regulatory certification claims.
+        <strong>Informational notice:</strong> This policy reflects UVORA’s actual client-side
+        implementation. Review with qualified legal counsel before operating under regulated
+        jurisdictions.
       </div>
 
       <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
         <section className="space-y-2">
           <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
-            1. No Accounts, No Server Tracking
+            1. Browser-Local File Processing (RAM Only)
           </h2>
           <p>
-            UVORA currently operates as a client-side web application with no user accounts, no cloud database sync, no advertising SDKs, and no third-party behavioral analytics trackers.
+            Every active tool in File &amp; Document Studio processes your files strictly inside
+            your browser’s temporary memory (RAM). Files you open, inspect, edit, convert, compare,
+            or package into ZIP archives are <strong>never uploaded</strong> to a UVORA server.
+            Closing or refreshing the tab clears active in-memory files.
           </p>
         </section>
 
         <section className="space-y-2">
           <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
-            2. Interactive Browser Tools
+            2. No Accounts, Advertising, or Analytics Trackers
           </h2>
           <p>
-            All text transformations, JSON inspections, unit conversions, encoding/UUID operations, color contrast checks, calculations, and Markdown previews execute locally inside your browser. Inputs you enter in tools are not sent to a remote UVORA server.
+            UVORA V1.0 has no user accounts, no cloud file storage, no advertising scripts, and no
+            third-party behavioral analytics trackers.
+          </p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+            3. External Font Stylesheets
+          </h2>
+          <p>
+            To load typography (<code>Bricolage Grotesque</code>, <code>Plus Jakarta Sans</code>,
+            and <code>JetBrains Mono</code>), <code>index.html</code> currently requests stylesheet
+            and font assets from Google Fonts (<code>fonts.googleapis.com</code> and{' '}
+            <code>fonts.gstatic.com</code>). Like any standard web asset request, your browser sends
+            standard HTTP metadata (such as IP address and user agent) to Google’s font CDN. No
+            file contents or user inputs are ever shared in those requests.
           </p>
         </section>
 
         <section className="space-y-3">
           <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
-            3. Local Browser Storage Keys
+            4. Local Browser Storage Keys
           </h2>
           <p>
-            To preserve your preferences and Library between visits on the same device, UVORA writes only to its own namespaced <code className="font-mono text-xs">localStorage</code> keys:
+            UVORA writes only to the following namespaced <code>localStorage</code> keys in your
+            browser:
           </p>
           <div className="space-y-2">
             {STORAGE_KEYS.map((item) => (
@@ -82,10 +137,11 @@ export default function PrivacyPolicyPage() {
 
         <section className="space-y-2">
           <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
-            4. Inspecting and Clearing Your Data
+            5. Clearing Your Data
           </h2>
           <p>
-            You remain in full control of local data. You can view the exact byte size of each UVORA storage key and clear search history, reading history, saved library items, or all UVORA browser storage at any time from Settings.
+            You can inspect byte usage and clear saved local data at any time from Settings or via
+            your browser’s site-data controls.
           </p>
           <div className="pt-1">
             <Link
