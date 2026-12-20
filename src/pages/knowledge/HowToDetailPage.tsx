@@ -90,13 +90,13 @@ export default function HowToDetailPage() {
       : 0;
 
   return (
-    <article className="w-full max-w-5xl pb-14 space-y-10">
-      <ReadingProgressBar barClassName="bg-amber-600 dark:bg-amber-400" />
+    <article className="w-full max-w-6xl pb-14 space-y-10 uv-enter">
+      <ReadingProgressBar barClassName="bg-[#15803D] dark:bg-[#4ADE80]" />
 
       <div className="space-y-5">
         <SectionBackLink to="/how-to" label="All How-To guides" />
 
-        <header className="border-b border-slate-200 dark:border-slate-800 pb-6 space-y-4">
+        <header className="border-t-2 border-[#15803D] dark:border-[#4ADE80] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-7 space-y-5">
           <MetaLine
             items={[
               guide.cluster,
@@ -104,19 +104,19 @@ export default function HowToDetailPage() {
               `${guide.estimatedMinutes} min`,
               `Reviewed ${guide.reviewedAt}`,
             ]}
-            className="text-amber-800 dark:text-amber-300"
+            className="text-[#166534] dark:text-[#4ADE80]"
           />
 
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-950 dark:text-white leading-tight max-w-3xl">
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9] leading-[1.08] max-w-3xl">
             {guide.title}
           </h1>
 
           {/* Direct answer first */}
-          <div className="rounded-xl border border-amber-700/25 dark:border-amber-400/25 bg-amber-50/70 dark:bg-amber-950/25 p-5 max-w-prose space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-amber-900 dark:text-amber-300">
+          <div className="rounded-[10px] border border-slate-200 dark:border-white/10 border-t-2 border-t-[#15803D] dark:border-t-[#4ADE80] bg-white dark:bg-[#11151E] p-5 max-w-prose space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#166534] dark:text-[#4ADE80]">
               Short answer
             </p>
-            <p className="text-sm sm:text-base text-slate-800 dark:text-slate-100 leading-relaxed">
+            <p className="text-sm sm:text-base text-slate-800 dark:text-[#F4F6F9] leading-relaxed">
               {guide.shortAnswer}
             </p>
           </div>
@@ -187,10 +187,10 @@ export default function HowToDetailPage() {
                   <li
                     key={step.id}
                     id={step.id}
-                    className={`rounded-xl border p-5 transition-colors ${
+                    className={`rounded-[10px] border p-5 transition-colors ${
                       done
-                        ? 'border-amber-600/40 dark:border-amber-400/40 bg-amber-50/40 dark:bg-amber-950/15'
-                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/50'
+                        ? 'border-[#15803D]/40 dark:border-[#4ADE80]/35 bg-[#15803D]/[0.05] dark:bg-[#4ADE80]/[0.06]'
+                        : 'border-slate-200 dark:border-white/10 bg-white dark:bg-[#11151E]'
                     }`}
                   >
                     <div className="flex items-start gap-3.5">
@@ -203,7 +203,7 @@ export default function HowToDetailPage() {
                             ? `Mark step ${index + 1} as incomplete`
                             : `Mark step ${index + 1} as complete`
                         }
-                        className="mt-0.5 shrink-0 text-amber-700 dark:text-amber-300 cursor-pointer print:hidden"
+                        className="mt-0.5 shrink-0 text-[#15803D] dark:text-[#4ADE80] cursor-pointer print:hidden"
                       >
                         {done ? (
                           <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
@@ -212,14 +212,14 @@ export default function HowToDetailPage() {
                         )}
                       </button>
                       <div className="space-y-2 min-w-0 flex-1">
-                        <p className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <p className="text-[11px] font-mono tabular-nums uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
                           Step {index + 1}
                         </p>
                         <h3
                           className={`font-display text-lg font-bold leading-snug ${
                             done
-                              ? 'text-slate-600 dark:text-slate-400 line-through'
-                              : 'text-slate-950 dark:text-white'
+                              ? 'text-slate-500 dark:text-slate-400 line-through'
+                              : 'text-[#0F141E] dark:text-[#F4F6F9]'
                           }`}
                         >
                           {step.title}
@@ -228,7 +228,7 @@ export default function HowToDetailPage() {
                           {step.instruction}
                         </p>
                         {step.tip && (
-                          <p className="text-xs text-amber-900 dark:text-amber-200 pt-1">
+                          <p className="text-xs text-[#166534] dark:text-[#4ADE80] pt-1">
                             Tip: {step.tip}
                           </p>
                         )}
@@ -324,7 +324,7 @@ export default function HowToDetailPage() {
             <ol className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
               {guide.steps.map((s, i) => (
                 <li key={s.id}>
-                  <a href={`#${s.id}`} className="hover:text-amber-800 dark:hover:text-amber-300 hover:underline underline-offset-4">
+                  <a href={`#${s.id}`} className="hover:text-[#166534] dark:hover:text-[#4ADE80] hover:underline underline-offset-4">
                     {i + 1}. {s.title}
                   </a>
                 </li>

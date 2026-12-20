@@ -1,6 +1,5 @@
-import { HardDrive, Shield } from 'lucide-react';
+import { HardDrive } from 'lucide-react';
 import { Link } from 'react-router';
-import { SurfaceCard } from '../components/ui/SurfaceCard';
 
 const STORAGE_KEYS = [
   {
@@ -57,42 +56,41 @@ const STORAGE_KEYS = [
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="w-full max-w-3xl space-y-6">
-      <div>
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#2563EB] dark:text-cyan-300">
-          <Shield className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Effective December 19, 2026</span>
-        </div>
-        <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0A1124] dark:text-white">
+    <article className="w-full max-w-3xl space-y-8 pb-14 uv-enter">
+      <header className="border-t-2 border-[#0F766E] dark:border-[#2DD4BF] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-6 space-y-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0F766E] dark:text-[#2DD4BF]">
+          Effective December 19, 2026
+        </p>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9]">
           Privacy Policy
         </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
           Plain-language description of how UVORA V1.0 handles files, browser storage, and external
           font requests.
         </p>
+      </header>
+
+      <div className="rounded-[10px] border border-[#B45309]/30 dark:border-[#FBBF24]/30 border-t-2 border-t-[#B45309] dark:border-t-[#FBBF24] bg-white dark:bg-[#11151E] px-4 py-3.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+        <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Informational notice:</strong> This
+        policy reflects UVORA’s actual client-side implementation. Review with qualified legal
+        counsel before operating under regulated jurisdictions.
       </div>
 
-      <div className="rounded-[16px] border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
-        <strong>Informational notice:</strong> This policy reflects UVORA’s actual client-side
-        implementation. Review with qualified legal counsel before operating under regulated
-        jurisdictions.
-      </div>
-
-      <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+      <div className="space-y-8 text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
         <section className="space-y-2">
-          <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          <h2 className="font-display text-xl font-bold text-[#0F141E] dark:text-[#F4F6F9]">
             1. Browser-Local File Processing (RAM Only)
           </h2>
           <p>
             Every active tool in File &amp; Document Studio processes your files strictly inside
             your browser’s temporary memory (RAM). Files you open, inspect, edit, convert, compare,
-            or package into ZIP archives are <strong>never uploaded</strong> to a UVORA server.
+            or package into ZIP archives are <strong className="text-[#0F141E] dark:text-[#F4F6F9]">never uploaded</strong> to a UVORA server.
             Closing or refreshing the tab clears active in-memory files.
           </p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          <h2 className="font-display text-xl font-bold text-[#0F141E] dark:text-[#F4F6F9]">
             2. No Accounts, Advertising, or Analytics Trackers
           </h2>
           <p>
@@ -102,41 +100,46 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          <h2 className="font-display text-xl font-bold text-[#0F141E] dark:text-[#F4F6F9]">
             3. External Font Stylesheets
           </h2>
           <p>
-            To load typography (<code>Bricolage Grotesque</code>, <code>Plus Jakarta Sans</code>,
-            and <code>JetBrains Mono</code>), <code>index.html</code> currently requests stylesheet
-            and font assets from Google Fonts (<code>fonts.googleapis.com</code> and{' '}
-            <code>fonts.gstatic.com</code>). Like any standard web asset request, your browser sends
-            standard HTTP metadata (such as IP address and user agent) to Google’s font CDN. No
-            file contents or user inputs are ever shared in those requests.
+            To load typography (<code className="font-mono text-xs">Bricolage Grotesque</code>,{' '}
+            <code className="font-mono text-xs">Plus Jakarta Sans</code>, and{' '}
+            <code className="font-mono text-xs">JetBrains Mono</code>),{' '}
+            <code className="font-mono text-xs">index.html</code> currently requests stylesheet and
+            font assets from Google Fonts (<code className="font-mono text-xs">fonts.googleapis.com</code>{' '}
+            and <code className="font-mono text-xs">fonts.gstatic.com</code>). Like any standard web
+            asset request, your browser sends standard HTTP metadata (such as IP address and user
+            agent) to Google’s font CDN. No file contents or user inputs are ever shared in those
+            requests.
           </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          <h2 className="font-display text-xl font-bold text-[#0F141E] dark:text-[#F4F6F9]">
             4. Local Browser Storage Keys
           </h2>
           <p>
-            UVORA writes only to the following namespaced <code>localStorage</code> keys in your
-            browser:
+            UVORA writes only to the following namespaced{' '}
+            <code className="font-mono text-xs">localStorage</code> keys in your browser:
           </p>
-          <div className="space-y-2">
+          <div className="divide-y divide-slate-200 dark:divide-white/10 border-t border-b border-slate-200 dark:border-white/10">
             {STORAGE_KEYS.map((item) => (
-              <div key={item.key} className="rounded-xl surface-subtle p-3.5">
-                <p className="font-mono text-xs font-semibold text-[#0A1124] dark:text-white">
+              <div key={item.key} className="py-3.5 space-y-1">
+                <p className="font-mono text-xs font-semibold text-[#0F141E] dark:text-[#F4F6F9]">
                   {item.key}
                 </p>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{item.purpose}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {item.purpose}
+                </p>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+        <section className="space-y-2 border-t border-slate-200 dark:border-white/10 pt-6">
+          <h2 className="font-display text-xl font-bold text-[#0F141E] dark:text-[#F4F6F9]">
             5. Clearing Your Data
           </h2>
           <p>
@@ -146,14 +149,14 @@ export default function PrivacyPolicyPage() {
           <div className="pt-1">
             <Link
               to="/settings"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] dark:text-cyan-300 hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline underline-offset-4"
             >
-              <HardDrive className="w-3.5 h-3.5" aria-hidden="true" />
+              <HardDrive className="w-4 h-4" aria-hidden="true" />
               <span>Open Privacy &amp; Storage in Settings</span>
             </Link>
           </div>
         </section>
-      </SurfaceCard>
-    </div>
+      </div>
+    </article>
   );
 }

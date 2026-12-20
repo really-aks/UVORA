@@ -12,14 +12,12 @@ import type { SectionId } from '../../types/platform';
 import type { GlassAccentEdge } from './GlassCard';
 
 /**
- * Distinctive UVORA Prism Orb Emblem
- * Uses unique per-instance gradient IDs via useId() so hidden desktop/mobile
- * instances never interfere with SVG paint references on Android browsers.
+ * Architectural UVORA Geometric Monogram Emblem
+ * Clean precision mark with electric violet to slate depth and unique gradient IDs.
  */
 export function UvoraEmblem({ size = 28 }: { size?: number }) {
   const uid = useId().replace(/:/g, '');
-  const outerId = `uvoraOrbOuter_${uid}`;
-  const specularId = `uvoraOrbSpecular_${uid}`;
+  const gradId = `uvoraArch_${uid}`;
 
   return (
     <svg
@@ -32,48 +30,34 @@ export function UvoraEmblem({ size = 28 }: { size?: number }) {
     >
       <defs>
         <linearGradient
-          id={outerId}
-          x1="2"
+          id={gradId}
+          x1="4"
           y1="2"
-          x2="30"
+          x2="28"
           y2="30"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#A855F7" />
-          <stop offset="48%" stopColor="#2563EB" />
-          <stop offset="100%" stopColor="#06B6D4" />
+          <stop offset="0%" stopColor="#6D28D9" />
+          <stop offset="100%" stopColor="#1E1B4B" />
         </linearGradient>
-        <radialGradient
-          id={specularId}
-          cx="0"
-          cy="0"
-          r="1"
-          gradientUnits="userSpaceOnUse"
-          gradientTransform="translate(11 9) rotate(48) scale(16)"
-        >
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.65" />
-          <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.06" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-        </radialGradient>
       </defs>
-      <rect x="2" y="2" width="28" height="28" rx="9" fill={`url(#${outerId})`} />
-      <rect x="2" y="2" width="28" height="28" rx="9" fill={`url(#${specularId})`} />
+      <rect x="2" y="2" width="28" height="28" rx="8" fill={`url(#${gradId})`} />
       <rect
         x="2.5"
         y="2.5"
         width="27"
         height="27"
-        rx="8.5"
+        rx="7.5"
         stroke="white"
-        strokeOpacity="0.35"
+        strokeOpacity="0.18"
       />
       <path
-        d="M10.5 10.75V16.6C10.5 19.65 12.96 22.1 16 22.1C19.04 22.1 21.5 19.65 21.5 16.6V10.75"
+        d="M10.25 10V16.75C10.25 19.95 12.82 22.5 16 22.5C19.18 22.5 21.75 19.95 21.75 16.75V10"
         stroke="white"
-        strokeWidth="2.45"
-        strokeLinecap="round"
+        strokeWidth="2.5"
+        strokeLinecap="square"
       />
-      <circle cx="16" cy="11.25" r="1.5" fill="white" fillOpacity="0.92" />
+      <rect x="14.75" y="9.25" width="2.5" height="2.5" fill="#A78BFA" />
     </svg>
   );
 }
@@ -91,61 +75,61 @@ export const SECTION_VISUALS: Record<SectionId, SectionVisualIdentity> = {
   tools: {
     icon: Wrench,
     edge: 'blue',
-    accentText: 'text-blue-700 dark:text-sky-300',
+    accentText: 'text-[#0F766E] dark:text-[#2DD4BF]',
     iconBg:
-      'bg-blue-500/12 dark:bg-blue-500/20 text-blue-700 dark:text-sky-300 border-blue-500/25 dark:border-sky-400/30',
+      'bg-[#0F766E]/10 dark:bg-[#2DD4BF]/14 text-[#0F766E] dark:text-[#2DD4BF] border-[#0F766E]/25 dark:border-[#2DD4BF]/25',
     orbGlow:
-      'radial-gradient(circle at 80% 20%, rgba(37, 99, 235, 0.28), transparent 64%)',
-    shortLabel: 'Utilities',
+      'radial-gradient(circle at 80% 20%, rgba(15, 118, 110, 0.16), transparent 64%)',
+    shortLabel: 'Studio',
   },
   education: {
     icon: BookOpen,
     edge: 'cyan',
-    accentText: 'text-cyan-700 dark:text-cyan-300',
+    accentText: 'text-[#15803D] dark:text-[#4ADE80]',
     iconBg:
-      'bg-cyan-500/12 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-500/25 dark:border-cyan-400/30',
+      'bg-[#15803D]/10 dark:bg-[#4ADE80]/14 text-[#15803D] dark:text-[#4ADE80] border-[#15803D]/25 dark:border-[#4ADE80]/25',
     orbGlow:
-      'radial-gradient(circle at 80% 20%, rgba(6, 182, 212, 0.26), transparent 64%)',
+      'radial-gradient(circle at 80% 20%, rgba(21, 128, 61, 0.16), transparent 64%)',
     shortLabel: 'Learning',
   },
   technology: {
     icon: Cpu,
     edge: 'violet',
-    accentText: 'text-violet-700 dark:text-violet-300',
+    accentText: 'text-[#C23B2B] dark:text-[#FB8072]',
     iconBg:
-      'bg-violet-500/12 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 border-violet-500/25 dark:border-violet-400/30',
+      'bg-[#C23B2B]/10 dark:bg-[#FB8072]/14 text-[#C23B2B] dark:text-[#FB8072] border-[#C23B2B]/25 dark:border-[#FB8072]/25',
     orbGlow:
-      'radial-gradient(circle at 80% 20%, rgba(139, 92, 246, 0.28), transparent 64%)',
-    shortLabel: 'Systems',
+      'radial-gradient(circle at 80% 20%, rgba(194, 59, 43, 0.16), transparent 64%)',
+    shortLabel: 'Tech',
   },
   explore: {
     icon: Compass,
     edge: 'aurora',
-    accentText: 'text-indigo-700 dark:text-cyan-200',
+    accentText: 'text-[#B45309] dark:text-[#FBBF24]',
     iconBg:
-      'bg-indigo-500/12 dark:bg-indigo-500/22 text-indigo-700 dark:text-indigo-200 border-indigo-500/25 dark:border-cyan-400/30',
+      'bg-[#B45309]/10 dark:bg-[#FBBF24]/14 text-[#B45309] dark:text-[#FBBF24] border-[#B45309]/25 dark:border-[#FBBF24]/25',
     orbGlow:
-      'radial-gradient(circle at 80% 20%, rgba(99, 102, 241, 0.28), transparent 64%)',
-    shortLabel: 'Discovery',
+      'radial-gradient(circle at 80% 20%, rgba(180, 83, 9, 0.16), transparent 64%)',
+    shortLabel: 'Discover',
   },
   answers: {
     icon: MessageSquareText,
     edge: 'violet',
-    accentText: 'text-purple-700 dark:text-purple-300',
+    accentText: 'text-[#3730A3] dark:text-[#A5B4FC]',
     iconBg:
-      'bg-purple-500/12 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border-purple-500/25 dark:border-purple-400/30',
+      'bg-[#3730A3]/10 dark:bg-[#A5B4FC]/14 text-[#3730A3] dark:text-[#A5B4FC] border-[#3730A3]/25 dark:border-[#A5B4FC]/25',
     orbGlow:
-      'radial-gradient(circle at 80% 20%, rgba(168, 85, 247, 0.26), transparent 64%)',
-    shortLabel: 'Knowledge',
+      'radial-gradient(circle at 80% 20%, rgba(55, 48, 163, 0.16), transparent 64%)',
+    shortLabel: 'Explainers',
   },
   resources: {
     icon: FolderKanban,
     edge: 'cyan',
-    accentText: 'text-teal-700 dark:text-cyan-300',
+    accentText: 'text-[#6D28D9] dark:text-[#A78BFA]',
     iconBg:
-      'bg-teal-500/12 dark:bg-cyan-500/20 text-teal-700 dark:text-cyan-300 border-teal-500/25 dark:border-cyan-400/30',
+      'bg-[#6D28D9]/10 dark:bg-[#A78BFA]/14 text-[#6D28D9] dark:text-[#A78BFA] border-[#6D28D9]/25 dark:border-[#A78BFA]/25',
     orbGlow:
-      'radial-gradient(circle at 80% 20%, rgba(20, 184, 166, 0.24), transparent 64%)',
-    shortLabel: 'Templates',
+      'radial-gradient(circle at 80% 20%, rgba(109, 40, 217, 0.16), transparent 64%)',
+    shortLabel: 'Resources',
   },
 };

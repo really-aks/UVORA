@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, Search } from 'lucide-react';
+import { ArrowLeft, Search } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { normalizePathname } from '../../app/routing/navState';
 import {
@@ -322,106 +322,65 @@ export function TopContextBar({
   };
 
   return (
-    <header className="relative lg:sticky lg:top-0 z-20 pt-[max(0.75rem,env(safe-area-inset-top))] lg:pt-3.5 pb-1">
-      <div className="w-full max-w-[1140px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
-        {/* Left: Mobile Brand/Context or Back button; Desktop Contextual Breadcrumbs */}
+    <header className="lg:hidden sticky top-0 z-30 liquid-nav-bar pt-[env(safe-area-inset-top)]">
+      <div className="w-full h-14 px-4 flex items-center justify-between gap-2.5">
+        {/* Left: Brand or contextual Back + single-line route title */}
         <div className="flex items-center gap-2 min-w-0">
-          <div className="lg:hidden flex items-center gap-2 min-w-0">
-            {isPrimaryRoot ? (
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Link
-                  to="/"
-                  aria-label="UVORA Home"
-                  className="inline-flex items-center gap-2 py-1 rounded-full shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
-                >
-                  <UvoraEmblem size={28} />
-                  {isHome && (
-                    <span className="font-display text-lg font-bold tracking-tight text-[#0A1124] dark:text-white whitespace-nowrap">
-                      UVORA
-                    </span>
-                  )}
-                </Link>
-                {!isHome && (
-                  <span className="font-display text-lg font-bold tracking-tight text-[#0A1124] dark:text-white truncate">
-                    {meta.mobileTitle}
+          {isPrimaryRoot ? (
+            <div className="flex items-center gap-2 min-w-0">
+              <Link
+                to="/"
+                aria-label="UVORA Home"
+                className="inline-flex items-center gap-2 py-1 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
+              >
+                <UvoraEmblem size={24} />
+                {isHome && (
+                  <span className="font-display text-[17px] font-bold tracking-[-0.02em] text-[#0F141E] dark:text-[#F4F6F9] whitespace-nowrap">
+                    UVORA
                   </span>
                 )}
-              </div>
-            ) : (
-              <>
-                {meta.parentPath && (
-                  <button
-                    type="button"
-                    onClick={handleBack}
-                    aria-label="Go back"
-                    className="min-h-[44px] min-w-[44px] rounded-full glass-frosted glass-interactive flex items-center justify-center text-[#0A1124] dark:text-slate-100 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
-                  >
-                    <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
-                  </button>
-                )}
-                <span className="font-display text-base sm:text-lg font-bold tracking-tight text-[#0A1124] dark:text-white truncate pl-0.5">
+              </Link>
+              {!isHome && (
+                <span className="font-display text-[17px] font-bold tracking-[-0.02em] text-[#0F141E] dark:text-[#F4F6F9] truncate">
                   {meta.mobileTitle}
                 </span>
-              </>
-            )}
-          </div>
-
-          {/* Desktop Contextual Breadcrumb Bar */}
-          <nav
-            aria-label="Breadcrumb"
-            className="hidden lg:flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 min-w-0 px-3.5 py-2 rounded-full glass-frosted"
-          >
-            {meta.crumbs.map((crumb, idx) => {
-              const isLast = idx === meta.crumbs.length - 1;
-              return (
-                <span key={`${crumb.label}-${idx}`} className="flex items-center gap-1.5 min-w-0">
-                  {idx > 0 && (
-                    <ChevronRight
-                      className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0"
-                      aria-hidden="true"
-                    />
-                  )}
-                  {crumb.to && !isLast ? (
-                    <Link
-                      to={crumb.to}
-                      className="hover:text-[#0A1124] dark:hover:text-white transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:underline"
-                    >
-                      {crumb.label}
-                    </Link>
-                  ) : (
-                    <span className="font-semibold text-[#0A1124] dark:text-white truncate max-w-[320px]">
-                      {crumb.label}
-                    </span>
-                  )}
-                </span>
-              );
-            })}
-          </nav>
+              )}
+            </div>
+          ) : (
+            <>
+              {meta.parentPath && (
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  aria-label="Go back"
+                  className="h-10 w-10 -ml-1.5 rounded-[8px] flex items-center justify-center text-[#0F141E] dark:text-[#F4F6F9] hover:bg-[#0F141E]/6 dark:hover:bg-[#F4F6F9]/8 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
+                >
+                  <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
+                </button>
+              )}
+              <span className="font-display text-[15px] font-bold tracking-[-0.01em] text-[#0F141E] dark:text-[#F4F6F9] truncate">
+                {meta.mobileTitle}
+              </span>
+            </>
+          )}
         </div>
 
-        {/* Right: Global Search + Theme Icon Controls */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Right: Search + Theme icon triggers */}
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={onOpenSearch}
             aria-label="Open universal search"
-            className="min-h-[44px] min-w-[44px] lg:min-h-[40px] lg:px-3.5 rounded-full glass-frosted glass-interactive inline-flex items-center justify-center gap-2 text-xs font-medium text-[#0A1124] dark:text-slate-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+            className="h-10 w-10 rounded-[8px] flex items-center justify-center text-[#0F141E] dark:text-[#F4F6F9] hover:bg-[#0F141E]/6 dark:hover:bg-[#F4F6F9]/8 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
           >
-            <Search
-              className="w-4 h-4 text-blue-600 dark:text-cyan-300 shrink-0"
-              aria-hidden="true"
-            />
-            <span className="hidden lg:inline whitespace-nowrap">Search</span>
-            <kbd className="hidden xl:inline font-mono text-[10px] text-slate-500 dark:text-slate-400">
-              ⌘K
-            </kbd>
+            <Search className="w-[18px] h-[18px]" aria-hidden="true" />
           </button>
 
           <ThemeToggle
             theme={theme}
             onToggle={onToggleTheme}
             variant="icon"
-            className="rounded-full"
+            className="!min-h-[40px] !min-w-[40px] !h-10 !w-10 !border-transparent !bg-transparent rounded-[8px]"
           />
         </div>
       </div>

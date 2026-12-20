@@ -96,21 +96,21 @@ export class ErrorBoundary extends Component<
     const isRouteVariant = this.props.variant === 'route';
     const isChunk = this.state.isChunkError;
     const containerClass = isRouteVariant
-      ? 'min-h-[60vh] flex items-center justify-center px-2 py-10 text-[#0A1124] dark:text-[#F8FAFC]'
-      : 'min-h-screen flex items-center justify-center px-4 py-12 bg-[#F1F5FB] dark:bg-[#060811] text-[#0A1124] dark:text-[#F8FAFC]';
+      ? 'min-h-[60vh] flex items-center justify-center px-2 py-10 text-[#0F141E] dark:text-[#F4F6F9]'
+      : 'min-h-screen flex items-center justify-center px-4 py-12 bg-[#F6F7F9] dark:bg-[#090B10] text-[#0F141E] dark:text-[#F4F6F9]';
 
     return (
       <div className={containerClass} role="alert" aria-live="assertive">
         <SurfaceCard
           variant="solid"
-          accentEdge="aurora"
-          className="w-full max-w-md p-6 sm:p-8 text-center"
+          accentEdge="none"
+          className="w-full max-w-md p-6 sm:p-8 text-center border-t-2 border-t-[#C23B2B] dark:border-t-[#FB8072]"
         >
           <div className="flex justify-center mb-4">
             <UvoraEmblem size={36} />
           </div>
 
-          <div className="mx-auto w-12 h-12 rounded-[16px] border border-red-500/25 bg-red-100/90 dark:bg-red-500/18 flex items-center justify-center mb-4 text-red-700 dark:text-red-300">
+          <div className="mx-auto w-11 h-11 rounded-[10px] border border-[#C23B2B]/30 dark:border-[#FB8072]/30 bg-[#C23B2B]/10 dark:bg-[#FB8072]/15 flex items-center justify-center mb-4 text-[#C23B2B] dark:text-[#FB8072]">
             <AlertTriangle className="w-5 h-5" aria-hidden="true" />
           </div>
 
@@ -134,7 +134,7 @@ export class ErrorBoundary extends Component<
           <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2.5">
             <Button
               variant="primary"
-              className="w-full sm:w-auto rounded-full"
+              className="w-full sm:w-auto"
               onClick={this.handleReset}
             >
               {isChunk ? (
@@ -146,7 +146,7 @@ export class ErrorBoundary extends Component<
             </Button>
             <Button
               variant="secondary"
-              className="w-full sm:w-auto rounded-full"
+              className="w-full sm:w-auto"
               onClick={this.handleGoHome}
             >
               <Home className="w-4 h-4" aria-hidden="true" />

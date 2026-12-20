@@ -16,7 +16,7 @@ interface GlassModalProps {
   children: ReactNode;
 }
 
-const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const EASE_OUT: [number, number, number, number] = [0.22, 1.15, 0.36, 1];
 
 export function GlassModal({
   isOpen,
@@ -65,7 +65,7 @@ export function GlassModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16, ease: EASE_OUT }}
-          className={`fixed inset-0 z-50 pt-[env(safe-area-inset-top,0px)] flex ${containerAlignment} bg-slate-950/55 dark:bg-[#01030A]/78 backdrop-blur-[5px]`}
+          className={`fixed inset-0 z-50 pt-[env(safe-area-inset-top,0px)] flex ${containerAlignment} bg-slate-900/38 dark:bg-[#020510]/68 backdrop-blur-[10px]`}
           role="dialog"
           aria-modal="true"
           aria-label={ariaLabel}
@@ -82,13 +82,13 @@ export function GlassModal({
             className={`relative glass-deep ${panelShape} flex flex-col overflow-hidden focus:outline-none`}
             onClick={(event) => event.stopPropagation()}
           >
-            {/* Top aurora specular reflection hairline */}
+            {/* Top liquid specular reflection hairline */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-90"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] opacity-95"
               style={{
                 background:
-                  'linear-gradient(90deg, transparent 5%, rgba(168, 85, 247, 0.7) 28%, rgba(59, 130, 246, 0.85) 54%, rgba(34, 211, 238, 0.72) 80%, transparent 95%)',
+                  'linear-gradient(90deg, transparent 4%, rgba(255, 255, 255, 0.92) 22%, rgba(168, 85, 247, 0.72) 40%, rgba(56, 189, 248, 0.88) 58%, rgba(45, 212, 191, 0.75) 76%, rgba(255, 255, 255, 0.85) 90%, transparent 98%)',
               }}
             />
 

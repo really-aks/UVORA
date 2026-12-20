@@ -46,25 +46,25 @@ export default function ExplainerDetailPage() {
     .filter((a): a is NonNullable<typeof a> => Boolean(a));
 
   return (
-    <article className="w-full max-w-5xl pb-14 space-y-10">
-      <ReadingProgressBar barClassName="bg-emerald-700 dark:bg-emerald-400" />
+    <article className="w-full max-w-6xl pb-14 space-y-10 uv-enter">
+      <ReadingProgressBar barClassName="bg-[#3730A3] dark:bg-[#A5B4FC]" />
 
       <div className="space-y-5">
         <SectionBackLink to="/explainers" label="All Explainers" />
 
-        <header className="border-b border-slate-200 dark:border-slate-800 pb-6 space-y-4 max-w-3xl">
+        <header className="border-t-2 border-[#3730A3] dark:border-[#A5B4FC] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-7 space-y-4">
           <MetaLine
             items={[
               explainer.topic,
               `${explainer.readingMinutes} min read`,
               `Research date ${explainer.researchDate}`,
             ]}
-            className="text-emerald-800 dark:text-emerald-300"
+            className="text-[#3730A3] dark:text-[#A5B4FC]"
           />
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-950 dark:text-white leading-tight">
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9] leading-[1.08] max-w-3xl">
             {explainer.title}
           </h1>
-          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
             {explainer.subtitle}
           </p>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -84,19 +84,19 @@ export default function ExplainerDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         <div className="lg:col-span-8 space-y-9 max-w-prose">
           <section className="space-y-3">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-emerald-800 dark:text-emerald-300">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#3730A3] dark:text-[#A5B4FC]">
               Abstract
             </h2>
-            <p className="text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+            <p className="text-base text-slate-800 dark:text-[#F4F6F9] leading-relaxed">
               {explainer.abstract}
             </p>
           </section>
 
-          <section className="rounded-xl border border-emerald-700/20 dark:border-emerald-400/20 bg-emerald-50/50 dark:bg-emerald-950/20 p-5 space-y-2.5">
-            <h2 className="font-display text-base font-bold text-slate-950 dark:text-white">
+          <section className="rounded-[10px] border border-slate-200 dark:border-white/10 border-t-2 border-t-[#3730A3] dark:border-t-[#A5B4FC] bg-white dark:bg-[#11151E] p-5 space-y-2.5">
+            <h2 className="font-display text-base font-bold text-[#0F141E] dark:text-[#F4F6F9]">
               Key Takeaways
             </h2>
-            <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+            <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
               {explainer.keyTakeaways.map((k) => (
                 <li key={k}>{k}</li>
               ))}
@@ -124,8 +124,8 @@ export default function ExplainerDetailPage() {
                 </ul>
               )}
               {section.calloutTitle && section.calloutText && (
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 p-4 space-y-1">
-                  <p className="text-xs font-semibold uppercase tracking-[0.08em] text-emerald-800 dark:text-emerald-300">
+                <div className="rounded-[10px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11151E] p-4 space-y-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#3730A3] dark:text-[#A5B4FC]">
                     {section.calloutTitle}
                   </p>
                   <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
@@ -150,14 +150,14 @@ export default function ExplainerDetailPage() {
 
         {/* Margin Glossary & Connections Rail */}
         <aside className="lg:col-span-4 space-y-8 lg:sticky lg:top-20 lg:self-start">
-          <section className="rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-3 bg-slate-50/70 dark:bg-slate-900/40">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600 dark:text-slate-400">
+          <section className="rounded-[10px] border border-slate-200 dark:border-white/10 border-t-2 border-t-[#3730A3] dark:border-t-[#A5B4FC] p-5 space-y-3 bg-white dark:bg-[#11151E]">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">
               Key Glossary
             </h2>
             <dl className="space-y-3 text-xs">
               {explainer.glossary.map((g) => (
                 <div key={g.term} className="space-y-0.5">
-                  <dt className="font-semibold text-slate-950 dark:text-white">
+                  <dt className="font-semibold text-[#0F141E] dark:text-[#F4F6F9]">
                     {g.term}
                   </dt>
                   <dd className="text-slate-600 dark:text-slate-300 leading-relaxed">

@@ -148,10 +148,10 @@ export function UniversalSearchModal({
       initialFocusRef={inputRef}
     >
       {/* Crystal Spotlight Command Header */}
-      <div className="px-4 sm:px-5 pt-3 sm:pt-4 pb-3.5 border-b border-slate-900/10 dark:border-white/10">
-        <div className="flex items-center gap-3 rounded-[16px] px-3.5 glass-crystal focus-within:ring-2 focus-within:ring-blue-500/35 transition-shadow">
+      <div className="px-4 sm:px-5 pt-3 sm:pt-4 pb-3.5 border-b border-slate-200 dark:border-white/10">
+        <div className="flex items-center gap-3 rounded-[10px] px-3.5 border border-slate-300 dark:border-white/15 bg-[#F6F7F9] dark:bg-[#090B10] focus-within:ring-2 focus-within:ring-[#6D28D9]/40 dark:focus-within:ring-[#A78BFA]/45 transition-shadow">
           <Search
-            className="w-4 h-4 text-blue-600 dark:text-cyan-300 shrink-0"
+            className="w-4 h-4 text-[#6D28D9] dark:text-[#A78BFA] shrink-0"
             aria-hidden="true"
           />
           <input
@@ -209,10 +209,10 @@ export function UniversalSearchModal({
                   setScope(item.id);
                   setHighlightedIndex(0);
                 }}
-                className={`relative min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-[11px] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                className={`relative min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-[8px] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9] ${
                   isSelected
-                    ? 'text-[#081022] dark:text-white font-semibold'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#081022] dark:hover:text-white hover:bg-slate-900/5 dark:hover:bg-white/6'
+                    ? 'text-[#0F141E] dark:text-[#F4F6F9] font-semibold'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0F141E] dark:hover:text-white hover:bg-slate-900/5 dark:hover:bg-white/6'
                 }`}
               >
                 {isSelected && (
@@ -220,7 +220,7 @@ export function UniversalSearchModal({
                     layoutId="search-scope-active"
                     transition={SCOPE_SPRING}
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-[11px] glass-tinted -z-10"
+                    className="absolute inset-0 rounded-[8px] border border-[#6D28D9]/30 dark:border-[#A78BFA]/35 bg-[#6D28D9]/10 dark:bg-[#A78BFA]/12 -z-10"
                   />
                 )}
                 {ScopeIcon && (
@@ -438,7 +438,7 @@ export function UniversalSearchModal({
             <button
               type="button"
               onClick={handleGoFullSearch}
-              className="min-h-[40px] sm:min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] dark:text-cyan-300 hover:bg-blue-500/10 transition-colors cursor-pointer"
+              className="min-h-[40px] sm:min-h-[34px] px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-xs font-semibold text-[#6D28D9] dark:text-[#A78BFA] hover:bg-[#6D28D9]/10 dark:hover:bg-[#A78BFA]/12 transition-colors cursor-pointer"
             >
               <span>Open Full Search</span>
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />

@@ -141,14 +141,14 @@ export function FileDropzoneIntake({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`flex flex-col items-center justify-center text-center border-2 border-dashed rounded-[20px] m-1.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#ECF2FA] dark:focus-visible:ring-offset-[#03050D] ${
-          compact ? 'px-4 py-6 gap-3' : 'px-5 py-9 sm:px-8 sm:py-11 gap-4'
+        className={`flex flex-col items-center justify-center text-center border-[1.5px] border-dashed rounded-[12px] m-1 transition-[border-color,background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#2DD4BF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F7F9] dark:focus-visible:ring-offset-[#090B10] ${
+          compact ? 'px-4 py-6 gap-3' : 'px-5 py-9 sm:px-8 sm:py-12 gap-4'
         } ${
           disabled
-            ? 'opacity-60 cursor-not-allowed border-slate-300/60 dark:border-slate-700/60'
+            ? 'opacity-60 cursor-not-allowed border-[#0F141E]/15 dark:border-[#F4F6F9]/15'
             : isDragActive
-              ? 'cursor-copy border-[#3B82F6] bg-blue-500/8 dark:bg-blue-400/12'
-              : 'cursor-pointer border-slate-300/85 dark:border-slate-700/85 hover:border-[#3B82F6]/70 dark:hover:border-cyan-400/60'
+              ? 'cursor-copy border-[#0F766E] dark:border-[#2DD4BF] bg-[#0F766E]/[0.06] dark:bg-[#2DD4BF]/[0.08]'
+              : 'cursor-pointer border-[#0F141E]/20 dark:border-[#F4F6F9]/20 hover:border-[#0F766E]/65 dark:hover:border-[#2DD4BF]/60 bg-[#F6F7F9]/50 dark:bg-[#090B10]/30'
         }`}
       >
         <input
@@ -165,12 +165,12 @@ export function FileDropzoneIntake({
 
         <div
           aria-hidden="true"
-          className={`flex items-center justify-center rounded-2xl border transition-transform duration-150 ${
-            compact ? 'w-11 h-11' : 'w-14 h-14'
+          className={`flex items-center justify-center rounded-[10px] border transition-transform duration-150 ${
+            compact ? 'w-11 h-11' : 'w-12 h-12'
           } ${
             isDragActive
-              ? 'scale-105 bg-blue-500/15 border-blue-500/40 text-[#1D4ED8] dark:text-cyan-300'
-              : 'bg-slate-900/5 dark:bg-white/6 border-slate-300/70 dark:border-slate-700/70 text-[#081022] dark:text-slate-100'
+              ? 'scale-105 bg-[#0F766E]/12 dark:bg-[#2DD4BF]/14 border-[#0F766E]/35 dark:border-[#2DD4BF]/35 text-[#0F766E] dark:text-[#2DD4BF]'
+              : 'bg-white dark:bg-[#161B25] border-[#0F141E]/12 dark:border-[#F4F6F9]/12 text-[#0F766E] dark:text-[#2DD4BF]'
           }`}
         >
           <FileUp className={compact ? 'w-5 h-5' : 'w-6 h-6'} />
@@ -232,7 +232,7 @@ export function FileDropzoneIntake({
               ? ` (${policy.maxFiles} files / ${formatFileBytes(policy.maxTotalBatchBytes)} total)`
               : ''}
           </p>
-          <p className="inline-flex items-center justify-center gap-1.5 text-emerald-700 dark:text-emerald-300">
+          <p className="inline-flex items-center justify-center gap-1.5 text-[#0F766E] dark:text-[#2DD4BF]">
             <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>
               Processed locally in your browser. Files never leave your device.

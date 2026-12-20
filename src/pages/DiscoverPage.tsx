@@ -5,12 +5,16 @@ import {
   Check,
   Columns3,
   ExternalLink,
+  LayoutGrid,
+  List,
   Search,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { EDITORIAL_MEDIA } from '../assets/editorial';
 import { MetaLine } from '../components/knowledge/KnowledgeShared';
+import { EditorialVisual } from '../components/ui/EditorialVisual';
 import {
   ACCOUNT_REQUIREMENT_LABELS,
   DISCOVER_CATEGORIES,
@@ -33,6 +37,7 @@ const SHORTLIST_STORAGE_KEY = 'uvora_discover_shortlist_v1';
 const MAX_COMPARE = 3;
 
 type DiscoverSort = 'curated' | 'alpha' | 'verified';
+type DiscoverViewMode = 'list' | 'grid';
 
 const ALL_PLATFORMS: ProductPlatform[] = [
   'Web',
@@ -59,7 +64,14 @@ function readShortlist(): string[] {
 }
 
 export default function DiscoverPage() {
-  const [category, setCategory] = useState<'all' | DiscoverCategoryId>('all');
+  const [searchParams] = useSearchParams();
+  const initialCategoryParam = searchParams.get('category') as DiscoverCategoryId | null;
+  const initialValidCategory =
+    initialCategoryParam && DISCOVER_CATEGORIES.some((c) => c.id === initialCategoryParam)
+      ? initialCategoryParam
+      : 'all';
+
+  const [category, setCategory] = useState<'all' | DiscoverCategoryId>(initialValidCategory);
   const [pricing, setPricing] = useState<'all' | PricingModel>('all');
   const [platform, setPlatform] = useState<'all' | ProductPlatform>('all');
   const [account, setAccount] = useState<'all' | AccountRequirement>('all');
@@ -67,11 +79,19 @@ export default function DiscoverPage() {
   const [shortlistOnly, setShortlistOnly] = useState(false);
   const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState<DiscoverSort>('curated');
+  const [viewMode, setViewMode] = useState<DiscoverViewMode>('list');
   const [shortlist, setShortlist] = useState<string[]>(() =>
     typeof window !== 'undefined' ? readShortlist() : []
   );
   const [compareSlugs, setCompareSlugs] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
+
+  useEffect(() => {
+    const paramCat = searchParams.get('category') as DiscoverCategoryId | null;
+    if (paramCat && DISCOVER_CATEGORIES.some((c) => c.id === paramCat)) {
+      setCategory(paramCat);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     try {
@@ -159,40 +179,50 @@ export default function DiscoverPage() {
 
   return (
     <div className="w-full space-y-10 pb-10">
-      {/* Header — Teal / Emerald directory visual world */}
-      <header className="border-b border-slate-200 dark:border-slate-800 pb-6 space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-teal-700 dark:text-teal-300">
-          Discover Directory · Verified {KNOWLEDGE_VERIFIED_DATE}
-        </p>
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
-          <div className="max-w-2xl space-y-2">
-            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-950 dark:text-white">
+      {/* Split Directory Masthead — Warm Amber Identity */}
+      <header className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch border-b border-[#0F141E]/12 dark:border-[#F4F6F9]/12 pb-8">
+        <div className="lg:col-span-8 flex flex-col justify-between gap-5">
+          <div className="space-y-2.5">
+            <p className="text-xs font-semibold text-[#B45309] dark:text-[#FBBF24]">
+              Discover Directory · Verified {KNOWLEDGE_VERIFIED_DATE}
+            </p>
+            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.025em] text-[#0F141E] dark:text-white leading-[1.06] text-balance">
               Independent Digital Product Directory
             </h1>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-              {DISCOVER_TOOLS.length} real-world software tools and open-source utilities indexed across {DISCOVER_CATEGORIES.length} categories with official links, honest limitations, pricing models, and verification dates. Zero sponsored rankings or fabricated ratings.
+            <p className="text-sm sm:text-base text-[#394150] dark:text-[#CBD2DE] leading-relaxed max-w-[60ch]">
+              {DISCOVER_TOOLS.length} real-world software tools and open-source utilities indexed across {DISCOVER_CATEGORIES.length} categories with official links, honest limitations, and pricing provenance. Zero sponsored rankings or fabricated ratings.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600 dark:text-slate-400">
-            <span>{shortlist.length} shortlisted locally</span>
+
+          <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#5B6475] dark:text-[#8D97A8]">
+            <span className="tabular-nums">{shortlist.length} shortlisted locally</span>
             <span aria-hidden="true">·</span>
             <button
               type="button"
               onClick={() => setShortlistOnly((prev) => !prev)}
-              className="text-teal-700 dark:text-teal-300 font-semibold hover:underline cursor-pointer"
+              className="text-[#B45309] dark:text-[#FBBF24] font-semibold uv-hairline-link cursor-pointer"
             >
               {shortlistOnly ? 'Show all entries' : 'View shortlist'}
             </button>
           </div>
         </div>
+
+        <div className="hidden lg:block lg:col-span-4 rounded-[12px] overflow-hidden border border-[#0F141E]/10 dark:border-[#F4F6F9]/10">
+          <EditorialVisual
+            src={EDITORIAL_MEDIA.discoverEditorial}
+            alt="Precision steel, matte ceramic, and smoked glass modular blocks on pale limestone"
+            aspectClass="h-full min-h-[190px]"
+            priority
+          />
+        </div>
       </header>
 
-      {/* Search & Filters */}
+      {/* Search, Filters & View Toggle */}
       <section aria-label="Search and filter directory" className="space-y-4">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
           <div className="lg:col-span-5 relative">
             <Search
-              className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#5B6475] dark:text-[#8D97A8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -201,7 +231,7 @@ export default function DiscoverPage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search products, formats, tasks, or makers…"
               aria-label="Search Discover directory"
-              className="w-full min-h-[44px] pl-10 pr-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-600 dark:focus:ring-teal-400"
+              className="w-full min-h-[44px] pl-10 pr-3 rounded-[10px] bg-white dark:bg-[#11151D] border border-[#0F141E]/16 dark:border-[#F4F6F9]/16 text-sm text-[#0F141E] dark:text-white placeholder:text-[#5B6475] dark:placeholder:text-[#8D97A8] focus:outline-none focus:ring-2 focus:ring-[#B45309] dark:focus:ring-[#FBBF24]"
             />
           </div>
 
@@ -210,7 +240,7 @@ export default function DiscoverPage() {
               aria-label="Filter by pricing model"
               value={pricing}
               onChange={(e) => setPricing(e.target.value as 'all' | PricingModel)}
-              className="min-h-[44px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-600 dark:focus:ring-teal-400"
+              className="min-h-[44px] px-3 rounded-[10px] bg-white dark:bg-[#11151D] border border-[#0F141E]/16 dark:border-[#F4F6F9]/16 text-xs font-medium text-[#0F141E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B45309] dark:focus:ring-[#FBBF24]"
             >
               <option value="all">All pricing</option>
               <option value="free">Free</option>
@@ -223,7 +253,7 @@ export default function DiscoverPage() {
               aria-label="Filter by platform"
               value={platform}
               onChange={(e) => setPlatform(e.target.value as 'all' | ProductPlatform)}
-              className="min-h-[44px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-600 dark:focus:ring-teal-400"
+              className="min-h-[44px] px-3 rounded-[10px] bg-white dark:bg-[#11151D] border border-[#0F141E]/16 dark:border-[#F4F6F9]/16 text-xs font-medium text-[#0F141E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B45309] dark:focus:ring-[#FBBF24]"
             >
               <option value="all">All platforms</option>
               {ALL_PLATFORMS.map((p) => (
@@ -237,7 +267,7 @@ export default function DiscoverPage() {
               aria-label="Filter by account requirement"
               value={account}
               onChange={(e) => setAccount(e.target.value as 'all' | AccountRequirement)}
-              className="min-h-[44px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-600 dark:focus:ring-teal-400"
+              className="min-h-[44px] px-3 rounded-[10px] bg-white dark:bg-[#11151D] border border-[#0F141E]/16 dark:border-[#F4F6F9]/16 text-xs font-medium text-[#0F141E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B45309] dark:focus:ring-[#FBBF24]"
             >
               <option value="all">Account: Any</option>
               <option value="none">No account</option>
@@ -249,7 +279,7 @@ export default function DiscoverPage() {
               aria-label="Sort directory"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as DiscoverSort)}
-              className="min-h-[44px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-600 dark:focus:ring-teal-400"
+              className="min-h-[44px] px-3 rounded-[10px] bg-white dark:bg-[#11151D] border border-[#0F141E]/16 dark:border-[#F4F6F9]/16 text-xs font-medium text-[#0F141E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B45309] dark:focus:ring-[#FBBF24]"
             >
               <option value="curated">Curated order</option>
               <option value="alpha">A–Z</option>
@@ -258,7 +288,7 @@ export default function DiscoverPage() {
           </div>
         </div>
 
-        {/* Category filter bar */}
+        {/* Category filter tabs */}
         <div
           role="tablist"
           aria-label="Filter by category"
@@ -269,10 +299,10 @@ export default function DiscoverPage() {
             role="tab"
             aria-selected={category === 'all'}
             onClick={() => setCategory('all')}
-            className={`min-h-[38px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+            className={`min-h-[36px] px-3.5 rounded-[8px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
               category === 'all'
-                ? 'bg-teal-700 dark:bg-teal-400 text-white dark:text-slate-950 border-teal-700 dark:border-teal-400'
-                : 'bg-transparent text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-teal-600/50 dark:hover:border-teal-400/50'
+                ? 'bg-[#B45309] dark:bg-[#FBBF24] text-white dark:text-[#090B10] border-[#B45309] dark:border-[#FBBF24]'
+                : 'bg-transparent text-[#394150] dark:text-[#CBD2DE] border-[#0F141E]/12 dark:border-[#F4F6F9]/12 hover:border-[#B45309]/50 dark:hover:border-[#FBBF24]/50'
             }`}
           >
             All ({DISCOVER_TOOLS.length})
@@ -284,10 +314,10 @@ export default function DiscoverPage() {
               role="tab"
               aria-selected={category === cat.id}
               onClick={() => setCategory(cat.id)}
-              className={`min-h-[38px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+              className={`min-h-[36px] px-3.5 rounded-[8px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
                 category === cat.id
-                  ? 'bg-teal-700 dark:bg-teal-400 text-white dark:text-slate-950 border-teal-700 dark:border-teal-400'
-                  : 'bg-transparent text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-teal-600/50 dark:hover:border-teal-400/50'
+                  ? 'bg-[#B45309] dark:bg-[#FBBF24] text-white dark:text-[#090B10] border-[#B45309] dark:border-[#FBBF24]'
+                  : 'bg-transparent text-[#394150] dark:text-[#CBD2DE] border-[#0F141E]/12 dark:border-[#F4F6F9]/12 hover:border-[#B45309]/50 dark:hover:border-[#FBBF24]/50'
               }`}
             >
               {cat.shortLabel}
@@ -295,14 +325,14 @@ export default function DiscoverPage() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#5B6475] dark:text-[#8D97A8]">
           <div className="flex flex-wrap items-center gap-4">
-            <label className="inline-flex items-center gap-2 cursor-pointer">
+            <label className="inline-flex items-center gap-2 cursor-pointer text-[#394150] dark:text-[#CBD2DE]">
               <input
                 type="checkbox"
                 checked={openSourceOnly}
                 onChange={(e) => setOpenSourceOnly(e.target.checked)}
-                className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+                className="rounded border-[#0F141E]/30 accent-[#B45309]"
               />
               <span>Open-source licence only</span>
             </label>
@@ -310,26 +340,61 @@ export default function DiscoverPage() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="font-semibold text-teal-700 dark:text-teal-300 hover:underline cursor-pointer"
+                className="font-semibold text-[#B45309] dark:text-[#FBBF24] hover:underline cursor-pointer"
               >
                 Reset filters
               </button>
             )}
           </div>
-          <span className="font-mono tabular-nums">
-            Showing {filteredTools.length} of {DISCOVER_TOOLS.length} products
-          </span>
+
+          <div className="flex items-center gap-3">
+            <span className="font-mono tabular-nums">
+              {filteredTools.length} / {DISCOVER_TOOLS.length}
+            </span>
+            <div
+              role="group"
+              aria-label="Directory layout"
+              className="inline-flex items-center p-0.5 rounded-[8px] border border-[#0F141E]/12 dark:border-[#F4F6F9]/12 bg-white dark:bg-[#11151D]"
+            >
+              <button
+                type="button"
+                aria-pressed={viewMode === 'list'}
+                aria-label="List view"
+                onClick={() => setViewMode('list')}
+                className={`p-1.5 rounded-[6px] cursor-pointer transition-colors ${
+                  viewMode === 'list'
+                    ? 'bg-[#B45309]/12 dark:bg-[#FBBF24]/16 text-[#B45309] dark:text-[#FBBF24]'
+                    : 'text-[#5B6475] hover:text-[#0F141E] dark:hover:text-white'
+                }`}
+              >
+                <List className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === 'grid'}
+                aria-label="Grid view"
+                onClick={() => setViewMode('grid')}
+                className={`p-1.5 rounded-[6px] cursor-pointer transition-colors ${
+                  viewMode === 'grid'
+                    ? 'bg-[#B45309]/12 dark:bg-[#FBBF24]/16 text-[#B45309] dark:text-[#FBBF24]'
+                    : 'text-[#5B6475] hover:text-[#0F141E] dark:hover:text-white'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Active Comparison Bar */}
+      {/* Active Comparison Tray */}
       {compareTools.length > 0 && (
         <section
           aria-label="Comparison tray"
-          className="rounded-xl border border-teal-700/30 dark:border-teal-400/30 bg-teal-50/70 dark:bg-teal-950/30 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+          className="rounded-[12px] border border-[#B45309]/35 dark:border-[#FBBF24]/35 bg-[#B45309]/[0.06] dark:bg-[#FBBF24]/[0.07] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
         >
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            <span className="font-semibold text-teal-900 dark:text-teal-200 inline-flex items-center gap-1.5">
+            <span className="font-semibold text-[#B45309] dark:text-[#FBBF24] inline-flex items-center gap-1.5 tabular-nums">
               <Columns3 className="w-4 h-4" aria-hidden="true" />
               Compare ({compareTools.length}/{MAX_COMPARE}):
             </span>
@@ -338,10 +403,10 @@ export default function DiscoverPage() {
                 key={tool.slug}
                 type="button"
                 onClick={() => toggleCompare(tool.slug)}
-                className="inline-flex items-center gap-1 font-medium text-slate-800 dark:text-slate-100 hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 font-medium text-[#0F141E] dark:text-white hover:underline cursor-pointer"
               >
                 <span>{tool.name}</span>
-                <X className="w-3 h-3 text-slate-500" aria-hidden="true" />
+                <X className="w-3 h-3 opacity-60" aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -349,14 +414,14 @@ export default function DiscoverPage() {
             <button
               type="button"
               onClick={() => setCompareSlugs([])}
-              className="text-xs font-medium text-slate-600 dark:text-slate-400 hover:underline cursor-pointer"
+              className="text-xs font-medium text-[#5B6475] dark:text-[#8D97A8] hover:underline cursor-pointer"
             >
               Clear
             </button>
             <button
               type="button"
               onClick={() => setCompareOpen((prev) => !prev)}
-              className="min-h-[36px] px-3.5 rounded-lg bg-teal-700 dark:bg-teal-400 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer hover:opacity-95"
+              className="min-h-[36px] px-3.5 rounded-[8px] bg-[#B45309] dark:bg-[#FBBF24] text-white dark:text-[#090B10] text-xs font-semibold cursor-pointer hover:opacity-95"
             >
               {compareOpen ? 'Hide matrix' : 'Compare side by side'}
             </button>
@@ -368,16 +433,19 @@ export default function DiscoverPage() {
       {compareOpen && compareTools.length > 0 && (
         <section
           aria-label="Side-by-side product comparison"
-          className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950"
+          className="overflow-x-auto rounded-[12px] border border-[#0F141E]/12 dark:border-[#F4F6F9]/12 bg-white dark:bg-[#11151D]"
         >
           <table className="w-full min-w-[600px] text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
-                <th className="p-3.5 font-semibold text-slate-500 dark:text-slate-400 w-36">
+              <tr className="border-b border-[#0F141E]/12 dark:border-[#F4F6F9]/12 bg-[#EFF1F5] dark:bg-[#161B25]">
+                <th className="p-3.5 font-semibold text-[#5B6475] dark:text-[#8D97A8] w-36">
                   Attribute
                 </th>
                 {compareTools.map((tool) => (
-                  <th key={tool.slug} className="p-3.5 font-display text-sm font-bold text-slate-900 dark:text-white">
+                  <th
+                    key={tool.slug}
+                    className="p-3.5 font-display text-sm font-bold text-[#0F141E] dark:text-white"
+                  >
                     <Link to={`/discover/${tool.slug}`} className="hover:underline">
                       {tool.name}
                     </Link>
@@ -385,41 +453,39 @@ export default function DiscoverPage() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+            <tbody className="divide-y divide-[#0F141E]/10 dark:divide-[#F4F6F9]/10 text-[#394150] dark:text-[#CBD2DE]">
               <tr>
-                <th className="p-3.5 font-semibold text-slate-500 dark:text-slate-400">Maker</th>
+                <th className="p-3.5 font-semibold text-[#5B6475] dark:text-[#8D97A8]">Maker</th>
                 {compareTools.map((t) => <td key={t.slug} className="p-3.5">{t.company}</td>)}
               </tr>
               <tr>
-                <th className="p-3.5 font-semibold text-slate-500 dark:text-slate-400">Pricing</th>
+                <th className="p-3.5 font-semibold text-[#5B6475] dark:text-[#8D97A8]">Pricing</th>
                 {compareTools.map((t) => (
-                  <td key={t.slug} className="p-3.5">
-                    {PRICING_MODEL_LABELS[t.pricingModel]}
-                  </td>
+                  <td key={t.slug} className="p-3.5">{PRICING_MODEL_LABELS[t.pricingModel]}</td>
                 ))}
               </tr>
               <tr>
-                <th className="p-3.5 font-semibold text-slate-500 dark:text-slate-400">Account</th>
+                <th className="p-3.5 font-semibold text-[#5B6475] dark:text-[#8D97A8]">Account</th>
                 {compareTools.map((t) => (
-                  <td key={t.slug} className="p-3.5">
-                    {ACCOUNT_REQUIREMENT_LABELS[t.accountRequired]}
-                  </td>
+                  <td key={t.slug} className="p-3.5">{ACCOUNT_REQUIREMENT_LABELS[t.accountRequired]}</td>
                 ))}
               </tr>
               <tr>
-                <th className="p-3.5 font-semibold text-slate-500 dark:text-slate-400">Offline</th>
+                <th className="p-3.5 font-semibold text-[#5B6475] dark:text-[#8D97A8]">Offline</th>
                 {compareTools.map((t) => <td key={t.slug} className="p-3.5 capitalize">{t.offlineSupport}</td>)}
               </tr>
               <tr>
-                <th className="p-3.5 font-semibold text-slate-500 dark:text-slate-400">Licence</th>
-                {compareTools.map((t) => <td key={t.slug} className="p-3.5">{t.openSourceLicense ?? 'Proprietary / see terms'}</td>)}
+                <th className="p-3.5 font-semibold text-[#5B6475] dark:text-[#8D97A8]">Licence</th>
+                {compareTools.map((t) => (
+                  <td key={t.slug} className="p-3.5">{t.openSourceLicense ?? 'Proprietary / see terms'}</td>
+                ))}
               </tr>
               <tr>
-                <th className="p-3.5 font-semibold text-slate-500 dark:text-slate-400">Platforms</th>
+                <th className="p-3.5 font-semibold text-[#5B6475] dark:text-[#8D97A8]">Platforms</th>
                 {compareTools.map((t) => <td key={t.slug} className="p-3.5">{t.platforms.join(', ')}</td>)}
               </tr>
               <tr>
-                <th className="p-3.5 font-semibold text-slate-500 dark:text-slate-400">Best fit</th>
+                <th className="p-3.5 font-semibold text-[#5B6475] dark:text-[#8D97A8]">Best fit</th>
                 {compareTools.map((t) => <td key={t.slug} className="p-3.5">{t.bestFit}</td>)}
               </tr>
             </tbody>
@@ -427,23 +493,112 @@ export default function DiscoverPage() {
         </section>
       )}
 
-      {/* Main Directory Grid */}
-      <section aria-label="Product directory results" className="space-y-4">
+      {/* Results — Clean Directory List (Default) or Compact Grid */}
+      <section aria-label="Product directory results">
         {filteredTools.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
-            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+          <div className="rounded-[12px] border border-[#0F141E]/12 dark:border-[#F4F6F9]/12 bg-white dark:bg-[#11151D] p-10 text-center space-y-3">
+            <h2 className="font-display text-lg font-bold text-[#0F141E] dark:text-white">
               No matching products
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-[#5B6475] dark:text-[#8D97A8]">
               Adjust your search keyword, pricing, platform, or shortlist filter to view directory entries.
             </p>
             <button
               type="button"
               onClick={resetFilters}
-              className="min-h-[40px] px-4 rounded-lg bg-teal-700 dark:bg-teal-400 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer"
+              className="min-h-[40px] px-4 rounded-[8px] bg-[#B45309] dark:bg-[#FBBF24] text-white dark:text-[#090B10] text-xs font-semibold cursor-pointer"
             >
               Reset all filters
             </button>
+          </div>
+        ) : viewMode === 'list' ? (
+          <div className="divide-y divide-[#0F141E]/10 dark:divide-[#F4F6F9]/10 border-t border-b border-[#0F141E]/14 dark:border-[#F4F6F9]/14">
+            {filteredTools.map((tool) => {
+              const cat = getDiscoverCategory(tool.primaryCategory);
+              const saved = shortlist.includes(tool.slug);
+              const compared = compareSlugs.includes(tool.slug);
+              return (
+                <article
+                  key={tool.id}
+                  className="py-4 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-center hover:bg-[#B45309]/[0.025] dark:hover:bg-[#FBBF24]/[0.025] -mx-2 px-2 transition-colors"
+                >
+                  <div className="lg:col-span-5 space-y-0.5 min-w-0">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <h2 className="font-display text-lg font-bold text-[#0F141E] dark:text-white">
+                        <Link
+                          to={`/discover/${tool.slug}`}
+                          className="hover:text-[#B45309] dark:hover:text-[#FBBF24] transition-colors"
+                        >
+                          {tool.name}
+                        </Link>
+                      </h2>
+                      <span className="text-xs text-[#5B6475] dark:text-[#8D97A8]">
+                        {tool.company}
+                      </span>
+                    </div>
+                    <p className="text-sm text-[#394150] dark:text-[#CBD2DE] line-clamp-1">
+                      {tool.tagline}
+                    </p>
+                  </div>
+
+                  <div className="lg:col-span-4">
+                    <MetaLine
+                      items={[
+                        cat.shortLabel,
+                        PRICING_MODEL_LABELS[tool.pricingModel],
+                        tool.platforms.slice(0, 3).join(', ') +
+                          (tool.platforms.length > 3 ? ` +${tool.platforms.length - 3}` : ''),
+                      ]}
+                    />
+                  </div>
+
+                  <div className="lg:col-span-3 flex items-center lg:justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleCompare(tool.slug)}
+                      aria-pressed={compared}
+                      aria-label={compared ? `Remove ${tool.name} from compare` : `Compare ${tool.name}`}
+                      className={`h-8 w-8 rounded-[6px] flex items-center justify-center cursor-pointer transition-colors ${
+                        compared
+                          ? 'text-[#B45309] dark:text-[#FBBF24] bg-[#B45309]/10 dark:bg-[#FBBF24]/14'
+                          : 'text-[#5B6475] hover:text-[#0F141E] dark:hover:text-white'
+                      }`}
+                    >
+                      {compared ? <Check className="w-4 h-4" aria-hidden="true" /> : <Columns3 className="w-4 h-4" aria-hidden="true" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleShortlist(tool.slug)}
+                      aria-pressed={saved}
+                      aria-label={saved ? `Remove ${tool.name} from shortlist` : `Save ${tool.name} to shortlist`}
+                      className={`h-8 w-8 rounded-[6px] flex items-center justify-center cursor-pointer transition-colors ${
+                        saved
+                          ? 'text-[#B45309] dark:text-[#FBBF24]'
+                          : 'text-[#5B6475] hover:text-[#0F141E] dark:hover:text-white'
+                      }`}
+                    >
+                      {saved ? <BookmarkCheck className="w-4 h-4" aria-hidden="true" /> : <Bookmark className="w-4 h-4" aria-hidden="true" />}
+                    </button>
+                    <a
+                      href={tool.officialUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Visit ${tool.name} official website`}
+                      className="h-8 w-8 rounded-[6px] flex items-center justify-center text-[#5B6475] hover:text-[#0F141E] dark:hover:text-white"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                    <Link
+                      to={`/discover/${tool.slug}`}
+                      className="text-xs font-semibold text-[#B45309] dark:text-[#FBBF24] inline-flex items-center gap-1 hover:underline underline-offset-4 pl-1 whitespace-nowrap"
+                    >
+                      <span>Profile</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -454,24 +609,21 @@ export default function DiscoverPage() {
               return (
                 <article
                   key={tool.id}
-                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/70 p-5 flex flex-col justify-between gap-4 hover:border-teal-600/45 dark:hover:border-teal-400/45 transition-colors"
+                  className="rounded-[12px] border border-[#0F141E]/11 dark:border-[#F4F6F9]/11 bg-white dark:bg-[#11151D] p-5 flex flex-col justify-between gap-4 hover:border-[#B45309]/50 dark:hover:border-[#FBBF24]/45 transition-colors"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
-                      <MetaLine
-                        items={[cat.shortLabel, PRICING_MODEL_LABELS[tool.pricingModel]]}
-                      />
+                      <MetaLine items={[cat.shortLabel, PRICING_MODEL_LABELS[tool.pricingModel]]} />
                       <div className="flex items-center gap-1 shrink-0 -mt-1 -mr-1">
                         <button
                           type="button"
                           onClick={() => toggleCompare(tool.slug)}
                           aria-pressed={compared}
                           aria-label={compared ? `Remove ${tool.name} from compare` : `Compare ${tool.name}`}
-                          title={compared ? 'Remove from comparison' : 'Add to comparison (max 3)'}
-                          className={`min-h-[34px] min-w-[34px] rounded-lg flex items-center justify-center cursor-pointer transition-colors ${
+                          className={`h-8 w-8 rounded-[6px] flex items-center justify-center cursor-pointer transition-colors ${
                             compared
-                              ? 'text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50'
-                              : 'text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                              ? 'text-[#B45309] dark:text-[#FBBF24] bg-[#B45309]/10 dark:bg-[#FBBF24]/14'
+                              : 'text-[#5B6475] hover:text-[#0F141E] dark:hover:text-white'
                           }`}
                         >
                           {compared ? <Check className="w-4 h-4" aria-hidden="true" /> : <Columns3 className="w-4 h-4" aria-hidden="true" />}
@@ -481,52 +633,40 @@ export default function DiscoverPage() {
                           onClick={() => toggleShortlist(tool.slug)}
                           aria-pressed={saved}
                           aria-label={saved ? `Remove ${tool.name} from shortlist` : `Save ${tool.name} to shortlist`}
-                          className={`min-h-[34px] min-w-[34px] rounded-lg flex items-center justify-center cursor-pointer transition-colors ${
+                          className={`h-8 w-8 rounded-[6px] flex items-center justify-center cursor-pointer transition-colors ${
                             saved
-                              ? 'text-teal-700 dark:text-teal-300'
-                              : 'text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                              ? 'text-[#B45309] dark:text-[#FBBF24]'
+                              : 'text-[#5B6475] hover:text-[#0F141E] dark:hover:text-white'
                           }`}
                         >
-                          {saved ? (
-                            <BookmarkCheck className="w-4 h-4" aria-hidden="true" />
-                          ) : (
-                            <Bookmark className="w-4 h-4" aria-hidden="true" />
-                          )}
+                          {saved ? <BookmarkCheck className="w-4 h-4" aria-hidden="true" /> : <Bookmark className="w-4 h-4" aria-hidden="true" />}
                         </button>
                       </div>
                     </div>
 
                     <div>
-                      <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white leading-snug">
+                      <h2 className="font-display text-lg font-bold text-[#0F141E] dark:text-white">
                         <Link
                           to={`/discover/${tool.slug}`}
-                          className="hover:text-teal-700 dark:hover:text-teal-300 transition-colors"
+                          className="hover:text-[#B45309] dark:hover:text-[#FBBF24] transition-colors"
                         >
                           {tool.name}
                         </Link>
                       </h2>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p className="text-xs text-[#5B6475] dark:text-[#8D97A8] mt-0.5">
                         {tool.company}
                       </p>
                     </div>
 
-                    <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
+                    <p className="text-sm text-[#394150] dark:text-[#CBD2DE] leading-relaxed line-clamp-2">
                       {tool.tagline}
                     </p>
-
-                    <MetaLine
-                      items={[
-                        tool.platforms.slice(0, 3).join(', ') +
-                          (tool.platforms.length > 3 ? ` +${tool.platforms.length - 3}` : ''),
-                        ACCOUNT_REQUIREMENT_LABELS[tool.accountRequired],
-                      ]}
-                    />
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-xs">
+                  <div className="pt-3 border-t border-[#0F141E]/8 dark:border-[#F4F6F9]/8 flex items-center justify-between gap-2 text-xs">
                     <Link
                       to={`/discover/${tool.slug}`}
-                      className="font-semibold text-teal-700 dark:text-teal-300 inline-flex items-center gap-1 hover:underline underline-offset-4"
+                      className="font-semibold text-[#B45309] dark:text-[#FBBF24] inline-flex items-center gap-1 hover:underline underline-offset-4"
                     >
                       <span>View profile</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -535,7 +675,7 @@ export default function DiscoverPage() {
                       href={tool.officialUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                      className="inline-flex items-center gap-1 text-[#5B6475] dark:text-[#8D97A8] hover:text-[#0F141E] dark:hover:text-white"
                     >
                       <span>Official site</span>
                       <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -549,20 +689,23 @@ export default function DiscoverPage() {
       </section>
 
       {/* Curated Collections */}
-      <section aria-labelledby="discover-collections-heading" className="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-5">
+      <section
+        aria-labelledby="discover-collections-heading"
+        className="pt-8 border-t border-[#0F141E]/12 dark:border-[#F4F6F9]/12 space-y-6"
+      >
         <div className="space-y-1">
           <h2
             id="discover-collections-heading"
-            className="font-display text-2xl font-bold text-slate-950 dark:text-white"
+            className="font-display text-2xl font-bold text-[#0F141E] dark:text-white"
           >
             Curated Starter Collections
           </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Task-focused groupings linking related tools side by side.
+          <p className="text-sm text-[#5B6475] dark:text-[#8D97A8]">
+            Task-focused groupings linking complementary tools side by side.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-8">
           {DISCOVER_COLLECTIONS.map((col) => {
             const members = col.toolSlugs
               .map((s) => getDiscoverToolBySlug(s))
@@ -570,15 +713,15 @@ export default function DiscoverPage() {
             return (
               <div
                 key={col.id}
-                className="space-y-2.5 border-t border-slate-200 dark:border-slate-800 pt-4"
+                className="space-y-2.5 border-t border-[#0F141E]/12 dark:border-[#F4F6F9]/12 pt-4"
               >
-                <p className="text-xs font-medium text-teal-700 dark:text-teal-300">
+                <p className="text-xs font-medium text-[#B45309] dark:text-[#FBBF24]">
                   {col.audience}
                 </p>
-                <h3 className="font-display text-base font-bold text-slate-950 dark:text-white">
+                <h3 className="font-display text-lg font-bold text-[#0F141E] dark:text-white">
                   {col.title}
                 </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                <p className="text-xs text-[#5B6475] dark:text-[#8D97A8] leading-relaxed">
                   {col.summary}
                 </p>
                 <ul className="pt-1 space-y-1.5 text-xs">
@@ -586,11 +729,11 @@ export default function DiscoverPage() {
                     <li key={m.slug} className="flex items-center justify-between gap-2">
                       <Link
                         to={`/discover/${m.slug}`}
-                        className="font-medium text-slate-900 dark:text-slate-100 hover:text-teal-700 dark:hover:text-teal-300 hover:underline underline-offset-4"
+                        className="font-medium text-[#0F141E] dark:text-[#F4F6F9] hover:text-[#B45309] dark:hover:text-[#FBBF24] hover:underline underline-offset-4"
                       >
                         {m.name}
                       </Link>
-                      <span className="text-slate-500 dark:text-slate-400">
+                      <span className="text-[#5B6475] dark:text-[#8D97A8]">
                         {PRICING_MODEL_LABELS[m.pricingModel]}
                       </span>
                     </li>
@@ -603,18 +746,18 @@ export default function DiscoverPage() {
       </section>
 
       {/* Editorial Transparency Footer */}
-      <footer className="border-t border-slate-200 dark:border-slate-800 pt-5 text-xs text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <footer className="border-t border-[#0F141E]/10 dark:border-[#F4F6F9]/10 pt-5 text-xs text-[#5B6475] dark:text-[#8D97A8] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <p>
           All descriptions are independently written by UVORA. Third-party product names belong to their respective owners.
         </p>
         <div className="flex items-center gap-4 shrink-0">
-          <Link to="/editorial-policy" className="hover:text-slate-900 dark:hover:text-white underline underline-offset-4">
+          <Link to="/editorial-policy" className="hover:text-[#0F141E] dark:hover:text-white underline underline-offset-4">
             Editorial Policy
           </Link>
-          <Link to="/copyright" className="hover:text-slate-900 dark:hover:text-white underline underline-offset-4">
+          <Link to="/copyright" className="hover:text-[#0F141E] dark:hover:text-white underline underline-offset-4">
             Copyright
           </Link>
-          <Link to="/contact?from=/discover" className="hover:text-slate-900 dark:hover:text-white underline underline-offset-4">
+          <Link to="/contact?from=/discover" className="hover:text-[#0F141E] dark:hover:text-white underline underline-offset-4">
             Suggest correction
           </Link>
         </div>

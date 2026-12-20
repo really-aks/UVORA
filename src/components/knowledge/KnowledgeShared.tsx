@@ -63,7 +63,7 @@ export const SectionBackLink: React.FC<{
 /* -------------------------------------------------------------------------- */
 
 export const ReadingProgressBar: React.FC<{ barClassName?: string }> = ({
-  barClassName = 'bg-indigo-600 dark:bg-violet-400',
+  barClassName = 'bg-[var(--uv-section-home)]',
 }) => {
   const [progress, setProgress] = useState(0);
 
@@ -153,7 +153,7 @@ export const ShareCopyBar: React.FC<{
         className="inline-flex items-center gap-1.5 py-1 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
       >
         {copied ? (
-          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+          <Check className="w-3.5 h-3.5 text-[#15803D] dark:text-[#4ADE80]" aria-hidden="true" />
         ) : (
           <Copy className="w-3.5 h-3.5" aria-hidden="true" />
         )}
@@ -216,25 +216,25 @@ export const SourceProvenanceList: React.FC<{
   if (!sources || sources.length === 0) return null;
   return (
     <section aria-label={heading} className="space-y-3">
-      <h2 className="text-sm font-semibold uppercase tracking-[0.08em] text-slate-600 dark:text-slate-400">
+      <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">
         {heading}
       </h2>
-      <ul className="divide-y divide-slate-200 dark:divide-slate-800 border-t border-b border-slate-200 dark:border-slate-800">
+      <ul className="divide-y divide-slate-200 dark:divide-white/10 border-t border-b border-slate-200 dark:border-white/10">
         {sources.map((src) => (
           <li
             key={src.url}
-            className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5"
+            className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5"
           >
             <a
               href={src.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-900 dark:text-slate-100 hover:underline underline-offset-4"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-900 dark:text-[#F4F6F9] hover:underline underline-offset-4"
             >
               <span>{src.label}</span>
               <ExternalLink className="w-3.5 h-3.5 shrink-0 text-slate-500" aria-hidden="true" />
             </a>
-            <span className="text-xs font-mono text-slate-500 dark:text-slate-400 shrink-0">
+            <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
               {SOURCE_TYPE_LABEL[src.sourceType]} · Checked {src.checkedAt}
             </span>
           </li>
@@ -255,18 +255,18 @@ export const RelatedLinksBlock: React.FC<{
   if (links.length === 0) return null;
   return (
     <section aria-label={heading} className="space-y-2.5">
-      <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600 dark:text-slate-400">
+      <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">
         {heading}
       </h3>
-      <ul className="divide-y divide-slate-200 dark:divide-slate-800 border-t border-slate-200 dark:border-slate-800">
+      <ul className="divide-y divide-slate-200 dark:divide-white/10 border-t border-slate-200 dark:border-white/10">
         {links.map((item) => (
           <li key={item.to}>
             <Link
               to={item.to}
-              className="group py-2.5 flex items-start justify-between gap-3 hover:bg-slate-100/70 dark:hover:bg-slate-800/40 -mx-2 px-2 rounded-md transition-colors"
+              className="group py-3 flex items-start justify-between gap-3 hover:bg-slate-900/[0.03] dark:hover:bg-white/[0.03] -mx-2 px-2 rounded-[8px] transition-colors"
             >
               <div className="min-w-0">
-                <p className="text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:underline underline-offset-4 truncate">
+                <p className="text-sm font-medium text-slate-900 dark:text-[#F4F6F9] group-hover:underline underline-offset-4 truncate">
                   {item.title}
                 </p>
                 {item.meta && (

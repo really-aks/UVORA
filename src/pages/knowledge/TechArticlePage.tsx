@@ -46,21 +46,21 @@ export default function TechArticlePage() {
     .filter((g): g is NonNullable<typeof g> => Boolean(g));
 
   return (
-    <article className="w-full max-w-5xl pb-14 space-y-10">
-      <ReadingProgressBar barClassName="bg-indigo-600 dark:bg-violet-400" />
+    <article className="w-full max-w-6xl pb-14 space-y-10 uv-enter">
+      <ReadingProgressBar barClassName="bg-[#C23B2B] dark:bg-[#FB8072]" />
 
       <div className="space-y-5">
         <SectionBackLink to="/tech" label="All Tech briefings" />
 
-        <header className="border-b border-slate-300 dark:border-slate-700 pb-6 space-y-4 max-w-3xl">
+        <header className="border-t-2 border-[#C23B2B] dark:border-[#FB8072] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-7 space-y-4">
           <MetaLine
             items={[article.topic, article.articleType, article.publishedDisplay]}
-            className="text-indigo-700 dark:text-violet-300"
+            className="text-[#C23B2B] dark:text-[#FB8072]"
           />
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.6rem] font-bold tracking-tight text-slate-950 dark:text-white leading-[1.12]">
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.85rem] font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9] leading-[1.08] max-w-4xl">
             {article.headline}
           </h1>
-          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
             {article.dek}
           </p>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
@@ -100,8 +100,8 @@ export default function TechArticlePage() {
             </ul>
           </section>
 
-          <section className="space-y-3 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/50 dark:bg-indigo-950/20 p-5">
-            <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
+          <section className="space-y-3 rounded-[10px] border border-slate-200 dark:border-white/10 border-t-2 border-t-[#C23B2B] dark:border-t-[#FB8072] bg-white dark:bg-[#11151E] p-5">
+            <h2 className="font-display text-lg font-bold text-[#0F141E] dark:text-[#F4F6F9]">
               What is not yet known or still varies
             </h2>
             <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">

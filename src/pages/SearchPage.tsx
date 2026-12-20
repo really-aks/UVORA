@@ -5,35 +5,63 @@ import { MetaLine } from '../components/knowledge/KnowledgeShared';
 import { searchKnowledgeEcosystem } from '../data/knowledge';
 import type { KnowledgeItemKind } from '../types/knowledge';
 
-const KIND_FILTERS: Array<{ id: 'all' | KnowledgeItemKind; label: string }> = [
-  { id: 'all', label: 'All results' },
-  { id: 'studio-tool', label: 'File Studio' },
-  { id: 'discover-tool', label: 'Discover' },
-  { id: 'how-to', label: 'How-To' },
-  { id: 'tech', label: 'Tech' },
-  { id: 'explainer', label: 'Explainers' },
+const KIND_FILTERS: Array<{
+  id: 'all' | KnowledgeItemKind;
+  label: string;
+  activeClass: string;
+}> = [
+  {
+    id: 'all',
+    label: 'All',
+    activeClass: 'bg-[#0F141E] dark:bg-white text-white dark:text-[#090B10] border-[#0F141E] dark:border-white',
+  },
+  {
+    id: 'studio-tool',
+    label: 'File Studio',
+    activeClass: 'bg-[#0F766E] dark:bg-[#2DD4BF] text-white dark:text-[#090B10] border-[#0F766E] dark:border-[#2DD4BF]',
+  },
+  {
+    id: 'discover-tool',
+    label: 'Discover',
+    activeClass: 'bg-[#B45309] dark:bg-[#FBBF24] text-white dark:text-[#090B10] border-[#B45309] dark:border-[#FBBF24]',
+  },
+  {
+    id: 'how-to',
+    label: 'How-To',
+    activeClass: 'bg-[#15803D] dark:bg-[#4ADE80] text-white dark:text-[#090B10] border-[#15803D] dark:border-[#4ADE80]',
+  },
+  {
+    id: 'tech',
+    label: 'Tech',
+    activeClass: 'bg-[#C23B2B] dark:bg-[#FB8072] text-white dark:text-[#090B10] border-[#C23B2B] dark:border-[#FB8072]',
+  },
+  {
+    id: 'explainer',
+    label: 'Explainers',
+    activeClass: 'bg-[#3730A3] dark:bg-[#A5B4FC] text-white dark:text-[#090B10] border-[#3730A3] dark:border-[#A5B4FC]',
+  },
 ];
 
 const KIND_LABELS: Record<KnowledgeItemKind, { label: string; colorClass: string }> = {
   'studio-tool': {
-    label: 'File Studio Tool',
-    colorClass: 'text-blue-700 dark:text-cyan-300',
+    label: 'File Studio',
+    colorClass: 'text-[#0F766E] dark:text-[#2DD4BF]',
   },
   'discover-tool': {
-    label: 'Discover Directory',
-    colorClass: 'text-teal-700 dark:text-teal-300',
+    label: 'Discover',
+    colorClass: 'text-[#B45309] dark:text-[#FBBF24]',
   },
   'how-to': {
-    label: 'How-To Guide',
-    colorClass: 'text-amber-800 dark:text-amber-300',
+    label: 'How-To',
+    colorClass: 'text-[#15803D] dark:text-[#4ADE80]',
   },
   tech: {
-    label: 'Tech Briefing',
-    colorClass: 'text-indigo-700 dark:text-violet-300',
+    label: 'Tech',
+    colorClass: 'text-[#C23B2B] dark:text-[#FB8072]',
   },
   explainer: {
     label: 'Explainer',
-    colorClass: 'text-emerald-800 dark:text-emerald-300',
+    colorClass: 'text-[#3730A3] dark:text-[#A5B4FC]',
   },
 };
 
@@ -74,23 +102,23 @@ export default function SearchPage() {
   }, [allMatches]);
 
   return (
-    <div className="w-full max-w-4xl space-y-8 pb-12">
-      <header className="space-y-2 border-b border-slate-200 dark:border-slate-800 pb-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-blue-700 dark:text-cyan-300">
-          Unified Search
+    <div className="w-full max-w-4xl mx-auto space-y-8 pb-12">
+      <header className="space-y-2 pb-5 border-b border-[#0F141E]/12 dark:border-[#F4F6F9]/12">
+        <p className="text-xs font-semibold text-[#6D28D9] dark:text-[#A78BFA]">
+          Universal Index
         </p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-950 dark:text-white">
-          Search Everything on UVORA
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0F141E] dark:text-white">
+          Search UVORA
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          One instant client-side search across all 17 File Studio tools, 30 Discover directory profiles, 11 How-To guides, 6 Tech briefings, and 7 Explainers.
+        <p className="text-sm text-[#5B6475] dark:text-[#8D97A8]">
+          Instant client-side index across File Studio tools, Discover profiles, How-To guides, Tech briefings, and Explainers.
         </p>
       </header>
 
       <section aria-label="Search controls" className="space-y-4">
         <div className="relative">
           <Search
-            className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-5 h-5 text-[#5B6475] dark:text-[#8D97A8] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -99,14 +127,14 @@ export default function SearchPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search tools, formats, tutorials, tech briefings, or concepts…"
             aria-label="Search all UVORA sections"
-            className="w-full min-h-[50px] pl-12 pr-11 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-base text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600 dark:focus:ring-cyan-400"
+            className="w-full min-h-[52px] pl-12 pr-12 rounded-[10px] bg-white dark:bg-[#11151D] border border-[#0F141E]/16 dark:border-[#F4F6F9]/16 text-base text-[#0F141E] dark:text-white placeholder:text-[#5B6475] dark:placeholder:text-[#8D97A8] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[38px] min-w-[38px] rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[38px] min-w-[38px] rounded-[8px] flex items-center justify-center text-[#5B6475] hover:text-[#0F141E] dark:hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -128,10 +156,10 @@ export default function SearchPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setKind(f.id)}
-                className={`min-h-[38px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+                className={`min-h-[36px] px-3.5 rounded-[8px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors tabular-nums ${
                   active
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 border-slate-900 dark:border-white'
-                    : 'bg-transparent text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
+                    ? f.activeClass
+                    : 'bg-transparent text-[#394150] dark:text-[#CBD2DE] border-[#0F141E]/12 dark:border-[#F4F6F9]/12 hover:border-[#0F141E]/30 dark:hover:border-[#F4F6F9]/30'
                 }`}
               >
                 {f.label} ({count})
@@ -141,14 +169,14 @@ export default function SearchPage() {
         </div>
 
         {!query.trim() && (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span>Try:</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#5B6475] dark:text-[#8D97A8]">
+            <span>Suggested:</span>
             {QUICK_TERMS.map((term) => (
               <button
                 key={term}
                 type="button"
                 onClick={() => setQuery(term)}
-                className="font-medium text-slate-700 dark:text-slate-300 hover:text-blue-700 dark:hover:text-cyan-300 hover:underline underline-offset-4 cursor-pointer"
+                className="font-medium text-[#0F141E] dark:text-[#F4F6F9] hover:text-[#6D28D9] dark:hover:text-[#A78BFA] uv-hairline-link cursor-pointer"
               >
                 {term}
               </button>
@@ -158,18 +186,18 @@ export default function SearchPage() {
       </section>
 
       <section aria-label="Search results" className="space-y-3">
-        <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
+        <p className="text-xs font-mono tabular-nums text-[#5B6475] dark:text-[#8D97A8]">
           {filtered.length} {filtered.length === 1 ? 'result' : 'results'}
           {query.trim() ? ` for “${query.trim()}”` : ''}
         </p>
 
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
-            <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
+          <div className="rounded-[12px] border border-[#0F141E]/12 dark:border-[#F4F6F9]/12 bg-white dark:bg-[#11151D] p-10 text-center space-y-3">
+            <h2 className="font-display text-lg font-bold text-[#0F141E] dark:text-white">
               No results matched “{query.trim()}”
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              Try a broader term or switch the section filter back to All results.
+            <p className="text-sm text-[#5B6475] dark:text-[#8D97A8]">
+              Try a broader term or switch the section filter back to All.
             </p>
             <button
               type="button"
@@ -177,20 +205,20 @@ export default function SearchPage() {
                 setQuery('');
                 setKind('all');
               }}
-              className="min-h-[40px] px-4 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-950 text-xs font-semibold cursor-pointer"
+              className="min-h-[40px] px-4 rounded-[8px] bg-[#0F141E] dark:bg-white text-white dark:text-[#090B10] text-xs font-semibold cursor-pointer"
             >
               Reset search
             </button>
           </div>
         ) : (
-          <ul className="divide-y divide-slate-200 dark:divide-slate-800 border-t border-b border-slate-200 dark:border-slate-800">
+          <ul className="divide-y divide-[#0F141E]/10 dark:divide-[#F4F6F9]/10 border-t border-b border-[#0F141E]/12 dark:border-[#F4F6F9]/12">
             {filtered.map((item) => {
               const style = KIND_LABELS[item.kind];
               return (
                 <li key={item.id}>
                   <Link
                     to={item.path}
-                    className="group py-4 flex items-start justify-between gap-4 hover:bg-slate-100/60 dark:hover:bg-slate-900/40 -mx-2 px-2 rounded-lg transition-colors"
+                    className="group py-4 flex items-start justify-between gap-4 hover:bg-[#0F141E]/[0.025] dark:hover:bg-white/[0.03] -mx-2 px-2 rounded-[8px] transition-colors"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
@@ -199,15 +227,15 @@ export default function SearchPage() {
                         </span>
                         <MetaLine items={[item.categoryLabel, item.meta]} />
                       </div>
-                      <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white group-hover:underline underline-offset-4">
+                      <h2 className="font-display text-lg font-bold text-[#0F141E] dark:text-white group-hover:underline underline-offset-4">
                         {item.title}
                       </h2>
-                      <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2 max-w-prose">
+                      <p className="text-sm text-[#5B6475] dark:text-[#8D97A8] leading-relaxed line-clamp-2 max-w-[65ch]">
                         {item.summary}
                       </p>
                     </div>
                     <ArrowRight
-                      className="w-4 h-4 shrink-0 mt-1 text-slate-400 group-hover:text-slate-950 dark:group-hover:text-white"
+                      className="w-4 h-4 shrink-0 mt-1.5 text-[#5B6475] dark:text-[#8D97A8] group-hover:text-[#0F141E] dark:group-hover:text-white group-hover:translate-x-0.5 transition-all"
                       aria-hidden="true"
                     />
                   </Link>

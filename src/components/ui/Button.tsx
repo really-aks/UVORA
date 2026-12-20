@@ -10,18 +10,18 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'aurora-cta text-white border border-white/25',
+  primary: 'aurora-cta border border-white/25 font-semibold',
   secondary:
-    'glass-frosted glass-interactive text-[#081022] dark:text-slate-100',
+    'glass-crystal glass-pill-button text-[#0F141E] dark:text-[#F4F6F9] hover:border-white/95 dark:hover:border-white/35 active:scale-[0.975]',
   tinted:
-    'glass-tinted glass-interactive text-[#1D4ED8] dark:text-cyan-200',
+    'glass-tinted text-[var(--uvora-accent)] hover:border-[var(--uvora-accent)]/55 active:scale-[0.975]',
   ghost:
-    'bg-transparent text-slate-700 dark:text-slate-300 border border-transparent hover:bg-slate-900/6 dark:hover:bg-white/8 hover:text-[#081022] dark:hover:text-white active:scale-[0.98]',
+    'bg-transparent text-[#2E3748] dark:text-[#D1D8E6] border border-transparent hover:bg-white/45 dark:hover:bg-white/10 hover:text-[#0F141E] dark:hover:text-white hover:backdrop-blur-md active:scale-[0.975]',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  md: 'min-h-[44px] px-5 py-2.5 text-sm font-medium rounded-[14px]',
-  sm: 'min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-medium rounded-[12px]',
+  md: 'min-h-[42px] px-5 py-2 text-sm font-medium rounded-full',
+  sm: 'min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 text-xs font-medium rounded-full',
 };
 
 export function Button({
@@ -35,7 +35,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-[background,border-color,color,transform,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#ECF2FA] dark:focus-visible:ring-offset-[#03050D] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-[background-color,border-color,color,transform,box-shadow] duration-150 ease-[cubic-bezier(0.22,1.25,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EEF2F9] dark:focus-visible:ring-offset-[#060912] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...props}
     >
       {children}

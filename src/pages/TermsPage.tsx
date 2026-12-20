@@ -1,33 +1,31 @@
-import { FileText } from 'lucide-react';
 import { Link } from 'react-router';
-import { SurfaceCard } from '../components/ui/SurfaceCard';
 
 export default function TermsPage() {
   return (
-    <div className="w-full max-w-3xl space-y-6">
-      <div>
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#2563EB] dark:text-cyan-300">
-          <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Draft Terms · Owner / Legal Review Required</span>
-        </div>
-        <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0A1124] dark:text-white">
+    <article className="w-full max-w-3xl space-y-8 pb-14 uv-enter">
+      <header className="border-t-2 border-[#6D28D9] dark:border-[#A78BFA] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-6 space-y-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6D28D9] dark:text-[#A78BFA]">
+          Draft Terms · Owner / Legal Review Required
+        </p>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9]">
           Terms of Use
         </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
           Usage guidelines for UVORA V1.0 and File &amp; Document Studio.
         </p>
+      </header>
+
+      <div className="rounded-[10px] border border-[#B45309]/30 dark:border-[#FBBF24]/30 border-t-2 border-t-[#B45309] dark:border-t-[#FBBF24] bg-white dark:bg-[#11151E] px-4 py-3.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+        <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Draft requiring review:</strong> These
+        Terms of Use are a plain-language draft for the UVORA V1.0 workspace. They have{' '}
+        <strong className="text-[#0F141E] dark:text-[#F4F6F9]">not</strong> been reviewed by legal
+        counsel and must be reviewed and finalized by the site owner (including entity name, contact
+        details, and governing law) before formal public launch.
       </div>
 
-      <div className="rounded-[16px] border border-amber-500/35 bg-amber-500/12 px-4 py-3 text-xs text-amber-950 dark:text-amber-100 leading-relaxed">
-        <strong>Draft requiring review:</strong> These Terms of Use are a plain-language draft for
-        the UVORA V1.0 workspace. They have <strong>not</strong> been reviewed by legal counsel and
-        must be reviewed and finalized by the site owner (including entity name, contact details,
-        and governing law) before formal public launch.
-      </div>
-
-      <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+      <div className="space-y-8 text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
         <section className="space-y-2">
-          <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          <h2 className="font-display text-xl font-bold text-[#0F141E] dark:text-[#F4F6F9]">
             1. Acceptable Use
           </h2>
           <p>
@@ -38,7 +36,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          <h2 className="font-display text-xl font-bold text-[#0F141E] dark:text-[#F4F6F9]">
             2. Your Files &amp; Rights
           </h2>
           <p>
@@ -49,7 +47,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          <h2 className="font-display text-xl font-bold text-[#0F141E] dark:text-[#F4F6F9]">
             3. Browser Compatibility &amp; Technical Limits
           </h2>
           <p>
@@ -61,7 +59,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          <h2 className="font-display text-xl font-bold text-[#0F141E] dark:text-[#F4F6F9]">
             4. No Warranty
           </h2>
           <p>
@@ -72,18 +70,18 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <div className="pt-2 border-t border-slate-900/8 dark:border-white/8 flex flex-wrap gap-4 text-xs font-semibold">
-          <Link to="/privacy" className="text-[#2563EB] dark:text-cyan-300 hover:underline">
+        <nav className="pt-5 border-t border-slate-200 dark:border-white/10 flex flex-wrap gap-5 text-xs font-semibold">
+          <Link to="/privacy" className="text-[#6D28D9] dark:text-[#A78BFA] hover:underline underline-offset-4">
             Read Privacy Policy
           </Link>
-          <Link to="/help" className="text-slate-600 dark:text-slate-300 hover:underline">
+          <Link to="/help" className="text-slate-600 dark:text-slate-300 hover:underline underline-offset-4">
             Help Centre
           </Link>
-          <Link to="/contact" className="text-slate-600 dark:text-slate-300 hover:underline">
+          <Link to="/contact" className="text-slate-600 dark:text-slate-300 hover:underline underline-offset-4">
             Contact &amp; Support
           </Link>
-        </div>
-      </SurfaceCard>
-    </div>
+        </nav>
+      </div>
+    </article>
   );
 }

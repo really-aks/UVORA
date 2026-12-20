@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, HelpCircle, Keyboard, Search, Settings } from 'lucide-react';
+import { ChevronDown, Keyboard, Search, Settings } from 'lucide-react';
 import { Link } from 'react-router';
-import { SurfaceCard } from '../components/ui/SurfaceCard';
 
 interface FaqItem {
   id: string;
@@ -126,22 +125,21 @@ export default function HelpPage() {
   }, [query, category]);
 
   return (
-    <div className="w-full max-w-3xl space-y-6">
-      <div>
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1D4ED8] dark:text-cyan-300">
-          <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Help Centre</span>
-        </div>
-        <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0A1124] dark:text-white">
+    <div className="w-full max-w-4xl space-y-8 pb-14 uv-enter">
+      <header className="border-t-2 border-[#6D28D9] dark:border-[#A78BFA] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-6 space-y-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6D28D9] dark:text-[#A78BFA]">
+          Help Centre
+        </p>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9]">
           Help &amp; Troubleshooting
         </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl">
           Practical answers on supported formats, browser-local processing, device limits, file
           safety, and downloads.
         </p>
-      </div>
+      </header>
 
-      <SurfaceCard variant="solid" className="p-4 sm:p-5 space-y-3">
+      <section className="rounded-[10px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11151E] p-4 sm:p-5 space-y-3.5">
         <div className="relative">
           <Search
             className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -153,7 +151,7 @@ export default function HelpPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search help topics (e.g. mobile, password, zip, csv, size limit)…"
             aria-label="Search Help Centre"
-            className="w-full min-h-[44px] pl-10 pr-4 rounded-xl border border-slate-300/85 dark:border-slate-700/85 bg-white/90 dark:bg-slate-950/75 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+            className="w-full min-h-[44px] pl-10 pr-4 rounded-[10px] border border-slate-300 dark:border-white/15 bg-[#F6F7F9] dark:bg-[#090B10] text-sm text-[#0F141E] dark:text-[#F4F6F9] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
           />
         </div>
 
@@ -166,10 +164,10 @@ export default function HelpPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setCategory(cat)}
-                className={`min-h-[38px] px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                className={`min-h-[36px] px-3 py-1 rounded-[8px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   active
-                    ? 'bg-[#2563EB] text-white'
-                    : 'surface-subtle text-slate-700 dark:text-slate-200'
+                    ? 'bg-[#6D28D9] dark:bg-[#A78BFA] text-white dark:text-[#090B10]'
+                    : 'border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-white/25'
                 }`}
               >
                 {cat}
@@ -177,12 +175,12 @@ export default function HelpPage() {
             );
           })}
         </div>
-      </SurfaceCard>
+      </section>
 
-      <section aria-label="Frequently asked questions" className="space-y-2.5">
+      <section aria-label="Frequently asked questions">
         {filteredFaqs.length === 0 ? (
-          <SurfaceCard variant="solid" className="p-6 text-center space-y-2">
-            <p className="text-sm font-semibold text-[#0A1124] dark:text-white">
+          <div className="rounded-[10px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11151E] p-8 text-center space-y-3">
+            <p className="text-sm font-semibold text-[#0F141E] dark:text-[#F4F6F9]">
               No help topics matched “{query}”
             </p>
             <button
@@ -191,75 +189,77 @@ export default function HelpPage() {
                 setQuery('');
                 setCategory('All');
               }}
-              className="mt-2 min-h-[40px] px-3.5 rounded-xl surface-subtle text-xs font-semibold cursor-pointer"
+              className="min-h-[40px] px-4 rounded-[8px] border border-slate-300 dark:border-white/15 text-xs font-semibold text-slate-800 dark:text-[#F4F6F9] cursor-pointer hover:border-slate-500"
             >
               Reset filter
             </button>
-          </SurfaceCard>
+          </div>
         ) : (
-          filteredFaqs.map((faq) => {
-            const expanded = openFaqId === faq.id;
-            return (
-              <SurfaceCard key={faq.id} variant="solid" className="overflow-hidden">
-                <button
-                  type="button"
-                  aria-expanded={expanded}
-                  onClick={() => setOpenFaqId(expanded ? null : faq.id)}
-                  className="w-full min-h-[56px] px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-900/[0.02] dark:hover:bg-white/[0.03] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6]"
-                >
-                  <div className="min-w-0">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      {faq.category}
-                    </span>
-                    <h2 className="mt-0.5 text-sm sm:text-base font-semibold text-[#0A1124] dark:text-white">
-                      {faq.question}
-                    </h2>
-                  </div>
-                  <ChevronDown
-                    className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150 ${
-                      expanded ? 'rotate-180' : 'rotate-0'
-                    }`}
-                    aria-hidden="true"
-                  />
-                </button>
+          <div className="divide-y divide-slate-200 dark:divide-white/10 border-t border-b border-slate-200 dark:border-white/10">
+            {filteredFaqs.map((faq) => {
+              const expanded = openFaqId === faq.id;
+              return (
+                <div key={faq.id}>
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    onClick={() => setOpenFaqId(expanded ? null : faq.id)}
+                    className="w-full min-h-[60px] py-4 px-1 flex items-center justify-between gap-4 text-left hover:bg-slate-900/[0.02] dark:hover:bg-white/[0.02] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#6D28D9]"
+                  >
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                        {faq.category}
+                      </span>
+                      <h2 className="mt-0.5 font-display text-base font-bold text-[#0F141E] dark:text-[#F4F6F9]">
+                        {faq.question}
+                      </h2>
+                    </div>
+                    <ChevronDown
+                      className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150 ${
+                        expanded ? 'rotate-180' : 'rotate-0'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
 
-                {expanded && (
-                  <div className="px-5 pb-4 pt-1 border-t border-slate-900/8 dark:border-white/8 space-y-3">
-                    <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                      {faq.answer}
-                    </p>
-                    {faq.link && (
-                      <Link
-                        to={faq.link.to}
-                        className="inline-flex items-center text-xs font-semibold text-[#1D4ED8] dark:text-cyan-300 hover:underline"
-                      >
-                        {faq.link.label} →
-                      </Link>
-                    )}
-                  </div>
-                )}
-              </SurfaceCard>
-            );
-          })
+                  {expanded && (
+                    <div className="pb-5 px-1 space-y-3 max-w-prose">
+                      <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                        {faq.answer}
+                      </p>
+                      {faq.link && (
+                        <Link
+                          to={faq.link.to}
+                          className="inline-flex items-center text-xs font-semibold text-[#6D28D9] dark:text-[#A78BFA] hover:underline underline-offset-4"
+                        >
+                          {faq.link.label} →
+                        </Link>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         )}
       </section>
 
-      <SurfaceCard variant="solid" className="p-5 sm:p-6 space-y-3">
+      <section className="rounded-[10px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11151E] p-5 sm:p-6 space-y-3">
         <div className="flex items-center gap-2">
-          <Keyboard className="w-4 h-4 text-[#1D4ED8] dark:text-cyan-300" aria-hidden="true" />
-          <h2 className="font-display text-base font-bold text-[#0A1124] dark:text-white">
+          <Keyboard className="w-4 h-4 text-[#6D28D9] dark:text-[#A78BFA]" aria-hidden="true" />
+          <h2 className="font-display text-base font-bold text-[#0F141E] dark:text-[#F4F6F9]">
             Keyboard Shortcuts
           </h2>
         </div>
 
-        <dl className="divide-y divide-slate-900/8 dark:divide-white/8">
+        <dl className="divide-y divide-slate-200 dark:divide-white/10">
           {SHORTCUTS.map((item) => (
             <div
               key={item.keys}
               className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5"
             >
-              <dt className="font-mono text-xs font-semibold text-[#0A1124] dark:text-white">
-                <kbd className="px-2 py-1 rounded-lg surface-subtle border border-slate-900/10 dark:border-white/10">
+              <dt className="font-mono text-xs font-semibold text-[#0F141E] dark:text-[#F4F6F9]">
+                <kbd className="px-2 py-1 rounded-[6px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-200 dark:border-white/10">
                   {item.keys}
                 </kbd>
               </dt>
@@ -269,12 +269,12 @@ export default function HelpPage() {
             </div>
           ))}
         </dl>
-      </SurfaceCard>
+      </section>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <SurfaceCard variant="solid" className="p-4 flex items-center justify-between gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="rounded-[10px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11151E] p-5 flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-[#0A1124] dark:text-white">
+            <p className="text-sm font-semibold text-[#0F141E] dark:text-[#F4F6F9]">
               Report an issue or question
             </p>
             <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
@@ -283,15 +283,15 @@ export default function HelpPage() {
           </div>
           <Link
             to="/contact?from=/help"
-            className="min-h-[40px] px-3.5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold inline-flex items-center shrink-0"
+            className="min-h-[40px] px-3.5 rounded-[8px] bg-[#6D28D9] dark:bg-[#A78BFA] text-white dark:text-[#090B10] text-xs font-semibold inline-flex items-center shrink-0 hover:opacity-92"
           >
             Contact
           </Link>
-        </SurfaceCard>
+        </div>
 
-        <SurfaceCard variant="solid" className="p-4 flex items-center justify-between gap-3">
+        <div className="rounded-[10px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11151E] p-5 flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-[#0A1124] dark:text-white">
+            <p className="text-sm font-semibold text-[#0F141E] dark:text-[#F4F6F9]">
               Theme &amp; local storage
             </p>
             <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
@@ -300,12 +300,12 @@ export default function HelpPage() {
           </div>
           <Link
             to="/settings"
-            className="min-h-[40px] px-3.5 rounded-xl surface-subtle text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+            className="min-h-[40px] px-3.5 rounded-[8px] border border-slate-300 dark:border-white/15 text-xs font-semibold text-[#0F141E] dark:text-[#F4F6F9] inline-flex items-center gap-1.5 shrink-0 hover:border-slate-500"
           >
             <Settings className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Settings</span>
           </Link>
-        </SurfaceCard>
+        </div>
       </div>
     </div>
   );

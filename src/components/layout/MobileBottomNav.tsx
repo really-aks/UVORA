@@ -87,7 +87,15 @@ export function MobileBottomNav() {
     <AdaptiveGlassDock
       items={items}
       activeNav={
-        isHome ? 'home' : isStudio ? 'spaces' : isDiscover ? 'discover' : isMore ? 'more' : null
+        isHome
+          ? 'home'
+          : isStudio
+            ? 'spaces'
+            : isDiscover
+              ? 'discover'
+              : isMore || isHowTo
+                ? 'more'
+                : null
       }
       activeSpaceId={isStudio ? 'tools' : null}
       mode={settings.dockMode}

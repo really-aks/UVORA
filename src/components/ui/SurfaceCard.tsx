@@ -17,19 +17,19 @@ const VARIANT_CLASS: Record<SurfaceVariant, string> = {
 
 const EDGE_GRADIENT: Record<Exclude<GlassAccentEdge, 'none'>, string> = {
   aurora:
-    'linear-gradient(90deg, transparent 4%, rgba(168, 85, 247, 0.7) 26%, rgba(59, 130, 246, 0.82) 54%, rgba(34, 211, 238, 0.72) 80%, transparent 96%)',
+    'linear-gradient(90deg, transparent 4%, rgba(168, 85, 247, 0.72) 26%, rgba(56, 189, 248, 0.85) 54%, rgba(45, 212, 191, 0.72) 80%, transparent 96%)',
   violet:
-    'linear-gradient(90deg, transparent 8%, rgba(168, 85, 247, 0.72) 46%, rgba(99, 102, 241, 0.4) 78%, transparent 94%)',
+    'linear-gradient(90deg, transparent 8%, rgba(168, 85, 247, 0.76) 46%, rgba(99, 102, 241, 0.42) 78%, transparent 94%)',
   blue:
-    'linear-gradient(90deg, transparent 8%, rgba(59, 130, 246, 0.76) 46%, rgba(34, 211, 238, 0.44) 78%, transparent 94%)',
+    'linear-gradient(90deg, transparent 8%, rgba(15, 118, 110, 0.8) 46%, rgba(56, 189, 248, 0.48) 78%, transparent 94%)',
   cyan:
-    'linear-gradient(90deg, transparent 8%, rgba(6, 182, 212, 0.76) 50%, rgba(59, 130, 246, 0.4) 80%, transparent 94%)',
+    'linear-gradient(90deg, transparent 8%, rgba(45, 212, 191, 0.8) 50%, rgba(56, 189, 248, 0.42) 80%, transparent 94%)',
 };
 
 /**
- * High-legibility matte/solid editorial surface (0px backdrop blur).
- * Designed for long-form reading, dense content lists, detail views, and
- * future Settings & Tool workspaces while remaining cohesive with Aurora Glass.
+ * Apple Liquid Glass Surface Card
+ * Translucent frosted panel with Fresnel specular rim, diagonal light sheen,
+ * and optional refractive top accent edge. Falls back cleanly under `[data-glass="reduced"]`.
  */
 export function SurfaceCard({
   variant = 'solid',
@@ -41,18 +41,31 @@ export function SurfaceCard({
 }: SurfaceCardProps) {
   return (
     <div
-      className={`relative rounded-[22px] overflow-hidden ${VARIANT_CLASS[variant]} ${
+      className={`relative rounded-[20px] overflow-hidden ${VARIANT_CLASS[variant]} ${
         interactive ? 'surface-interactive' : ''
       } ${className}`}
       {...props}
     >
-      {accentEdge !== 'none' && (
+      {/* Subtle diagonal specular glass sheen */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 glass-specular-sheen opacity-55 dark:opacity-75"
+      />
+
+      {/* Refractive top edge hairline */}
+      {accentEdge !== 'none' ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-80 dark:opacity-95"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] opacity-90"
           style={{ background: EDGE_GRADIENT[accentEdge] }}
         />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/80 dark:bg-white/25"
+        />
       )}
+
       {children}
     </div>
   );

@@ -99,12 +99,12 @@ export function ExportActionBar({
               onBlur={handleBlur}
               disabled={disabled || busy}
               spellCheck={false}
-              className="w-full min-h-[44px] rounded-[12px] border border-slate-300/85 dark:border-slate-700/85 bg-white/80 dark:bg-slate-900/70 px-3 py-2 text-sm text-[#081022] dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+              className="w-full min-h-[42px] rounded-[8px] border border-[#0F141E]/16 dark:border-[#F4F6F9]/16 bg-[#F6F7F9] dark:bg-[#090B10] px-3 py-2 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#2DD4BF]"
             />
           ) : (
             <p
               id={inputId}
-              className="min-h-[44px] flex items-center rounded-[12px] border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/40 px-3 text-sm font-mono text-[#081022] dark:text-slate-100 truncate"
+              className="min-h-[42px] flex items-center rounded-[8px] border border-[#0F141E]/12 dark:border-[#F4F6F9]/12 bg-[#EFF1F5] dark:bg-[#161B25] px-3 text-sm font-mono text-[#0F141E] dark:text-[#F4F6F9] truncate"
             >
               {sanitizedPreview}
             </p>
@@ -121,7 +121,7 @@ export function ExportActionBar({
             >
               {copied ? (
                 <>
-                  <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                  <Check className="w-4 h-4 text-[#15803D] dark:text-[#4ADE80]" aria-hidden="true" />
                   Copied
                 </>
               ) : (
@@ -138,6 +138,7 @@ export function ExportActionBar({
             size="md"
             disabled={disabled || busy}
             onClick={handleExportClick}
+            className="!bg-[#0F766E] hover:!bg-[#115E59] dark:!bg-[#2DD4BF] dark:hover:!bg-[#5EEAD4] !text-white dark:!text-[#090B10]"
           >
             {isZipExport ? (
               <Archive className="w-4 h-4" aria-hidden="true" />
@@ -149,22 +150,22 @@ export function ExportActionBar({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 border-t border-slate-200/75 dark:border-slate-800/75 pt-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5B6475] dark:text-[#8D97A8] border-t border-[#0F141E]/8 dark:border-[#F4F6F9]/8 pt-2.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span>
-            <span className="font-medium text-slate-700 dark:text-slate-200">
+            <span className="font-medium text-[#0F141E] dark:text-[#F4F6F9]">
               Output size:
             </span>{' '}
-            <span className="font-mono">{summary.outputSizeFormatted}</span>
+            <span className="font-mono tabular-nums">{summary.outputSizeFormatted}</span>
           </span>
           {summary.sourceSizeFormatted !== null && (
             <span>
-              <span className="font-medium text-slate-700 dark:text-slate-200">
+              <span className="font-medium text-[#0F141E] dark:text-[#F4F6F9]">
                 Source:
               </span>{' '}
-              <span className="font-mono">{summary.sourceSizeFormatted}</span>
+              <span className="font-mono tabular-nums">{summary.sourceSizeFormatted}</span>
               {summary.signedDeltaLabel && (
-                <span className="ml-1.5 font-mono text-slate-700 dark:text-slate-200">
+                <span className="ml-1.5 font-mono tabular-nums text-[#0F141E] dark:text-[#F4F6F9]">
                   ({summary.signedDeltaLabel})
                 </span>
               )}

@@ -1,14 +1,11 @@
 import { Compass, type LucideIcon } from 'lucide-react';
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-} from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import {
   type CSSProperties,
   type FocusEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -35,17 +32,8 @@ export interface AdaptiveGlassDockProps {
   isObstructedByKeyboard?: boolean;
 }
 
-const MORPH_SPRING = {
-  type: 'spring',
-  stiffness: 380,
-  damping: 32,
-  mass: 0.82,
-} as const;
-
-const REDUCED_TRANSITION = {
-  duration: 0.06,
-  ease: 'linear',
-} as const;
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 function useMediaQuery(query: string, fallback: boolean): boolean {
   const [matches, setMatches] = useState<boolean>(() => {
@@ -70,13 +58,13 @@ function useMediaQuery(query: string, fallback: boolean): boolean {
 }
 
 /**
- * Two-State Adaptive Liquid Glass Mobile Navigation Dock
- * - Expanded: Balanced 5-destination Liquid Glass dock (Home, Discover, Spaces, Library, More)
- *   with continuous finger-tracked drag-to-scrub lens and NO Search pill.
- * - Compressed: Single horizontal row with Active Destination Circle (Left),
- *   Universal Search Pill (Center), and conditional Contextual Action Circle (Right)
- *   rendered ONLY when the active route declares a genuine working action.
- * - Hidden at >= 1024px (lg:hidden) so desktop uses DesktopSidebar cleanly.
+ * Persistently-Mounted Two-State Fluid Morphing Floating Dock
+ * - Never unmounts its frosted glass capsules during scroll morphs, so `backdrop-filter`
+ *   blur remains continuously active on every single frame with zero unblurred flash.
+ * - Expanded: Full-width 5-destination bar (`Home`, `Studio`, `Discover`, `How-To`, `More`).
+ * - Compressed: Primary capsule smoothly contracts into the Active Destination Circle
+ *   while the Universal Search Pill glides open beside it (plus optional Contextual Action Circle).
+ * - Hidden at >= 1024px (lg:hidden).
  */
 export function AdaptiveGlassDock({
   items,
@@ -103,6 +91,7 @@ export function AdaptiveGlassDock({
   const [isFocusWithin, setIsFocusWithin] = useState(false);
   const [landscapeManualExpand, setLandscapeManualExpand] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
+  const [dockRowWidth, setDockRowWidth] = useState(0);
 
   const dockContainerRef = useRef<HTMLDivElement | null>(null);
   const activeTabButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -118,6 +107,27 @@ export function AdaptiveGlassDock({
     enabled: isMobileViewport && !effectiveKeyboardObstructed,
     paused: isSearchOpen || isScrubbing || isFocusWithin,
   });
+
+  // Track full row width so the 5-tab inner track never squishes during capsule collapse.
+  useIsomorphicLayoutEffect(() => {
+    const el = dockContainerRef.current;
+    if (!el) return;
+
+    const measure = () => {
+      const w = el.getBoundingClientRect().width;
+      if (w > 0) setDockRowWidth(w);
+    };
+
+    measure();
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(el);
+    window.addEventListener('resize', measure, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isShortLandscape) {
@@ -156,48 +166,75 @@ export function AdaptiveGlassDock({
   }, [expandManually, isShortLandscape]);
 
   const activeItem =
-    activeNav !== null ? items.find((item) => item.id === activeNav) ?? null : null;
+    items.find((item) => item.active) ??
+    (activeNav !== null ? items.find((item) => item.id === activeNav) ?? null : null);
   const ActiveIcon: LucideIcon = activeItem?.icon ?? Compass;
   const activeSpaceVisual = activeSpaceId ? SECTION_VISUALS[activeSpaceId] : null;
 
   const hasGenuineContextualAction =
     contextualAction !== null && contextualAction.visible !== false;
   const showRightCircle = isCompressed && hasGenuineContextualAction;
-  const transition = prefersReducedMotion ? REDUCED_TRANSITION : MORPH_SPRING;
 
-  const gridStyle: CSSProperties = isCompressed
-    ? {
-        display: 'grid',
-        gridTemplateColumns: showRightCircle
-          ? 'var(--dock-circle) minmax(0, 1fr) var(--dock-circle)'
-          : 'var(--dock-circle) minmax(0, 1fr)',
-        columnGap: 'var(--dock-gap)',
-        alignItems: 'center',
-      }
-    : {
-        display: 'grid',
-        gridTemplateColumns: 'minmax(0, 1fr)',
-        alignItems: 'center',
-      };
-
-  const searchGridStyle: CSSProperties = {
-    gridRow: 1,
-    gridColumn: showRightCircle ? '2 / 3' : '2 / -1',
-  };
+  // Inner track width accounts for Capsule 1's 1px left/right border (2px) plus
+  // SlidingGlassNav horizontal padding (p-[5px] -> 10px, min-[375px]:p-[6px] -> 12px)
+  const isWidePhone = useMediaQuery('(min-width: 375px)', true);
+  const lockedInnerTrackWidth =
+    dockRowWidth > 0 ? Math.max(0, dockRowWidth - (isWidePhone ? 14 : 12)) : undefined;
 
   const contextualToneClasses =
     contextualAction?.tone === 'success'
       ? 'text-emerald-600 dark:text-emerald-300'
       : contextualAction?.tone === 'accent' || contextualAction?.isActive
-        ? 'text-[#2563EB] dark:text-[#38BDF8]'
-        : 'text-[#0A1124] dark:text-slate-100';
+        ? 'text-[#6D28D9] dark:text-[#A78BFA]'
+        : 'text-[#0F141E] dark:text-[#F4F6F9]';
+
+  const morphClass = prefersReducedMotion ? '' : 'dock-morph-transition';
+  const innerClass = prefersReducedMotion ? '' : 'dock-inner-transition';
+
+  // Exact coordinated capsule widths so expanded <-> compressed glides smoothly as one unit
+  const navShellStyle: CSSProperties = {
+    width: isCompressed ? 'var(--dock-circle)' : '100%',
+    height: isCompressed ? 'var(--dock-circle)' : 'var(--dock-bar-h)',
+  };
+
+  const searchShellStyle: CSSProperties = isCompressed
+    ? {
+        width: showRightCircle
+          ? 'calc(100% - var(--dock-circle) - var(--dock-circle) - var(--dock-gap) - var(--dock-gap))'
+          : 'calc(100% - var(--dock-circle) - var(--dock-gap))',
+        marginLeft: 'var(--dock-gap)',
+        height: 'var(--dock-circle)',
+        borderWidth: '1px',
+      }
+    : {
+        width: '0px',
+        marginLeft: '0px',
+        height: 'var(--dock-circle)',
+        borderWidth: '0px',
+        boxShadow: 'none',
+      };
+
+  const ctxShellStyle: CSSProperties = showRightCircle
+    ? {
+        width: 'var(--dock-circle)',
+        marginLeft: 'var(--dock-gap)',
+        height: 'var(--dock-circle)',
+        borderWidth: '1px',
+      }
+    : {
+        width: '0px',
+        marginLeft: '0px',
+        height: 'var(--dock-circle)',
+        borderWidth: '0px',
+        boxShadow: 'none',
+      };
 
   return (
     <div
       role="region"
       aria-label="Primary navigation"
       aria-hidden={effectiveKeyboardObstructed || undefined}
-      className={`lg:hidden fixed bottom-2.5 min-[375px]:bottom-3 md:bottom-4 left-2.5 right-2.5 min-[375px]:left-3 min-[375px]:right-3 min-[431px]:left-4 min-[431px]:right-4 md:left-6 md:right-6 z-40 pb-safe pointer-events-none transition-[opacity,transform] duration-150 ${
+      className={`lg:hidden fixed bottom-2.5 min-[375px]:bottom-3 md:bottom-4 left-2.5 right-2.5 min-[375px]:left-3 min-[375px]:right-3 min-[431px]:left-4 min-[431px]:right-4 md:left-6 md:right-6 z-40 pb-safe pointer-events-none transition-[opacity,transform] duration-200 ${
         effectiveKeyboardObstructed
           ? 'opacity-0 translate-y-6'
           : 'opacity-100 translate-y-0'
@@ -209,133 +246,137 @@ export function AdaptiveGlassDock({
 
       <div
         ref={dockContainerRef}
+        data-no-ripple="true"
         onFocusCapture={handleFocusCapture}
         onBlurCapture={handleBlurCapture}
-        className={`w-full max-w-[440px] md:max-w-[460px] mx-auto ${
+        className={`w-full max-w-[440px] md:max-w-[460px] mx-auto flex items-center justify-center ${
           effectiveKeyboardObstructed
             ? 'pointer-events-none'
             : 'pointer-events-auto'
         }`}
       >
-        <div style={gridStyle}>
-          {isCompressed ? (
-            <>
-              {/* Left: Active Destination Circle */}
-              <div
-                style={{ gridRow: 1, gridColumn: '1 / 2' }}
-                className="relative w-[var(--dock-circle)] h-[var(--dock-circle)] shrink-0"
-              >
-                <motion.button
-                  type="button"
-                  onClick={handleExpandFromCircle}
-                  aria-label={
-                    activeItem
-                      ? `Current section: ${activeItem.label}. Expand navigation bar`
-                      : 'Expand navigation bar'
-                  }
-                  aria-expanded={false}
-                  aria-controls="uvora-primary-dock"
-                  initial={
-                    prefersReducedMotion
-                      ? { opacity: 1 }
-                      : { opacity: 0, scale: 0.9 }
-                  }
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={transition}
-                  className="relative w-full h-full rounded-full glass-dock-circle flex items-center justify-center cursor-pointer active:scale-[0.95] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
-                >
-                  {activeNav !== null && (
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-[4px] rounded-full glass-lens"
-                    />
-                  )}
-                  <ActiveIcon
-                    strokeWidth={2.15}
-                    className={`relative z-10 w-[19px] h-[19px] ${
-                      activeNav !== null
-                        ? 'text-[#2563EB] dark:text-[#38BDF8]'
-                        : 'text-slate-600 dark:text-slate-300'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  {activeNav === 'spaces' && activeSpaceVisual && (
-                    <span
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute bottom-[7px] w-1.5 h-1.5 rounded-full bg-current ${activeSpaceVisual.accentText}`}
-                    />
-                  )}
-                </motion.button>
-              </div>
+        {/* Capsule 1: Persistent Primary Nav Bar <-> Active Destination Circle */}
+        <div
+          style={navShellStyle}
+          className={`relative shrink-0 overflow-hidden rounded-full glass-dock-shell ${morphClass}`}
+        >
+          {/* Delicate top aurora specular rim */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-4 top-0 h-px opacity-90 z-20"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent 5%, rgba(168, 85, 247, 0.56) 28%, rgba(59, 130, 246, 0.78) 52%, rgba(34, 211, 238, 0.62) 78%, transparent 95%)',
+            }}
+          />
 
-              {/* Centre: Compressed Universal Search Pill */}
-              <DockSearchPill
-                key="uvora-dock-search"
-                isSearchOpen={isSearchOpen}
-                onOpenSearch={openSearch}
-                gridStyle={searchGridStyle}
+          {/* Expanded 5-Tab Inner Surface (locked width so tabs never squish while collapsing) */}
+          <div
+            className={`absolute inset-0 ${innerClass} ${
+              isCompressed
+                ? 'opacity-0 scale-[0.9] pointer-events-none'
+                : 'opacity-100 scale-100 pointer-events-auto'
+            }`}
+            style={{ transformOrigin: 'left center' }}
+          >
+            <SlidingGlassNav
+              id="uvora-primary-dock"
+              items={items}
+              ariaLabel="Primary mobile navigation (tap or slide)"
+              variant="bottom-dock"
+              bare
+              inactive={isCompressed}
+              lockedWidth={lockedInnerTrackWidth}
+              className="w-full h-full"
+              onScrubStateChange={setIsScrubbing}
+              activeButtonRef={activeTabButtonRef}
+            />
+          </div>
+
+          {/* Compressed Active Destination Circle Button */}
+          <button
+            type="button"
+            tabIndex={isCompressed ? undefined : -1}
+            aria-hidden={!isCompressed || undefined}
+            onClick={handleExpandFromCircle}
+            aria-label={
+              activeItem
+                ? `Current section: ${activeItem.label}. Expand navigation bar`
+                : 'Expand navigation bar'
+            }
+            aria-expanded={!isCompressed}
+            aria-controls="uvora-primary-dock"
+            className={`absolute inset-0 rounded-full flex items-center justify-center cursor-pointer active:scale-[0.93] ${innerClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6] ${
+              isCompressed
+                ? 'opacity-100 scale-100 pointer-events-auto'
+                : 'opacity-0 scale-[0.6] pointer-events-none'
+            }`}
+          >
+            {activeItem !== null && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-[4px] rounded-full glass-lens"
               />
+            )}
+            <ActiveIcon
+              strokeWidth={2.2}
+              className={`relative z-10 w-[19px] h-[19px] ${
+                activeItem !== null
+                  ? 'text-[#6D28D9] dark:text-white'
+                  : 'text-[#222C3F] dark:text-[#D8E0EE]'
+              }`}
+              aria-hidden="true"
+            />
+            {activeNav === 'spaces' && activeSpaceVisual && (
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute bottom-[7px] w-1.5 h-1.5 rounded-full bg-current ${activeSpaceVisual.accentText}`}
+              />
+            )}
+          </button>
+        </div>
 
-              {/* Right: Conditional Contextual Action Circle (genuine working actions only) */}
-              <AnimatePresence mode="popLayout">
-                {showRightCircle && contextualAction && (
-                  <motion.div
-                    key={`ctx-circle-${contextualAction.id}`}
-                    initial={{
-                      opacity: 0,
-                      scale: prefersReducedMotion ? 1 : 0.85,
-                    }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{
-                      opacity: 0,
-                      scale: prefersReducedMotion ? 1 : 0.85,
-                    }}
-                    transition={
-                      prefersReducedMotion
-                        ? REDUCED_TRANSITION
-                        : { duration: 0.14, ease: [0.16, 1, 0.3, 1] }
-                    }
-                    style={{ gridRow: 1, gridColumn: '3 / 4' }}
-                    className="relative w-[var(--dock-circle)] h-[var(--dock-circle)] shrink-0"
-                  >
-                    <button
-                      type="button"
-                      onClick={contextualAction.onAction}
-                      disabled={contextualAction.disabled}
-                      aria-label={contextualAction.label}
-                      aria-pressed={contextualAction.ariaPressed}
-                      className={`w-full h-full rounded-full glass-dock-circle flex items-center justify-center cursor-pointer active:scale-[0.95] transition-transform disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${contextualToneClasses}`}
-                    >
-                      <contextualAction.icon
-                        strokeWidth={2}
-                        className="w-[19px] h-[19px]"
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </>
-          ) : (
-            /* Expanded: Pure 5-destination Liquid Glass floating dock (no Search pill) */
-            <motion.div
-              key="uvora-expanded-dock"
-              initial={prefersReducedMotion ? false : { opacity: 0.88, scale: 0.985 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={transition}
-              style={{ gridRow: 1, gridColumn: '1 / -1' }}
-              className="min-w-0"
+        {/* Capsule 2: Persistent Universal Search Pill (smoothly glides open from the right) */}
+        <div
+          aria-hidden={!isCompressed || undefined}
+          style={searchShellStyle}
+          className={`relative shrink-0 overflow-hidden rounded-full glass-dock-search ${morphClass} ${
+            isCompressed ? 'pointer-events-auto' : 'pointer-events-none'
+          } ${isSearchOpen ? 'ring-2 ring-[var(--uvora-accent-ring)]' : ''}`}
+        >
+          <DockSearchPill
+            isSearchOpen={isSearchOpen}
+            isVisible={isCompressed}
+            onOpenSearch={openSearch}
+          />
+        </div>
+
+        {/* Capsule 3: Persistent Optional Contextual Action Circle */}
+        <div
+          aria-hidden={!showRightCircle || undefined}
+          style={ctxShellStyle}
+          className={`relative shrink-0 overflow-hidden rounded-full glass-dock-circle ${morphClass} ${
+            showRightCircle ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
+        >
+          {contextualAction && (
+            <button
+              type="button"
+              tabIndex={showRightCircle ? undefined : -1}
+              onClick={contextualAction.onAction}
+              disabled={contextualAction.disabled}
+              aria-label={contextualAction.label}
+              aria-pressed={contextualAction.ariaPressed}
+              className={`w-full h-full rounded-full flex items-center justify-center cursor-pointer active:scale-[0.93] ${innerClass} disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6] ${contextualToneClasses} ${
+                showRightCircle ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.6]'
+              }`}
             >
-              <SlidingGlassNav
-                id="uvora-primary-dock"
-                items={items}
-                ariaLabel="Primary mobile navigation (tap or slide)"
-                variant="bottom-dock"
-                className="w-full"
-                onScrubStateChange={setIsScrubbing}
-                activeButtonRef={activeTabButtonRef}
+              <contextualAction.icon
+                strokeWidth={2}
+                className="w-[19px] h-[19px]"
+                aria-hidden="true"
               />
-            </motion.div>
+            </button>
           )}
         </div>
       </div>
