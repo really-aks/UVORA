@@ -140,20 +140,19 @@
   --glass-ambient-border: rgba(255, 255, 255, 0.48);
   --glass-ambient-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
 
-  /* Crystal Water-Droplet Active Slider Lens (Light — visibly transparent iOS 26 glass bubble) */
+  /* Apple iOS 26 Crystal Selection Pill (Light) */
   --glass-lens-bg: linear-gradient(
-    165deg,
-    rgba(255, 255, 255, 0.58) 0%,
-    rgba(255, 255, 255, 0.24) 52%,
-    rgba(196, 232, 255, 0.38) 100%
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.36) 58%,
+    rgba(240, 247, 255, 0.48) 100%
   );
-  --glass-lens-border: rgba(255, 255, 255, 0.96);
+  --glass-lens-border: rgba(255, 255, 255, 0.92);
   --glass-lens-shadow:
-    0 6px 18px -6px rgba(15, 28, 60, 0.26),
-    0 1px 3px rgba(15, 28, 60, 0.12),
-    inset 0 2px 2px rgba(255, 255, 255, 0.98),
-    inset 0 -2px 5px rgba(56, 189, 248, 0.24),
-    inset 1px 0 0 rgba(255, 255, 255, 0.9);
+    0 4px 14px -4px rgba(15, 23, 42, 0.16),
+    0 1px 2px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.98),
+    inset 0 -1px 2px rgba(15, 23, 42, 0.04);
 
   /* Droplet & Ripple Optical Colors (Light) */
   --uv-droplet-core: rgba(255, 255, 255, 0.34);
@@ -258,19 +257,17 @@
   --glass-ambient-border: rgba(255, 255, 255, 0.12);
   --glass-ambient-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 
-  /* Crystal Water-Droplet Active Slider Lens (Dark — visibly transparent glass) */
+  /* Apple iOS 26 Crystal Selection Pill (Dark) */
   --glass-lens-bg: linear-gradient(
-    165deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(167, 139, 250, 0.14) 52%,
-    rgba(56, 189, 248, 0.16) 100%
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.12) 100%
   );
-  --glass-lens-border: rgba(255, 255, 255, 0.48);
+  --glass-lens-border: rgba(255, 255, 255, 0.32);
   --glass-lens-shadow:
-    0 10px 24px -8px rgba(0, 0, 0, 0.78),
-    0 0 18px -6px rgba(56, 189, 248, 0.34),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.62),
-    inset 0 -1.5px 4px rgba(56, 189, 248, 0.22);
+    0 6px 16px -6px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.48),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
 
   /* Droplet & Ripple Optical Colors (Dark) */
   --uv-droplet-core: rgba(255, 255, 255, 0.12);
@@ -812,14 +809,18 @@ html {
 .glass-dock-search,
 .glass-dock-circle {
   background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.3) 0%,
-    rgba(226, 242, 255, 0.16) 100%
+    180deg,
+    rgba(255, 255, 255, 0.32) 0%,
+    rgba(244, 248, 255, 0.18) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.88);
-  box-shadow: var(--glass-deep-shadow);
-  backdrop-filter: blur(18px) saturate(200%);
-  -webkit-backdrop-filter: blur(18px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.76);
+  box-shadow:
+    0 12px 34px -10px rgba(15, 23, 42, 0.18),
+    0 2px 8px -2px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(22px) saturate(210%);
+  -webkit-backdrop-filter: blur(22px) saturate(210%);
   isolation: isolate;
   transform: translate3d(0, 0, 0);
   backface-visibility: hidden;
@@ -830,22 +831,27 @@ html {
 .dark .glass-dock-search,
 .dark .glass-dock-circle {
   background: linear-gradient(
-    160deg,
-    rgba(24, 36, 68, 0.28) 0%,
-    rgba(10, 16, 30, 0.18) 100%
+    180deg,
+    rgba(30, 38, 56, 0.34) 0%,
+    rgba(12, 16, 26, 0.22) 100%
   );
-  border-color: rgba(255, 255, 255, 0.32);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 16px 40px -12px rgba(0, 0, 0, 0.72),
+    0 2px 8px -2px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .dock-morph-transition {
   transition-property: width, height, margin-left, border-width, box-shadow, opacity, transform;
-  transition-duration: 440ms;
+  transition-duration: 480ms;
   transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .dock-inner-transition {
   transition-property: opacity, transform;
-  transition-duration: 280ms;
+  transition-duration: 300ms;
   transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -1293,25 +1299,25 @@ main textarea:not(.bg-transparent) {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Adaptive dock geometry tokens (exact fit from 320px to 1023px) */
+/* Adaptive dock geometry tokens (sleek Apple iOS 26 proportions from 320px to 1023px) */
 :root {
-  --dock-bar-h: 64px;
+  --dock-bar-h: 58px;
   --dock-circle: 48px;
   --dock-gap: 8px;
 }
 
 @media (min-width: 375px) {
   :root {
-    --dock-bar-h: 66px;
-    --dock-circle: 52px;
-    --dock-gap: 8px;
+    --dock-bar-h: 62px;
+    --dock-circle: 50px;
+    --dock-gap: 9px;
   }
 }
 
 @media (min-width: 768px) {
   :root {
-    --dock-bar-h: 68px;
-    --dock-circle: 54px;
+    --dock-bar-h: 64px;
+    --dock-circle: 52px;
     --dock-gap: 10px;
   }
 }

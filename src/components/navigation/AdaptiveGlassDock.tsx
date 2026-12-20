@@ -176,16 +176,16 @@ export function AdaptiveGlassDock({
   const showRightCircle = isCompressed && hasGenuineContextualAction;
 
   // Inner track width accounts for Capsule 1's 1px left/right border (2px) plus
-  // SlidingGlassNav horizontal padding (p-[5px] -> 10px, min-[375px]:p-[6px] -> 12px)
+  // SlidingGlassNav horizontal padding (p-[4px] -> 8px, min-[375px]:p-[5px] -> 10px)
   const isWidePhone = useMediaQuery('(min-width: 375px)', true);
   const lockedInnerTrackWidth =
-    dockRowWidth > 0 ? Math.max(0, dockRowWidth - (isWidePhone ? 14 : 12)) : undefined;
+    dockRowWidth > 0 ? Math.max(0, dockRowWidth - (isWidePhone ? 12 : 10)) : undefined;
 
   const contextualToneClasses =
     contextualAction?.tone === 'success'
       ? 'text-emerald-600 dark:text-emerald-300'
       : contextualAction?.tone === 'accent' || contextualAction?.isActive
-        ? 'text-[#6D28D9] dark:text-[#A78BFA]'
+        ? 'text-[#007AFF] dark:text-[#64D2FF]'
         : 'text-[#0F141E] dark:text-[#F4F6F9]';
 
   const morphClass = prefersReducedMotion ? '' : 'dock-morph-transition';
@@ -260,13 +260,13 @@ export function AdaptiveGlassDock({
           style={navShellStyle}
           className={`relative shrink-0 overflow-hidden rounded-full glass-dock-shell ${morphClass}`}
         >
-          {/* Delicate top aurora specular rim */}
+          {/* Clean Apple crystal top specular rim */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-4 top-0 h-px opacity-90 z-20"
+            className="pointer-events-none absolute inset-x-6 top-0 h-px opacity-90 z-20"
             style={{
               background:
-                'linear-gradient(90deg, transparent 5%, rgba(168, 85, 247, 0.56) 28%, rgba(59, 130, 246, 0.78) 52%, rgba(34, 211, 238, 0.62) 78%, transparent 95%)',
+                'linear-gradient(90deg, transparent 5%, rgba(255, 255, 255, 0.92) 50%, transparent 95%)',
             }}
           />
 

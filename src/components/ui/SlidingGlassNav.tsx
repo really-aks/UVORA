@@ -254,8 +254,11 @@ export function SlidingGlassNav({
   const [scrubNearestIdx, setScrubNearestIdx] = useState<number | null>(null);
   const [trackWidth, setTrackWidth] = useState<number>(0);
   const [isLensReady, setIsLensReady] = useState<boolean>(false);
+  const [bounceState, setBounceState] = useState<{ idx: number; seq: number } | null>(null);
 
   const lensX = useMotionValue(0);
+  const pulseScaleX = useMotionValue(1);
+  const pulseScaleY = useMotionValue(1);
 
   const visualIndex =
     isScrubbing && scrubNearestIdx !== null ? scrubNearestIdx : activeIdx;
@@ -285,17 +288,44 @@ export function SlidingGlassNav({
       const effectiveWidth = width > 0 ? width : trackWidth;
       if (effectiveWidth <= 0) return;
 
-      const targetX = (effectiveWidth / currentCount) * targetIdx;
+      const slotW = effectiveWidth / currentCount;
+      const targetX = slotW * targetIdx;
+      const currentX = lensX.get();
+      const jumpSlots = Math.abs(targetX - currentX) / Math.max(slotW, 1);
+
       stopLensAnimation();
 
       if (immediate || prefersReducedMotionRef.current) {
         lensX.set(targetX);
+        pulseScaleX.set(1);
+        pulseScaleY.set(1);
       } else {
-        animationRef.current = animate(lensX, targetX, LENS_SNAP_SPRING);
+        animationRef.current = animate(lensX, targetX, {
+          type: 'spring',
+          stiffness: 410,
+          damping: 33,
+          mass: 0.82,
+        });
+
+        // Subtle Apple liquid-glass stretch impulse proportional to jump distance
+        if (jumpSlots > 0.25) {
+          const peakX = Math.min(1.14, 1 + jumpSlots * 0.036);
+          const dipY = Math.max(0.94, 1 - jumpSlots * 0.015);
+          animate(pulseScaleX, [1, peakX, 0.99, 1], {
+            duration: 0.42,
+            times: [0, 0.34, 0.72, 1],
+            ease: [0.22, 1, 0.36, 1],
+          });
+          animate(pulseScaleY, [1, dipY, 1.01, 1], {
+            duration: 0.42,
+            times: [0, 0.34, 0.72, 1],
+            ease: [0.22, 1, 0.36, 1],
+          });
+        }
       }
       setIsLensReady(true);
     },
-    [lensX, measureTrack, stopLensAnimation, trackWidth]
+    [lensX, measureTrack, pulseScaleX, pulseScaleY, stopLensAnimation, trackWidth]
   );
 
   const detachWindowListeners = useCallback(() => {
@@ -661,28 +691,21 @@ export function SlidingGlassNav({
       }}
       className={`relative select-none rounded-full overflow-hidden ${
         bare
-          ? 'h-full w-full p-[5px] min-[375px]:p-[6px]'
+          ? 'h-full w-full p-[4px] min-[375px]:p-[5px]'
           : isBottom
-            ? 'glass-deep h-[64px] min-[375px]:h-[66px] md:h-[68px] p-[5px] min-[375px]:p-[6px]'
+            ? 'glass-dock-shell h-[58px] min-[375px]:h-[62px] md:h-[64px] p-[4px] min-[375px]:p-[5px]'
             : 'glass-frosted h-[46px] p-1'
       } ${className}`}
     >
-      {/* Delicate top aurora specular rim (omitted when parent shell already renders it) */}
+      {/* Clean Apple crystal top specular rim (omitted when parent shell already renders it) */}
       {!bare && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-5 top-0 h-px opacity-90"
+          className="pointer-events-none absolute inset-x-6 top-0 h-px opacity-90"
           style={{
             background:
-              'linear-gradient(90deg, transparent 5%, rgba(168, 85, 247, 0.58) 28%, rgba(59, 130, 246, 0.78) 52%, rgba(34, 211, 238, 0.62) 78%, transparent 95%)',
+              'linear-gradient(90deg, transparent 5%, rgba(255, 255, 255, 0.92) 50%, transparent 95%)',
           }}
-        />
-      )}
-
-      {!bare && isBottom && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-8 bottom-0 h-px bg-white/55 dark:bg-white/[0.14]"
         />
       )}
 
@@ -698,67 +721,62 @@ export function SlidingGlassNav({
               : '100%',
         }}
       >
-        {/* Continuous Refractive Liquid Glass Droplet Lens — driven exclusively by lensX MotionValue */}
+        {/* Continuous Apple iOS 26 Liquid Glass Selection Pill */}
         {hasActiveLens && (
           <motion.div
             aria-hidden="true"
             initial={false}
-            animate={
-              prefersReducedMotion
-                ? { scaleX: 1, scaleY: 1, opacity: showLens ? 1 : 0 }
-                : {
-                    scaleX: isScrubbing ? 1.045 : 1,
-                    scaleY: isScrubbing ? 1.04 : 1,
-                    opacity: showLens ? 1 : 0,
-                  }
-            }
-            transition={
-              prefersReducedMotion
-                ? { duration: 0 }
-                : {
-                    scaleX: { type: 'spring', stiffness: 380, damping: 24, mass: 0.7 },
-                    scaleY: { type: 'spring', stiffness: 380, damping: 24, mass: 0.7 },
-                    opacity: { duration: 0.14 },
-                  }
-            }
             style={{
               x: lensX,
+              scaleX: pulseScaleX,
+              scaleY: pulseScaleY,
               width: slotWidth > 0 ? `${slotWidth}px` : `${100 / count}%`,
-              borderRadius: 9999,
               transformOrigin: 'center center',
             }}
-            className="pointer-events-none absolute inset-y-[1px] left-0 rounded-full glass-lens will-change-transform overflow-hidden"
+            animate={{ opacity: showLens ? 1 : 0 }}
+            transition={{ opacity: { duration: prefersReducedMotion ? 0 : 0.14 } }}
+            className="pointer-events-none absolute inset-y-[1px] left-0 will-change-transform"
           >
-            {/* Upper curved specular dome glint */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-2 top-[1px] h-[42%] rounded-full"
-              style={{
-                background:
-                  'linear-gradient(180deg, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.14) 68%, rgba(255,255,255,0) 100%)',
-              }}
-            />
-            {/* Lower optical caustic refraction arc */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-2 bottom-0 h-[34%] rounded-full opacity-80"
-              style={{
-                background:
-                  'radial-gradient(ellipse 80% 90% at 50% 100%, rgba(56,189,248,0.28) 0%, rgba(167,139,250,0.14) 52%, transparent 80%)',
-              }}
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-3 bottom-[1px] h-px bg-white/70 dark:bg-white/32"
-            />
+            <motion.div
+              animate={
+                prefersReducedMotion
+                  ? { scaleX: 1, scaleY: 1 }
+                  : {
+                      scaleX: isScrubbing ? 1.07 : 1,
+                      scaleY: isScrubbing ? 1.08 : 1,
+                    }
+              }
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 420, damping: 28, mass: 0.72 }
+              }
+              className="relative h-full w-full rounded-full glass-lens overflow-hidden"
+            >
+              {/* Soft curved crystal dome highlight */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-2 top-[1px] h-[44%] rounded-full"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.08) 70%, rgba(255,255,255,0) 100%)',
+                }}
+              />
+              {/* Subtle crisp bottom inner hairline */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-3 bottom-[1px] h-px bg-white/60 dark:bg-white/25"
+              />
+            </motion.div>
           </motion.div>
         )}
 
         {items.map((item, idx) => {
           const Icon = item.icon;
           const isHighlighted = idx === visualIndex;
+          const isBouncing = !prefersReducedMotion && bounceState?.idx === idx;
           const activeIconColor =
-            ACTIVE_ICON_ACCENTS[item.id] ?? 'text-[#5B21B6] dark:text-[#C4B5FD]';
+            ACTIVE_ICON_ACCENTS[item.id] ?? 'text-[#007AFF] dark:text-[#64D2FF]';
 
           return (
             <button
@@ -774,7 +792,7 @@ export function SlidingGlassNav({
               draggable={false}
               onClick={() => {
                 if (!inactive && !suppressClickRef.current) {
-                  // Glide the droplet immediately on click without waiting for route render.
+                  setBounceState((prev) => ({ idx, seq: (prev?.seq ?? 0) + 1 }));
                   pendingNavIdxRef.current = idx;
                   moveLensToIndex(idx, false);
                   item.onSelect();
@@ -782,37 +800,51 @@ export function SlidingGlassNav({
               }}
               onKeyDown={(e) => handleKeyDown(e, idx)}
               aria-current={item.active ? 'page' : undefined}
-              className={`relative z-10 h-full w-full min-w-0 rounded-full flex items-center justify-center transition-[transform,color] duration-150 cursor-pointer active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+              className={`relative z-10 h-full w-full min-w-0 rounded-full flex items-center justify-center transition-colors duration-200 cursor-pointer active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] ${
                 isBottom
-                  ? 'flex-col gap-1 px-0.5 min-[375px]:px-1'
+                  ? 'flex-col gap-[3px] px-0.5 min-[375px]:px-1'
                   : 'flex-row gap-1.5 px-3 text-xs'
               } ${
                 isHighlighted
                   ? 'text-[#0B1120] dark:text-white font-semibold'
-                  : 'text-[#222C3F] dark:text-[#D8E0EE] hover:text-[#0B1120] dark:hover:text-white font-medium'
+                  : 'text-[#2C3547] dark:text-[#D1D9E6] hover:text-[#0B1120] dark:hover:text-white font-medium'
               }`}
             >
               {Icon && (
-                <Icon
-                  strokeWidth={isHighlighted ? 2.25 : 1.85}
-                  className={`${
-                    isBottom
-                      ? 'w-[18px] h-[18px] min-[360px]:w-[19px] min-[360px]:h-[19px] min-[375px]:w-[20px] min-[375px]:h-[20px]'
-                      : 'w-3.5 h-3.5'
-                  } shrink-0 transition-[transform,color] duration-150 ${
-                    isHighlighted ? activeIconColor : ''
-                  } ${
-                    isHighlighted && isScrubbing && !prefersReducedMotion
-                      ? 'scale-[1.08]'
-                      : ''
-                  }`}
-                  aria-hidden="true"
-                />
+                <motion.span
+                  key={isBouncing ? `bounce-${bounceState.seq}` : 'static'}
+                  initial={false}
+                  animate={
+                    isBouncing
+                      ? { scale: [1, 0.82, 1.15, 1] }
+                      : isHighlighted && isScrubbing && !prefersReducedMotion
+                        ? { scale: 1.12 }
+                        : { scale: 1 }
+                  }
+                  transition={
+                    isBouncing
+                      ? { duration: 0.36, times: [0, 0.25, 0.62, 1], ease: [0.22, 1, 0.36, 1] }
+                      : { type: 'spring', stiffness: 450, damping: 28 }
+                  }
+                  className="inline-flex items-center justify-center shrink-0"
+                >
+                  <Icon
+                    strokeWidth={isHighlighted ? 2.2 : 1.8}
+                    className={`${
+                      isBottom
+                        ? 'w-[18px] h-[18px] min-[360px]:w-[19px] min-[360px]:h-[19px] min-[375px]:w-[20px] min-[375px]:h-[20px]'
+                        : 'w-3.5 h-3.5'
+                    } transition-colors duration-200 ${
+                      isHighlighted ? activeIconColor : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </motion.span>
               )}
               <span
                 className={`${
                   isBottom
-                    ? 'text-[9.5px] min-[360px]:text-[10px] min-[375px]:text-[10.5px] md:text-[11px] leading-none tracking-[-0.015em] min-[375px]:tracking-[0.005em]'
+                    ? 'text-[9.5px] min-[360px]:text-[10px] min-[375px]:text-[10.5px] md:text-[11px] leading-none tracking-[-0.015em] min-[375px]:tracking-[0.002em]'
                     : 'text-xs leading-none'
                 } max-w-full whitespace-nowrap truncate`}
               >
