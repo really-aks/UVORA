@@ -7,6 +7,7 @@ interface SurfaceCardProps extends HTMLAttributes<HTMLDivElement> {
   variant?: SurfaceVariant;
   accentEdge?: GlassAccentEdge;
   interactive?: boolean;
+  lit?: boolean;
   children: ReactNode;
 }
 
@@ -17,11 +18,11 @@ const VARIANT_CLASS: Record<SurfaceVariant, string> = {
 
 const EDGE_GRADIENT: Record<Exclude<GlassAccentEdge, 'none'>, string> = {
   aurora:
-    'linear-gradient(90deg, transparent 4%, rgba(168, 85, 247, 0.72) 26%, rgba(56, 189, 248, 0.85) 54%, rgba(45, 212, 191, 0.72) 80%, transparent 96%)',
+    'linear-gradient(90deg, transparent 4%, rgba(96, 165, 250, 0.78) 26%, rgba(167, 139, 250, 0.85) 54%, rgba(45, 212, 191, 0.72) 80%, transparent 96%)',
   violet:
     'linear-gradient(90deg, transparent 8%, rgba(168, 85, 247, 0.76) 46%, rgba(99, 102, 241, 0.42) 78%, transparent 94%)',
   blue:
-    'linear-gradient(90deg, transparent 8%, rgba(15, 118, 110, 0.8) 46%, rgba(56, 189, 248, 0.48) 78%, transparent 94%)',
+    'linear-gradient(90deg, transparent 8%, rgba(59, 130, 246, 0.8) 46%, rgba(56, 189, 248, 0.48) 78%, transparent 94%)',
   cyan:
     'linear-gradient(90deg, transparent 8%, rgba(45, 212, 191, 0.8) 50%, rgba(56, 189, 248, 0.42) 80%, transparent 94%)',
 };
@@ -35,21 +36,22 @@ export function SurfaceCard({
   variant = 'solid',
   accentEdge = 'none',
   interactive = false,
+  lit = false,
   className = '',
   children,
   ...props
 }: SurfaceCardProps) {
   return (
     <div
-      className={`relative rounded-[20px] overflow-hidden ${VARIANT_CLASS[variant]} ${
-        interactive ? 'surface-interactive' : ''
-      } ${className}`}
+      className={`relative rounded-[20px] overflow-hidden ${
+        lit ? 'glass-lit uv-specular-top' : VARIANT_CLASS[variant]
+      } ${interactive ? 'surface-interactive' : ''} ${className}`}
       {...props}
     >
       {/* Subtle diagonal specular glass sheen */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 glass-specular-sheen opacity-55 dark:opacity-75"
+        className="pointer-events-none absolute inset-0 glass-specular-sheen opacity-45 dark:opacity-65"
       />
 
       {/* Refractive top edge hairline */}
@@ -62,7 +64,7 @@ export function SurfaceCard({
       ) : (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/80 dark:bg-white/25"
+          className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/80 dark:bg-white/20"
         />
       )}
 

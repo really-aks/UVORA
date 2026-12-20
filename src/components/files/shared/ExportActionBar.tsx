@@ -81,14 +81,14 @@ export function ExportActionBar({
   };
 
   return (
-    <SurfaceCard variant="solid" className={`p-4 space-y-3 ${className}`}>
+    <SurfaceCard variant="solid" lit className={`p-4 sm:p-5 space-y-3.5 ${className}`}>
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
         <div className="flex-1 min-w-0 space-y-1.5">
           <label
             htmlFor={inputId}
-            className="block text-xs font-medium text-slate-600 dark:text-slate-300"
+            className="block uv-spec-label text-[#525D70] dark:text-[#94A3B8]"
           >
-            Export filename
+            Export &amp; download filename
           </label>
           {onFileNameChange ? (
             <input

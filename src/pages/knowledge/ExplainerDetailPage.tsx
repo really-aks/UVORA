@@ -7,6 +7,7 @@ import {
   ShareCopyBar,
   SourceProvenanceList,
 } from '../../components/knowledge/KnowledgeShared';
+import { SpotlightCard } from '../../components/ui/SpotlightCard';
 import {
   HOW_TO_GUIDES,
   TECH_ARTICLES,
@@ -52,7 +53,7 @@ export default function ExplainerDetailPage() {
       <div className="space-y-5">
         <SectionBackLink to="/explainers" label="All Explainers" />
 
-        <header className="border-t-2 border-[#3730A3] dark:border-[#A5B4FC] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-7 space-y-4">
+        <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-4">
           <MetaLine
             items={[
               explainer.topic,
@@ -61,14 +62,14 @@ export default function ExplainerDetailPage() {
             ]}
             className="text-[#3730A3] dark:text-[#A5B4FC]"
           />
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9] leading-[1.08] max-w-3xl">
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06] max-w-3xl">
             {explainer.title}
           </h1>
-          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
+          <p className="text-base sm:text-lg text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-3xl">
             {explainer.subtitle}
           </p>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+            <p className="text-xs text-[#525D70] dark:text-[#94A3B8]">
               {author.name} · Reviewed by {reviewer.name}
             </p>
             <ShareCopyBar
@@ -92,11 +93,11 @@ export default function ExplainerDetailPage() {
             </p>
           </section>
 
-          <section className="rounded-[10px] border border-slate-200 dark:border-white/10 border-t-2 border-t-[#3730A3] dark:border-t-[#A5B4FC] bg-white dark:bg-[#11151E] p-5 space-y-2.5">
-            <h2 className="font-display text-base font-bold text-[#0F141E] dark:text-[#F4F6F9]">
+          <section className="rounded-[18px] border border-[#3730A3]/25 dark:border-[#A5B4FC]/25 bg-[#3730A3]/[0.04] dark:bg-[#A5B4FC]/[0.05] p-5 space-y-2.5">
+            <h2 className="font-display text-base font-bold text-[#0B1120] dark:text-white">
               Key Takeaways
             </h2>
-            <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+            <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed">
               {explainer.keyTakeaways.map((k) => (
                 <li key={k}>{k}</li>
               ))}
@@ -124,11 +125,11 @@ export default function ExplainerDetailPage() {
                 </ul>
               )}
               {section.calloutTitle && section.calloutText && (
-                <div className="rounded-[10px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11151E] p-4 space-y-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#3730A3] dark:text-[#A5B4FC]">
+                <div className="rounded-[16px] glass-frosted p-4 space-y-1">
+                  <p className="uv-spec-label text-[#3730A3] dark:text-[#A5B4FC]">
                     {section.calloutTitle}
                   </p>
-                  <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <p className="text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed">
                     {section.calloutText}
                   </p>
                 </div>
@@ -150,23 +151,28 @@ export default function ExplainerDetailPage() {
 
         {/* Margin Glossary & Connections Rail */}
         <aside className="lg:col-span-4 space-y-8 lg:sticky lg:top-20 lg:self-start">
-          <section className="rounded-[10px] border border-slate-200 dark:border-white/10 border-t-2 border-t-[#3730A3] dark:border-t-[#A5B4FC] p-5 space-y-3 bg-white dark:bg-[#11151E]">
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">
-              Key Glossary
-            </h2>
-            <dl className="space-y-3 text-xs">
-              {explainer.glossary.map((g) => (
-                <div key={g.term} className="space-y-0.5">
-                  <dt className="font-semibold text-[#0F141E] dark:text-[#F4F6F9]">
-                    {g.term}
-                  </dt>
-                  <dd className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {g.definition}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          <SpotlightCard
+            spotColor="rgba(165, 180, 252, 0.16)"
+            className="p-5 sm:p-6"
+          >
+            <div className="space-y-3">
+              <h2 className="uv-spec-label text-[#3730A3] dark:text-[#A5B4FC]">
+                Key Glossary
+              </h2>
+              <dl className="space-y-3 text-xs">
+                {explainer.glossary.map((g) => (
+                  <div key={g.term} className="space-y-0.5">
+                    <dt className="font-semibold text-[#0B1120] dark:text-white">
+                      {g.term}
+                    </dt>
+                    <dd className="text-[#46536B] dark:text-[#94A3B8] leading-relaxed">
+                      {g.definition}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </SpotlightCard>
 
           <RelatedLinksBlock
             heading="Try in File Studio"

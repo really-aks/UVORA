@@ -52,19 +52,19 @@ export default function TechArticlePage() {
       <div className="space-y-5">
         <SectionBackLink to="/tech" label="All Tech briefings" />
 
-        <header className="border-t-2 border-[#C23B2B] dark:border-[#FB8072] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-7 space-y-4">
+        <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-4">
           <MetaLine
             items={[article.topic, article.articleType, article.publishedDisplay]}
             className="text-[#C23B2B] dark:text-[#FB8072]"
           />
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.85rem] font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9] leading-[1.08] max-w-4xl">
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06] max-w-4xl">
             {article.headline}
           </h1>
-          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
+          <p className="text-base sm:text-lg text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-3xl">
             {article.dek}
           </p>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#525D70] dark:text-[#94A3B8]">
               {author.name} · Edited by {editor.name}
               {article.updatedAt ? ` · Updated ${article.updatedAt}` : ''}
             </p>
@@ -100,11 +100,11 @@ export default function TechArticlePage() {
             </ul>
           </section>
 
-          <section className="space-y-3 rounded-[10px] border border-slate-200 dark:border-white/10 border-t-2 border-t-[#C23B2B] dark:border-t-[#FB8072] bg-white dark:bg-[#11151E] p-5">
-            <h2 className="font-display text-lg font-bold text-[#0F141E] dark:text-[#F4F6F9]">
+          <section className="space-y-3 rounded-[18px] border border-[#C23B2B]/25 dark:border-[#FB8072]/25 bg-[#C23B2B]/[0.04] dark:bg-[#FB8072]/[0.05] p-5">
+            <h2 className="font-display text-lg font-bold text-[#0B1120] dark:text-white">
               What is not yet known or still varies
             </h2>
-            <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+            <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed">
               {article.whatIsUnknown.map((item) => (
                 <li key={item}>{item}</li>
               ))}

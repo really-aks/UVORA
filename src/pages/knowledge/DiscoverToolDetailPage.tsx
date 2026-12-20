@@ -12,6 +12,7 @@ import {
   ShareCopyBar,
   SourceProvenanceList,
 } from '../../components/knowledge/KnowledgeShared';
+import { SpotlightCard } from '../../components/ui/SpotlightCard';
 import { ACTIVE_FILE_STUDIO_PRODUCTS } from '../../lib/files/core';
 import {
   ACCOUNT_REQUIREMENT_LABELS,
@@ -88,25 +89,25 @@ export default function DiscoverToolDetailPage() {
       <div className="space-y-5">
         <SectionBackLink to="/discover" label="All Discover tools" />
 
-        <header className="border-t-2 border-[#B45309] dark:border-[#FBBF24] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-7 space-y-4">
+        <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-5">
           <MetaLine
             items={[
               category.label,
               PRICING_MODEL_LABELS[tool.pricingModel],
               `Last verified ${tool.lastVerifiedAt}`,
             ]}
-            className="text-[#92400E] dark:text-[#FBBF24]"
+            className="text-[#B45309] dark:text-[#FBBF24]"
           />
 
           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-5">
             <div className="space-y-2 max-w-2xl">
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9] leading-[1.08]">
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06]">
                 {tool.name}
               </h1>
-              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+              <p className="text-sm font-medium text-[#525D70] dark:text-[#94A3B8]">
                 By {tool.company}
               </p>
-              <p className="text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+              <p className="text-base text-[#334155] dark:text-[#CBD5E1] leading-relaxed">
                 {tool.tagline}
               </p>
             </div>
@@ -116,7 +117,7 @@ export default function DiscoverToolDetailPage() {
                 href={tool.officialUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[42px] px-4 rounded-[10px] bg-[#B45309] dark:bg-[#FBBF24] text-white dark:text-[#090B10] text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-92 transition-opacity whitespace-nowrap shrink-0"
+                className="min-h-[42px] px-5 rounded-full bg-[#B45309] dark:bg-[#FBBF24] text-white dark:text-[#05070C] text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-92 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 shadow-sm"
               >
                 <span>Visit official site</span>
                 <ExternalLink className="w-4 h-4" aria-hidden="true" />
@@ -125,10 +126,10 @@ export default function DiscoverToolDetailPage() {
                 type="button"
                 onClick={toggleSave}
                 aria-pressed={saved}
-                className={`min-h-[42px] px-4 rounded-[10px] border text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[42px] px-5 rounded-full border text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer transition-all active:scale-[0.98] whitespace-nowrap shrink-0 ${
                   saved
-                    ? 'border-[#B45309] dark:border-[#FBBF24] bg-[#B45309]/10 dark:bg-[#FBBF24]/15 text-[#92400E] dark:text-[#FBBF24]'
-                    : 'border-slate-300 dark:border-white/15 bg-white dark:bg-[#11151E] text-slate-800 dark:text-[#F4F6F9] hover:border-[#B45309] dark:hover:border-[#FBBF24]'
+                    ? 'border-[#B45309] dark:border-[#FBBF24] bg-[#B45309]/12 dark:bg-[#FBBF24]/15 text-[#92400E] dark:text-[#FBBF24]'
+                    : 'border-[#0B1120]/14 dark:border-white/15 bg-white/50 dark:bg-white/[0.04] text-[#0B1120] dark:text-white hover:border-[#B45309] dark:hover:border-[#FBBF24]'
                 }`}
               >
                 {saved ? (
@@ -272,13 +273,15 @@ export default function DiscoverToolDetailPage() {
 
         {/* Structured Fact Sheet Rail */}
         <aside className="lg:col-span-4 space-y-8">
-          <section
+          <SpotlightCard
+            spotColor="rgba(251, 191, 36, 0.14)"
             aria-label="Product fact sheet"
-            className="rounded-[10px] border border-slate-200 dark:border-white/10 border-t-2 border-t-[#B45309] dark:border-t-[#FBBF24] p-5 space-y-4 bg-white dark:bg-[#11151E]"
+            className="p-5 sm:p-6"
           >
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">
-              Quick Facts
-            </h2>
+            <div className="space-y-4">
+              <h2 className="uv-spec-label text-[#B45309] dark:text-[#FBBF24]">
+                Quick Facts
+              </h2>
             <dl className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
               <div className="py-2.5 flex justify-between gap-3">
                 <dt className="text-slate-500 dark:text-slate-400">Pricing</dt>
@@ -331,7 +334,8 @@ export default function DiscoverToolDetailPage() {
                 </dd>
               </div>
             </dl>
-          </section>
+            </div>
+          </SpotlightCard>
 
           <RelatedLinksBlock
             heading="Compare Alternatives"

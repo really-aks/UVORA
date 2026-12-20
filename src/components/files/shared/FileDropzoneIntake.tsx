@@ -141,14 +141,14 @@ export function FileDropzoneIntake({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`flex flex-col items-center justify-center text-center border-[1.5px] border-dashed rounded-[12px] m-1 transition-[border-color,background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#2DD4BF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F7F9] dark:focus-visible:ring-offset-[#090B10] ${
-          compact ? 'px-4 py-6 gap-3' : 'px-5 py-9 sm:px-8 sm:py-12 gap-4'
+        className={`flex flex-col items-center justify-center text-center border-[1.5px] border-dashed rounded-[16px] m-1 transition-[border-color,background-color,box-shadow,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#5EEAD4] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EFF4FC] dark:focus-visible:ring-offset-[#05070C] ${
+          compact ? 'px-4 py-6 gap-3' : 'px-5 py-10 sm:px-8 sm:py-14 gap-4'
         } ${
           disabled
-            ? 'opacity-60 cursor-not-allowed border-[#0F141E]/15 dark:border-[#F4F6F9]/15'
+            ? 'opacity-60 cursor-not-allowed border-[#0B1120]/15 dark:border-white/15'
             : isDragActive
-              ? 'cursor-copy border-[#0F766E] dark:border-[#2DD4BF] bg-[#0F766E]/[0.06] dark:bg-[#2DD4BF]/[0.08]'
-              : 'cursor-pointer border-[#0F141E]/20 dark:border-[#F4F6F9]/20 hover:border-[#0F766E]/65 dark:hover:border-[#2DD4BF]/60 bg-[#F6F7F9]/50 dark:bg-[#090B10]/30'
+              ? 'cursor-copy border-[#0F766E] dark:border-[#5EEAD4] bg-[#0F766E]/[0.08] dark:bg-[#2DD4BF]/[0.1] shadow-[inset_0_0_40px_rgba(45,212,191,0.12)]'
+              : 'cursor-pointer border-[#0B1120]/18 dark:border-white/16 hover:border-[#0F766E]/65 dark:hover:border-[#5EEAD4]/60 bg-white/35 dark:bg-[#090D16]/45 hover:bg-white/50 dark:hover:bg-[#0D1322]/60'
         }`}
       >
         <input
@@ -165,12 +165,12 @@ export function FileDropzoneIntake({
 
         <div
           aria-hidden="true"
-          className={`flex items-center justify-center rounded-[10px] border transition-transform duration-150 ${
-            compact ? 'w-11 h-11' : 'w-12 h-12'
+          className={`flex items-center justify-center rounded-[14px] border transition-all duration-200 ${
+            compact ? 'w-11 h-11' : 'w-14 h-14'
           } ${
             isDragActive
-              ? 'scale-105 bg-[#0F766E]/12 dark:bg-[#2DD4BF]/14 border-[#0F766E]/35 dark:border-[#2DD4BF]/35 text-[#0F766E] dark:text-[#2DD4BF]'
-              : 'bg-white dark:bg-[#161B25] border-[#0F141E]/12 dark:border-[#F4F6F9]/12 text-[#0F766E] dark:text-[#2DD4BF]'
+              ? 'scale-105 bg-[#0F766E]/15 dark:bg-[#2DD4BF]/18 border-[#0F766E]/45 dark:border-[#5EEAD4]/50 text-[#0F766E] dark:text-[#5EEAD4] shadow-[0_0_24px_rgba(45,212,191,0.28)]'
+              : 'bg-white/75 dark:bg-white/[0.06] border-[#0B1120]/10 dark:border-white/14 text-[#0F766E] dark:text-[#5EEAD4] shadow-[0_8px_24px_-8px_rgba(45,212,191,0.22)]'
           }`}
         >
           <FileUp className={compact ? 'w-5 h-5' : 'w-6 h-6'} />

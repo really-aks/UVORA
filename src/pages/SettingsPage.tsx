@@ -13,6 +13,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { type ChangeEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { usePageContextualAction } from '../app/providers/ContextualActionContext';
@@ -806,32 +807,45 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* Live Visual Workspace Preview Strip */}
-      <SurfaceCard variant="solid" className="p-4 sm:p-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+      {/* Crown-Jewel Top-Lit Active Workspace Profile Card */}
+      <SurfaceCard
+        variant="solid"
+        lit
+        accentEdge="aurora"
+        className="p-5 sm:p-6"
+      >
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
             <span
-              className="w-10 h-10 rounded-[13px] uv-accent-bg flex items-center justify-center shrink-0"
+              className="w-12 h-12 rounded-[16px] uv-accent-bg flex items-center justify-center shrink-0 shadow-[0_10px_28px_-8px_rgba(96,165,250,0.45)]"
               aria-hidden="true"
             >
-              <Sparkles className="w-4 h-4" />
+              <Sparkles className="w-5 h-5" />
             </span>
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="min-w-0 space-y-1">
+              <p className="uv-spec-label text-[#525D70] dark:text-[#94A3B8]">
                 Active Workspace Profile
               </p>
-              <p className="mt-0.5 text-sm font-semibold text-[#0A1124] dark:text-white truncate">
-                {resolvedTheme === 'dark' ? 'Midnight Aurora' : 'Daylight Crystal'} ·{' '}
-                {activeAccentMeta.label} · {settings.textScale}% Text ·{' '}
-                {settings.density === 'compact' ? 'Compact' : 'Comfortable'}
+              <p className="font-display text-lg sm:text-xl font-bold text-[#0B1120] dark:text-white truncate">
+                {resolvedTheme === 'dark' ? 'Midnight Aurora' : 'Daylight Crystal'} · {activeAccentMeta.label}
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-500 dark:text-slate-400 shrink-0">
-            <span>{settings.reducedGlass ? 'Solid surfaces' : 'Liquid Glass'}</span>
-            <span aria-hidden="true">·</span>
-            <span>{settings.reducedMotion === 'reduce' ? 'Reduced motion' : 'OS motion'}</span>
-            <span aria-hidden="true">·</span>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-mono text-[#46536B] dark:text-[#CBD5E1] shrink-0">
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/40"
+                style={{ backgroundColor: activeAccentMeta.swatch }}
+                aria-hidden="true"
+              />
+              <span>{settings.textScale}% scale</span>
+            </span>
+            <span aria-hidden="true" className="opacity-40">·</span>
+            <span>{settings.density === 'compact' ? 'Compact' : 'Comfortable'}</span>
+            <span aria-hidden="true" className="opacity-40">·</span>
+            <span>{settings.reducedGlass ? 'Solid' : 'Liquid Glass'}</span>
+            <span aria-hidden="true" className="opacity-40">·</span>
             <span className="capitalize">Dock: {settings.dockMode}</span>
           </div>
         </div>
@@ -904,33 +918,43 @@ export default function SettingsPage() {
         </section>
       ) : (
         <>
-          {/* Category Switcher */}
-          <div
-            role="tablist"
-            aria-label="Settings categories"
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"
-          >
-            {SECTIONS.map((sec) => {
-              const Icon = sec.icon;
-              const active = activeSection === sec.id;
-              return (
-                <button
-                  key={sec.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setActiveSection(sec.id)}
-                  className={`min-h-[42px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
-                    active
-                      ? 'uv-accent-bg'
-                      : 'surface-subtle text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{sec.label}</span>
-                </button>
-              );
-            })}
+          {/* Sticky Scrollable Pill Tab Switcher */}
+          <div className="sticky top-[62px] lg:top-[76px] z-20 -mx-1 px-1 py-1.5">
+            <div
+              role="tablist"
+              aria-label="Settings categories"
+              className="isolate inline-flex max-w-full items-center gap-1 p-1.5 rounded-full glass-lit uv-specular-top overflow-x-auto no-scrollbar"
+            >
+              {SECTIONS.map((sec) => {
+                const Icon = sec.icon;
+                const active = activeSection === sec.id;
+                return (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveSection(sec.id)}
+                    className={`relative min-h-[38px] px-4 rounded-full text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)] ${
+                      active
+                        ? 'text-white dark:text-[#05070C]'
+                        : 'text-[#394150] dark:text-[#CBD5E1] hover:bg-white/50 dark:hover:bg-white/[0.06] hover:text-[#0B1120] dark:hover:text-white'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="settings-tab-pill"
+                        transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-full uv-accent-bg shadow-[0_6px_18px_-6px_rgba(37,99,235,0.45)] z-0"
+                      />
+                    )}
+                    <Icon className="w-3.5 h-3.5 relative z-10" aria-hidden="true" />
+                    <span className="relative z-10">{sec.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* 1. APPEARANCE */}

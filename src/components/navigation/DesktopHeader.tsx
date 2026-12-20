@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, Search } from 'lucide-react';
+import { ArrowRight, ChevronDown, Search, Settings } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
@@ -150,25 +150,25 @@ export function DesktopHeader({
     <header
       ref={headerRef}
       onMouseLeave={scheduleClose}
-      className="hidden lg:block sticky top-0 z-40 w-full liquid-nav-bar"
+      className="hidden lg:block sticky top-0 z-40 w-full pt-3 px-6 pointer-events-none"
     >
-      <div className="w-full max-w-[1320px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
+      <div className="pointer-events-auto relative w-full max-w-[1260px] mx-auto h-14 px-3 rounded-full glass-lit uv-specular-top flex items-center justify-between gap-4">
         {/* Zone 1: Brand wordmark only — single clean line */}
         <Link
           to="/"
-          className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 rounded-lg py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
+          className="inline-flex items-center gap-2.5 pl-1.5 pr-4 border-r border-[#0B1120]/10 dark:border-white/10 whitespace-nowrap shrink-0 rounded-l-full py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
         >
-          <UvoraEmblem size={26} />
-          <span className="font-display text-[17px] font-bold tracking-[-0.02em] text-[#0F141E] dark:text-[#F4F6F9] whitespace-nowrap">
+          <UvoraEmblem size={24} />
+          <span className="font-display text-[16px] font-bold tracking-[-0.02em] text-[#0B1120] dark:text-[#F6F8FC] whitespace-nowrap">
             UVORA
           </span>
         </Link>
 
-        {/* Zone 2: 5 single-line primary links inside a Liquid Glass capsule */}
+        {/* Zone 2: 5 single-line primary links */}
         <nav
           data-no-ripple="true"
           aria-label="Primary navigation"
-          className="flex items-center gap-0.5 px-1.5 py-1 rounded-full glass-frosted"
+          className="flex items-center gap-0.5"
         >
           {PRIMARY_NAV.map((item) => {
             const isActive = activeId === item.id;
@@ -231,27 +231,38 @@ export function DesktopHeader({
           })}
         </nav>
 
-        {/* Zone 3: Single utility group — Search + Theme toggle */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Zone 3: Utility cluster separated by hairline divider — Search + Theme + Settings */}
+        <div className="flex items-center gap-1.5 pl-3 border-l border-[#0B1120]/10 dark:border-white/10 shrink-0">
           <button
             type="button"
             onClick={onOpenSearch}
             aria-label="Open universal search"
-            className="h-9 px-3.5 rounded-full glass-crystal glass-interactive inline-flex items-center gap-2.5 text-xs font-medium text-[#2E3748] dark:text-[#D1D8E6] hover:text-[#0F141E] dark:hover:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
+            className="h-9 px-3 rounded-full bg-white/50 dark:bg-white/[0.06] hover:bg-white/75 dark:hover:bg-white/[0.11] border border-[#0B1120]/10 dark:border-white/10 inline-flex items-center gap-2 text-xs font-medium text-[#2E3748] dark:text-[#E2E8F0] hover:text-[#0B1120] dark:hover:text-white whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
           >
-            <Search className="w-3.5 h-3.5 opacity-75 shrink-0" aria-hidden="true" />
+            <Search className="w-3.5 h-3.5 opacity-80 shrink-0" aria-hidden="true" />
             <span>Search</span>
-            <kbd className="font-mono text-[10px] text-[#525D70] dark:text-[#93A0B8] pl-1.5 border-l border-[#0F141E]/12 dark:border-[#F4F6F9]/16">
-              ⌘K
-            </kbd>
+            <kbd className="uv-kbd">⌘K</kbd>
           </button>
 
           <ThemeToggle
             theme={theme}
             onToggle={onToggleTheme}
             variant="icon"
-            className="!min-h-[36px] !min-w-[36px] !h-9 !w-9 rounded-full glass-crystal glass-interactive"
+            className="!min-h-[36px] !min-w-[36px] !h-9 !w-9 rounded-full !bg-white/45 dark:!bg-white/[0.05] hover:!bg-white/75 dark:hover:!bg-white/[0.11] !border-[#0B1120]/10 dark:!border-white/10"
           />
+
+          <Link
+            to="/settings"
+            aria-label="Settings"
+            title="Settings"
+            className={`h-9 w-9 rounded-full inline-flex items-center justify-center border transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)] ${
+              normalizePathname(pathname).startsWith('/settings')
+                ? 'bg-[var(--uvora-accent-soft)] border-[var(--uvora-accent)]/40 text-[var(--uvora-accent)]'
+                : 'bg-white/45 dark:bg-white/[0.05] border-[#0B1120]/10 dark:border-white/10 text-[#2E3748] dark:text-[#CBD5E1] hover:bg-white/75 dark:hover:bg-white/[0.11] hover:text-[#0B1120] dark:hover:text-white'
+            }`}
+          >
+            <Settings className="w-4 h-4" aria-hidden="true" />
+          </Link>
         </div>
       </div>
 
@@ -266,7 +277,7 @@ export function DesktopHeader({
               ? 'File Studio quick navigation'
               : 'Discover quick navigation'
           }
-          className="uv-panel absolute left-4 right-4 top-[calc(100%+8px)] max-w-[1272px] mx-auto rounded-[24px] glass-menu overflow-hidden"
+          className="pointer-events-auto uv-panel absolute left-6 right-6 top-[calc(100%+10px)] max-w-[1260px] mx-auto rounded-[24px] glass-menu uv-specular-top overflow-hidden"
         >
           <div className="w-full max-w-[1320px] mx-auto px-6 py-6">
             {openMenu === 'files' ? (

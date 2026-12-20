@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { EDITORIAL_MEDIA } from '../../assets/editorial';
 import { MetaLine } from '../../components/knowledge/KnowledgeShared';
 import { EditorialVisual } from '../../components/ui/EditorialVisual';
+import { SpotlightCard } from '../../components/ui/SpotlightCard';
 import { TECH_ARTICLES, TECH_TOPICS, getAuthorById } from '../../data/knowledge';
 import type { TechTopic } from '../../types/knowledge';
 
@@ -22,21 +23,13 @@ export default function TechIndexPage() {
   const rest = topic === 'all' ? filtered.slice(3) : filtered;
 
   return (
-    <div className="w-full space-y-10 pb-14">
-      {/* Editorial Coral Digital Magazine Masthead */}
-      <header className="border-b-2 border-[#0F141E] dark:border-[#F4F6F9] pb-6 space-y-3">
-        <p className="text-xs font-semibold text-[#C23B2B] dark:text-[#FB8072]">
-          UVORA Tech · Curated Editorial Magazine
-        </p>
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-          <div className="max-w-3xl space-y-2">
-            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#0F141E] dark:text-white leading-[1.04]">
-              Signal over noise in software, standards, and privacy.
-            </h1>
-            <p className="text-sm sm:text-base text-[#394150] dark:text-[#CBD2DE] leading-relaxed max-w-[62ch]">
-              Source-linked briefings separating confirmed facts from open questions. No recycled press releases or simulated live tickers.
-            </p>
-          </div>
+    <div className="w-full space-y-8 pb-12">
+      {/* Top-Lit Editorial Coral Digital Magazine Masthead */}
+      <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="uv-spec-label text-[#C23B2B] dark:text-[#FB8072]">
+            UVORA Tech · Curated Editorial Magazine
+          </p>
           <Link
             to="/editorial-policy"
             className="text-xs font-semibold text-[#C23B2B] dark:text-[#FB8072] uv-hairline-link shrink-0"
@@ -44,20 +37,28 @@ export default function TechIndexPage() {
             Editorial standards &amp; corrections
           </Link>
         </div>
+        <div className="max-w-3xl space-y-2">
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06] text-balance">
+            Signal over noise in software, standards, and privacy.
+          </h1>
+          <p className="text-sm sm:text-[15px] text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-[62ch]">
+            Source-linked briefings separating confirmed facts from open questions. No recycled press releases or simulated live tickers.
+          </p>
+        </div>
       </header>
 
-      {/* Topic Filter Rail */}
+      {/* Topic Filter Pill Rail */}
       <nav
         aria-label="Filter Tech topics"
-        className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"
+        className="rounded-[16px] glass-frosted p-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
       >
         <button
           type="button"
           onClick={() => setTopic('all')}
-          className={`min-h-[36px] px-3.5 rounded-[8px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+          className={`min-h-[36px] px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-all active:scale-[0.98] ${
             topic === 'all'
-              ? 'bg-[#C23B2B] dark:bg-[#FB8072] text-white dark:text-[#090B10] border-[#C23B2B] dark:border-[#FB8072]'
-              : 'bg-transparent text-[#394150] dark:text-[#CBD2DE] border-[#0F141E]/12 dark:border-[#F4F6F9]/12 hover:border-[#C23B2B]/50 dark:hover:border-[#FB8072]/50'
+              ? 'bg-[#C23B2B] dark:bg-[#FB8072] text-white dark:text-[#05070C] border-[#C23B2B] dark:border-[#FB8072] shadow-sm'
+              : 'bg-transparent text-[#334155] dark:text-[#CBD5E1] border-transparent hover:bg-[#0B1120]/[0.05] dark:hover:bg-white/[0.06]'
           }`}
         >
           All briefings ({TECH_ARTICLES.length})
@@ -67,10 +68,10 @@ export default function TechIndexPage() {
             key={t}
             type="button"
             onClick={() => setTopic(t)}
-            className={`min-h-[36px] px-3.5 rounded-[8px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+            className={`min-h-[36px] px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-all active:scale-[0.98] ${
               topic === t
-                ? 'bg-[#C23B2B] dark:bg-[#FB8072] text-white dark:text-[#090B10] border-[#C23B2B] dark:border-[#FB8072]'
-                : 'bg-transparent text-[#394150] dark:text-[#CBD2DE] border-[#0F141E]/12 dark:border-[#F4F6F9]/12 hover:border-[#C23B2B]/50 dark:hover:border-[#FB8072]/50'
+                ? 'bg-[#C23B2B] dark:bg-[#FB8072] text-white dark:text-[#05070C] border-[#C23B2B] dark:border-[#FB8072] shadow-sm'
+                : 'bg-transparent text-[#334155] dark:text-[#CBD5E1] border-transparent hover:bg-[#0B1120]/[0.05] dark:hover:bg-white/[0.06]'
             }`}
           >
             {t}
@@ -82,87 +83,116 @@ export default function TechIndexPage() {
       {lead && (
         <section
           aria-label="Featured briefings"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 border-b border-[#0F141E]/12 dark:border-[#F4F6F9]/12 pb-10 items-stretch"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
         >
-          <article className="lg:col-span-7 group space-y-4">
-            <Link
-              to={`/tech/${lead.slug}`}
-              className="block rounded-[12px] overflow-hidden border border-[#0F141E]/10 dark:border-[#F4F6F9]/10"
-            >
-              <EditorialVisual
-                src={EDITORIAL_MEDIA.techMasthead}
-                alt="Optical glass prism refracting warm coral light inside a dark matte observatory"
-                aspectClass="aspect-[16/9]"
-                imgClassName="group-hover:scale-[1.025]"
-                priority
-              />
-            </Link>
-            <MetaLine
-              items={[lead.topic, lead.articleType, lead.publishedDisplay]}
-              className="text-[#C23B2B] dark:text-[#FB8072]"
-            />
-            <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0F141E] dark:text-white leading-[1.1]">
-              <Link
-                to={`/tech/${lead.slug}`}
-                className="hover:text-[#C23B2B] dark:hover:text-[#FB8072] transition-colors"
-              >
-                {lead.headline}
-              </Link>
-            </h2>
-            <p className="text-base text-[#394150] dark:text-[#CBD2DE] leading-relaxed max-w-[65ch]">
-              {lead.dek}
-            </p>
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-xs text-[#5B6475] dark:text-[#8D97A8]">
-              <span>By {getAuthorById(lead.authorId).name}</span>
-              <Link
-                to={`/tech/${lead.slug}`}
-                className="inline-flex items-center gap-1.5 font-semibold text-[#C23B2B] dark:text-[#FB8072] uv-hairline-link"
-              >
-                <span>Read briefing</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </article>
-
-          <div className="lg:col-span-5 divide-y divide-[#0F141E]/12 dark:divide-[#F4F6F9]/12 border-t lg:border-t-0 lg:border-l border-[#0F141E]/12 dark:border-[#F4F6F9]/12 lg:pl-8 flex flex-col justify-between">
-            {secondary.map((art) => (
-              <article key={art.id} className="py-6 first:pt-6 lg:first:pt-0 last:pb-0 space-y-2.5 flex-1 flex flex-col justify-center">
+          <SpotlightCard
+            spotColor="rgba(251, 128, 114, 0.16)"
+            className="lg:col-span-7 p-5 sm:p-6 group"
+          >
+            <article className="h-full flex flex-col justify-between gap-4">
+              <div className="space-y-4">
+                <Link
+                  to={`/tech/${lead.slug}`}
+                  className="block rounded-[14px] overflow-hidden border border-[#0B1120]/10 dark:border-white/10"
+                >
+                  <EditorialVisual
+                    src={EDITORIAL_MEDIA.techMasthead}
+                    alt="Optical glass prism refracting warm coral light inside a dark matte observatory"
+                    aspectClass="aspect-[16/9]"
+                    imgClassName="group-hover:scale-[1.03] transition-transform duration-500"
+                    priority
+                  />
+                </Link>
                 <MetaLine
-                  items={[art.topic, art.articleType, art.publishedDisplay]}
+                  items={[lead.topic, lead.articleType, lead.publishedDisplay]}
                   className="text-[#C23B2B] dark:text-[#FB8072]"
                 />
-                <h3 className="font-display text-xl sm:text-2xl font-bold text-[#0F141E] dark:text-white leading-snug">
+                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#0B1120] dark:text-white leading-[1.12]">
                   <Link
-                    to={`/tech/${art.slug}`}
+                    to={`/tech/${lead.slug}`}
                     className="hover:text-[#C23B2B] dark:hover:text-[#FB8072] transition-colors"
                   >
-                    {art.headline}
+                    {lead.headline}
                   </Link>
-                </h3>
-                <p className="text-sm text-[#5B6475] dark:text-[#8D97A8] leading-relaxed line-clamp-3">
-                  {art.dek}
+                </h2>
+                <p className="text-sm sm:text-[15px] text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-[65ch]">
+                  {lead.dek}
                 </p>
-                <p className="text-xs text-[#5B6475] dark:text-[#8D97A8]">
-                  By {getAuthorById(art.authorId).name}
-                </p>
-              </article>
+              </div>
+              <div className="pt-3 border-t border-[#0B1120]/8 dark:border-white/8 flex flex-wrap items-center justify-between gap-3 text-xs text-[#525D70] dark:text-[#94A3B8]">
+                <span>By {getAuthorById(lead.authorId).name}</span>
+                <Link
+                  to={`/tech/${lead.slug}`}
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#C23B2B] dark:text-[#FB8072] uv-hairline-link"
+                >
+                  <span>Read briefing</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </article>
+          </SpotlightCard>
+
+          <div className="lg:col-span-5 flex flex-col gap-5">
+            {secondary.map((art) => (
+              <SpotlightCard
+                key={art.id}
+                spotColor="rgba(251, 128, 114, 0.14)"
+                interactive
+                className="flex-1 p-5 sm:p-6"
+              >
+                <article className="h-full flex flex-col justify-between gap-3">
+                  <div className="space-y-2.5">
+                    <MetaLine
+                      items={[art.topic, art.articleType, art.publishedDisplay]}
+                      className="text-[#C23B2B] dark:text-[#FB8072]"
+                    />
+                    <h3 className="font-display text-xl font-bold text-[#0B1120] dark:text-white leading-snug">
+                      <Link
+                        to={`/tech/${art.slug}`}
+                        className="hover:text-[#C23B2B] dark:hover:text-[#FB8072] transition-colors"
+                      >
+                        {art.headline}
+                      </Link>
+                    </h3>
+                    <p className="text-sm text-[#46536B] dark:text-[#94A3B8] leading-relaxed line-clamp-3">
+                      {art.dek}
+                    </p>
+                  </div>
+                  <div className="pt-2 border-t border-[#0B1120]/8 dark:border-white/8 flex items-center justify-between gap-2 text-xs text-[#525D70] dark:text-[#94A3B8]">
+                    <span>By {getAuthorById(art.authorId).name}</span>
+                    <Link
+                      to={`/tech/${art.slug}`}
+                      className="inline-flex items-center gap-1 font-semibold text-[#C23B2B] dark:text-[#FB8072] hover:underline underline-offset-4"
+                    >
+                      <span>Open</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </article>
+              </SpotlightCard>
             ))}
           </div>
         </section>
       )}
 
-      {/* Tier 3: Editorial Ledger Rows */}
-      <section aria-label="Briefing archive" className="space-y-4">
-        <h2 className="text-xs font-semibold text-[#5B6475] dark:text-[#8D97A8]">
-          {topic === 'all' ? 'More Published Briefings' : topic}
-        </h2>
-        <div className="divide-y divide-[#0F141E]/10 dark:divide-[#F4F6F9]/10 border-t border-b border-[#0F141E]/14 dark:border-[#F4F6F9]/14">
+      {/* Tier 3: Glass Editorial Archive Ledger */}
+      <section aria-label="Briefing archive" className="space-y-3.5">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="uv-spec-label text-[#525D70] dark:text-[#94A3B8]">
+            {topic === 'all' ? 'More Published Briefings' : topic}
+          </h2>
+          <span className="font-mono text-xs tabular-nums text-[#525D70] dark:text-[#94A3B8]">
+            {rest.length} {rest.length === 1 ? 'entry' : 'entries'}
+          </span>
+        </div>
+
+        <div className="rounded-[20px] glass-frosted divide-y divide-[#0B1120]/8 dark:divide-white/8 overflow-hidden">
           {rest.map((art) => (
             <article
               key={art.id}
-              className="py-5 grid grid-cols-1 md:grid-cols-12 gap-3 items-baseline hover:bg-[#C23B2B]/[0.02] dark:hover:bg-[#FB8072]/[0.025] -mx-2 px-2 transition-colors"
+              className="p-5 sm:px-6 grid grid-cols-1 md:grid-cols-12 gap-3 items-baseline hover:bg-[#C23B2B]/[0.03] dark:hover:bg-[#FB8072]/[0.035] transition-colors"
             >
-              <p className="md:col-span-2 font-mono text-xs tabular-nums text-[#5B6475] dark:text-[#8D97A8]">
+              <p className="md:col-span-2 font-mono text-xs tabular-nums text-[#525D70] dark:text-[#94A3B8]">
                 {art.publishedDisplay}
               </p>
               <div className="md:col-span-8 space-y-1">
@@ -170,7 +200,7 @@ export default function TechIndexPage() {
                   items={[art.topic, art.articleType]}
                   className="text-[#C23B2B] dark:text-[#FB8072]"
                 />
-                <h3 className="font-display text-lg font-bold text-[#0F141E] dark:text-white">
+                <h3 className="font-display text-lg font-bold text-[#0B1120] dark:text-white">
                   <Link
                     to={`/tech/${art.slug}`}
                     className="hover:text-[#C23B2B] dark:hover:text-[#FB8072] transition-colors"
@@ -178,14 +208,14 @@ export default function TechIndexPage() {
                     {art.headline}
                   </Link>
                 </h3>
-                <p className="text-sm text-[#5B6475] dark:text-[#8D97A8] leading-relaxed max-w-[65ch]">
+                <p className="text-sm text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-[65ch]">
                   {art.dek}
                 </p>
               </div>
               <div className="md:col-span-2 md:flex md:justify-end">
                 <Link
                   to={`/tech/${art.slug}`}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#C23B2B] dark:text-[#FB8072] uv-hairline-link"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#C23B2B] dark:text-[#FB8072] uv-hairline-link whitespace-nowrap"
                 >
                   <span>Open</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

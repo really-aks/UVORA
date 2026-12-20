@@ -149,9 +149,9 @@ export function UniversalSearchModal({
     >
       {/* Crystal Spotlight Command Header */}
       <div className="px-4 sm:px-5 pt-3 sm:pt-4 pb-3.5 border-b border-slate-200 dark:border-white/10">
-        <div className="flex items-center gap-3 rounded-[10px] px-3.5 border border-slate-300 dark:border-white/15 bg-[#F6F7F9] dark:bg-[#090B10] focus-within:ring-2 focus-within:ring-[#6D28D9]/40 dark:focus-within:ring-[#A78BFA]/45 transition-shadow">
+        <div className="flex items-center gap-3 rounded-[14px] px-3.5 border border-[#0B1120]/12 dark:border-white/14 bg-white/65 dark:bg-[#05070C]/65 uv-command-ring">
           <Search
-            className="w-4 h-4 text-[#6D28D9] dark:text-[#A78BFA] shrink-0"
+            className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0"
             aria-hidden="true"
           />
           <input
@@ -193,7 +193,7 @@ export function UniversalSearchModal({
         <div
           role="tablist"
           aria-label="Filter search by section"
-          className="mt-3 flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5"
+          className="isolate mt-3 flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5"
         >
           {SEARCH_SCOPES.map((item) => {
             const isSelected = scope === item.id;
@@ -209,10 +209,10 @@ export function UniversalSearchModal({
                   setScope(item.id);
                   setHighlightedIndex(0);
                 }}
-                className={`relative min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-[8px] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9] ${
+                className={`relative min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-full inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9] ${
                   isSelected
-                    ? 'text-[#0F141E] dark:text-[#F4F6F9] font-semibold'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0F141E] dark:hover:text-white hover:bg-slate-900/5 dark:hover:bg-white/6'
+                    ? 'text-[#0B1120] dark:text-white font-semibold'
+                    : 'text-[#525D70] dark:text-[#CBD5E1] hover:text-[#0B1120] dark:hover:text-white hover:bg-[#0B1120]/5 dark:hover:bg-white/6'
                 }`}
               >
                 {isSelected && (
@@ -220,20 +220,20 @@ export function UniversalSearchModal({
                     layoutId="search-scope-active"
                     transition={SCOPE_SPRING}
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-[8px] border border-[#6D28D9]/30 dark:border-[#A78BFA]/35 bg-[#6D28D9]/10 dark:bg-[#A78BFA]/12 -z-10"
+                    className="absolute inset-0 rounded-full border border-[#2563EB]/30 dark:border-[#60A5FA]/35 bg-[#2563EB]/10 dark:bg-[#60A5FA]/14 z-0"
                   />
                 )}
                 {ScopeIcon && (
                   <ScopeIcon
-                    className={`w-3.5 h-3.5 shrink-0 ${
+                    className={`relative z-10 w-3.5 h-3.5 shrink-0 ${
                       isSelected
                         ? visual?.accentText
-                        : 'text-slate-500 dark:text-slate-400'
+                        : 'text-[#64748B] dark:text-[#94A3B8]'
                     }`}
                     aria-hidden="true"
                   />
                 )}
-                <span>{item.label}</span>
+                <span className="relative z-10">{item.label}</span>
               </button>
             );
           })}
@@ -417,18 +417,18 @@ export function UniversalSearchModal({
       </div>
 
       {/* Spotlight Footer Hints & Open Full /search Link */}
-      <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-t border-slate-900/10 dark:border-white/10 bg-slate-100/60 dark:bg-slate-950/60 text-xs text-slate-600 dark:text-slate-400 pb-safe">
+      <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-t border-[#0B1120]/8 dark:border-white/10 bg-[#EFF4FC]/70 dark:bg-[#05070C]/60 text-xs text-[#525D70] dark:text-[#94A3B8] pb-safe">
         <div className="hidden sm:flex items-center gap-4">
-          <span>
-            <kbd className="font-mono text-[11px] text-slate-800 dark:text-slate-200">↑↓</kbd>{' '}
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="uv-kbd">↑↓</kbd>{' '}
             Navigate
           </span>
-          <span>
-            <kbd className="font-mono text-[11px] text-slate-800 dark:text-slate-200">Enter</kbd>{' '}
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="uv-kbd">Enter</kbd>{' '}
             Open
           </span>
-          <span>
-            <kbd className="font-mono text-[11px] text-slate-800 dark:text-slate-200">Esc</kbd>{' '}
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="uv-kbd">Esc</kbd>{' '}
             Close
           </span>
         </div>

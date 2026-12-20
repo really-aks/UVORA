@@ -166,12 +166,12 @@
 .dark {
   color-scheme: dark;
 
-  /* Deep Translucent Obsidian Liquid Atmosphere & Ink */
-  --uvora-canvas: #050814;
-  --uvora-surface-solid: rgba(18, 28, 52, 0.28);
-  --uvora-surface-solid-opaque: #0f1628;
-  --uvora-surface-subtle: rgba(255, 255, 255, 0.06);
-  --uvora-surface-elevated: rgba(24, 36, 64, 0.4);
+  /* Midnight Aurora Obsidian Atmosphere & Elevated Lit Glass Ink */
+  --uvora-canvas: #05070c;
+  --uvora-surface-solid: rgba(15, 19, 30, 0.62);
+  --uvora-surface-solid-opaque: #0e121d;
+  --uvora-surface-subtle: rgba(15, 19, 30, 0.42);
+  --uvora-surface-elevated: rgba(20, 26, 42, 0.72);
   --uvora-ink: #f6f8fc;
   --uvora-ink-secondary: #d8e0ee;
   --uvora-ink-muted: #9aa9c4;
@@ -214,21 +214,21 @@
     inset 1px 0 0 rgba(255, 255, 255, 0.16);
 
   --glass-frosted-bg: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.1) 0%,
-    rgba(12, 18, 34, 0.2) 100%
+    180deg,
+    rgba(20, 26, 42, 0.66) 0%,
+    rgba(12, 16, 26, 0.56) 100%
   );
-  --glass-frosted-bg-hover: rgba(255, 255, 255, 0.14);
-  --glass-frosted-border: rgba(255, 255, 255, 0.18);
-  --glass-frosted-border-hover: rgba(255, 255, 255, 0.34);
+  --glass-frosted-bg-hover: rgba(24, 31, 49, 0.74);
+  --glass-frosted-border: rgba(255, 255, 255, 0.09);
+  --glass-frosted-border-hover: rgba(255, 255, 255, 0.2);
   --glass-frosted-shadow:
-    0 14px 32px -18px rgba(0, 0, 0, 0.8),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    0 16px 38px -20px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03);
   --glass-frosted-shadow-hover:
-    0 22px 44px -20px rgba(0, 0, 0, 0.9),
-    0 0 28px -10px rgba(56, 189, 248, 0.26),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.36);
+    0 24px 50px -20px rgba(0, 0, 0, 0.92),
+    0 0 32px -12px rgba(96, 165, 250, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
 
   --glass-tinted-bg: linear-gradient(
     145deg,
@@ -1047,6 +1047,19 @@ main textarea:not(.bg-transparent) {
    SETTINGS RUNTIME HOOKS (Driven live by SettingsContext)
    ========================================================================== */
 
+:root[data-accent="aurora-blue"] {
+  --uvora-accent: #2563eb;
+  --uvora-accent-hover: #1d4ed8;
+  --uvora-accent-soft: rgba(37, 99, 235, 0.12);
+  --uvora-accent-ring: #2563eb;
+}
+.dark[data-accent="aurora-blue"] {
+  --uvora-accent: #60a5fa;
+  --uvora-accent-hover: #93c5fd;
+  --uvora-accent-soft: rgba(96, 165, 250, 0.16);
+  --uvora-accent-ring: #60a5fa;
+}
+
 :root[data-accent="violet"] {
   --uvora-accent: #6d28d9;
   --uvora-accent-hover: #5b21b6;
@@ -1139,6 +1152,7 @@ main textarea:not(.bg-transparent) {
 :root[data-glass="reduced"] .glass-tinted,
 :root[data-glass="reduced"] .glass-deep,
 :root[data-glass="reduced"] .glass-ambient,
+:root[data-glass="reduced"] .glass-lit,
 :root[data-glass="reduced"] .glass-lens,
 :root[data-glass="reduced"] .glass-menu,
 :root[data-glass="reduced"] .glass-dock-shell,
@@ -1166,6 +1180,10 @@ main textarea:not(.bg-transparent) {
 :root[data-glass="reduced"] .uv-caustic-orb {
   opacity: 0.14;
 }
+:root[data-glass="reduced"] .glass-spotlight::before,
+:root[data-glass="reduced"] .uv-specular-top::after {
+  display: none !important;
+}
 
 :root[data-contrast="high"] {
   --uvora-surface-border: rgba(15, 20, 30, 0.36);
@@ -1183,6 +1201,16 @@ main textarea:not(.bg-transparent) {
   --glass-deep-border: rgba(244, 246, 249, 0.42);
   --glass-lens-bg: rgba(167, 139, 250, 0.26);
   --glass-lens-border: #ddd6fe;
+}
+:root[data-contrast="high"] .glass-lit,
+:root[data-contrast="high"] .glass-frosted,
+:root[data-contrast="high"] .uv-kbd {
+  border-color: rgba(15, 20, 30, 0.42) !important;
+}
+.dark[data-contrast="high"] .glass-lit,
+.dark[data-contrast="high"] .glass-frosted,
+.dark[data-contrast="high"] .uv-kbd {
+  border-color: rgba(244, 246, 249, 0.42) !important;
 }
 
 :root[data-focus="enhanced"] *:focus-visible {
@@ -1323,12 +1351,12 @@ main textarea:not(.bg-transparent) {
 }
 
 .pb-mobile-nav-safe {
-  padding-bottom: calc(6.95rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(7.15rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 768px) {
   .pb-mobile-nav-safe {
-    padding-bottom: calc(7.75rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(7.85rem + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -1336,6 +1364,211 @@ main textarea:not(.bg-transparent) {
   .pb-mobile-nav-safe {
     padding-bottom: 0;
   }
+}
+
+/* ==========================================================================
+   MASTER REDESIGN — TOP-LIT SPECULAR GLASS, SPOTLIGHT GLOW & SWISS METADATA
+   ========================================================================== */
+
+.glass-lit {
+  position: relative;
+  background:
+    radial-gradient(
+      90% 55% at 50% 0%,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(255, 255, 255, 0.24) 48%,
+      rgba(235, 243, 255, 0.14) 100%
+    );
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow:
+    0 20px 52px -24px rgba(15, 28, 60, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.04);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+}
+
+.dark .glass-lit {
+  background:
+    radial-gradient(
+      85% 52% at 50% -6%,
+      rgba(125, 162, 255, 0.16) 0%,
+      rgba(167, 139, 250, 0.06) 36%,
+      rgba(15, 19, 30, 0.68) 78%
+    ),
+    rgba(13, 17, 27, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 24px 60px -24px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+}
+
+/* Pointer-tracking radial spotlight glow for bento & featured workspace cards */
+.glass-spotlight {
+  position: relative;
+  overflow: hidden;
+  --mx: 50%;
+  --my: 0%;
+  --spot-color: rgba(96, 165, 250, 0.16);
+}
+
+.glass-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: radial-gradient(
+    420px circle at var(--mx) var(--my),
+    var(--spot-color),
+    transparent 62%
+  );
+  z-index: 1;
+}
+
+.glass-spotlight:hover::before,
+.glass-spotlight:focus-within::before {
+  opacity: 1;
+}
+
+.uv-spec-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.aurora-text {
+  background: linear-gradient(
+    115deg,
+    #2563eb 0%,
+    #6d28d9 48%,
+    #0f766e 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dark .aurora-text {
+  background: linear-gradient(
+    115deg,
+    #93c5fd 0%,
+    #c4b5fd 48%,
+    #5eead4 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Subtle top specular gradient border for flagship cards */
+.uv-specular-top {
+  position: relative;
+}
+.uv-specular-top::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.85) 50%,
+    transparent 100%
+  );
+}
+.dark .uv-specular-top::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 100%
+  );
+}
+
+.uv-kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  padding: 0.25rem 0.42rem;
+  border-radius: 6px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.55);
+  color: #394150;
+}
+
+.dark .uv-kbd {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #cbd5e1;
+}
+
+/* Glowing hero command search focus state */
+.uv-command-ring {
+  transition:
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+.uv-command-ring:focus-within {
+  border-color: rgba(37, 99, 235, 0.45);
+  box-shadow:
+    0 20px 48px -18px rgba(37, 99, 235, 0.28),
+    0 0 0 3px rgba(37, 99, 235, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.dark .uv-command-ring:focus-within {
+  border-color: rgba(96, 165, 250, 0.42);
+  box-shadow:
+    0 24px 56px -18px rgba(59, 130, 246, 0.3),
+    0 0 0 3px rgba(96, 165, 250, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Subtle architectural dot grid veil for spec-sheet showcase panels */
+.uv-arch-grid {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.dark .uv-arch-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-spotlight::before {
+    transition: none;
+  }
+  .glass-interactive {
+    transition: none;
+  }
+  .glass-interactive:hover,
+  .glass-interactive:active {
+    transform: none;
+  }
+}
+
+:root[data-motion="reduced"] .glass-spotlight::before,
+:root[data-motion="reduced"] .glass-interactive {
+  transition: none !important;
+}
+:root[data-motion="reduced"] .glass-interactive:hover,
+:root[data-motion="reduced"] .glass-interactive:active {
+  transform: none !important;
 }
 
 .no-scrollbar::-webkit-scrollbar {

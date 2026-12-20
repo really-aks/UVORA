@@ -102,23 +102,23 @@ export default function SearchPage() {
   }, [allMatches]);
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-8 pb-12">
-      <header className="space-y-2 pb-5 border-b border-[#0F141E]/12 dark:border-[#F4F6F9]/12">
-        <p className="text-xs font-semibold text-[#6D28D9] dark:text-[#A78BFA]">
+    <div className="w-full max-w-4xl mx-auto space-y-7 pb-12">
+      <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-2">
+        <p className="uv-spec-label text-[#6D28D9] dark:text-[#A78BFA]">
           Universal Index
         </p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0F141E] dark:text-white">
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06]">
           Search UVORA
         </h1>
-        <p className="text-sm text-[#5B6475] dark:text-[#8D97A8]">
+        <p className="text-sm text-[#46536B] dark:text-[#94A3B8]">
           Instant client-side index across File Studio tools, Discover profiles, How-To guides, Tech briefings, and Explainers.
         </p>
       </header>
 
       <section aria-label="Search controls" className="space-y-4">
-        <div className="relative">
+        <div className="relative rounded-[18px] glass-lit uv-command-ring">
           <Search
-            className="w-5 h-5 text-[#5B6475] dark:text-[#8D97A8] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-5 h-5 text-[#2563EB] dark:text-[#60A5FA] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -127,14 +127,14 @@ export default function SearchPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search tools, formats, tutorials, tech briefings, or concepts…"
             aria-label="Search all UVORA sections"
-            className="w-full min-h-[52px] pl-12 pr-12 rounded-[10px] bg-white dark:bg-[#11151D] border border-[#0F141E]/16 dark:border-[#F4F6F9]/16 text-base text-[#0F141E] dark:text-white placeholder:text-[#5B6475] dark:placeholder:text-[#8D97A8] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
+            className="w-full min-h-[54px] pl-12 pr-12 rounded-[18px] bg-transparent text-base text-[#0B1120] dark:text-white placeholder:text-[#525D70] dark:placeholder:text-[#64748B] focus:outline-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[38px] min-w-[38px] rounded-[8px] flex items-center justify-center text-[#5B6475] hover:text-[#0F141E] dark:hover:text-white cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[38px] min-w-[38px] rounded-full flex items-center justify-center text-[#525D70] dark:text-[#94A3B8] hover:text-[#0B1120] dark:hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -144,7 +144,7 @@ export default function SearchPage() {
         <div
           role="tablist"
           aria-label="Filter results by section"
-          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"
+          className="rounded-[16px] glass-frosted p-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
         >
           {KIND_FILTERS.map((f) => {
             const active = kind === f.id;
@@ -156,10 +156,10 @@ export default function SearchPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setKind(f.id)}
-                className={`min-h-[36px] px-3.5 rounded-[8px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors tabular-nums ${
+                className={`min-h-[34px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-all active:scale-[0.98] tabular-nums ${
                   active
-                    ? f.activeClass
-                    : 'bg-transparent text-[#394150] dark:text-[#CBD2DE] border-[#0F141E]/12 dark:border-[#F4F6F9]/12 hover:border-[#0F141E]/30 dark:hover:border-[#F4F6F9]/30'
+                    ? `${f.activeClass} shadow-sm`
+                    : 'bg-transparent text-[#334155] dark:text-[#CBD5E1] border-transparent hover:bg-[#0B1120]/[0.05] dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {f.label} ({count})
@@ -169,14 +169,14 @@ export default function SearchPage() {
         </div>
 
         {!query.trim() && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#5B6475] dark:text-[#8D97A8]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-[#525D70] dark:text-[#94A3B8] px-1">
             <span>Suggested:</span>
             {QUICK_TERMS.map((term) => (
               <button
                 key={term}
                 type="button"
                 onClick={() => setQuery(term)}
-                className="font-medium text-[#0F141E] dark:text-[#F4F6F9] hover:text-[#6D28D9] dark:hover:text-[#A78BFA] uv-hairline-link cursor-pointer"
+                className="font-medium text-[#0B1120] dark:text-[#F1F5F9] hover:text-[#2563EB] dark:hover:text-[#60A5FA] uv-hairline-link cursor-pointer"
               >
                 {term}
               </button>
@@ -186,17 +186,17 @@ export default function SearchPage() {
       </section>
 
       <section aria-label="Search results" className="space-y-3">
-        <p className="text-xs font-mono tabular-nums text-[#5B6475] dark:text-[#8D97A8]">
+        <p className="text-xs font-mono tabular-nums text-[#525D70] dark:text-[#94A3B8] px-1">
           {filtered.length} {filtered.length === 1 ? 'result' : 'results'}
           {query.trim() ? ` for “${query.trim()}”` : ''}
         </p>
 
         {filtered.length === 0 ? (
-          <div className="rounded-[12px] border border-[#0F141E]/12 dark:border-[#F4F6F9]/12 bg-white dark:bg-[#11151D] p-10 text-center space-y-3">
-            <h2 className="font-display text-lg font-bold text-[#0F141E] dark:text-white">
+          <div className="rounded-[20px] glass-lit uv-specular-top p-10 text-center space-y-3">
+            <h2 className="font-display text-lg font-bold text-[#0B1120] dark:text-white">
               No results matched “{query.trim()}”
             </h2>
-            <p className="text-sm text-[#5B6475] dark:text-[#8D97A8]">
+            <p className="text-sm text-[#46536B] dark:text-[#94A3B8]">
               Try a broader term or switch the section filter back to All.
             </p>
             <button
@@ -205,20 +205,20 @@ export default function SearchPage() {
                 setQuery('');
                 setKind('all');
               }}
-              className="min-h-[40px] px-4 rounded-[8px] bg-[#0F141E] dark:bg-white text-white dark:text-[#090B10] text-xs font-semibold cursor-pointer"
+              className="min-h-[40px] px-5 rounded-full bg-[#0B1120] dark:bg-white text-white dark:text-[#05070C] text-xs font-semibold cursor-pointer hover:opacity-92 transition-opacity"
             >
               Reset search
             </button>
           </div>
         ) : (
-          <ul className="divide-y divide-[#0F141E]/10 dark:divide-[#F4F6F9]/10 border-t border-b border-[#0F141E]/12 dark:border-[#F4F6F9]/12">
+          <ul className="rounded-[20px] glass-frosted divide-y divide-[#0B1120]/8 dark:divide-white/8 overflow-hidden">
             {filtered.map((item) => {
               const style = KIND_LABELS[item.kind];
               return (
                 <li key={item.id}>
                   <Link
                     to={item.path}
-                    className="group py-4 flex items-start justify-between gap-4 hover:bg-[#0F141E]/[0.025] dark:hover:bg-white/[0.03] -mx-2 px-2 rounded-[8px] transition-colors"
+                    className="group p-4 sm:px-5 flex items-start justify-between gap-4 hover:bg-[#0B1120]/[0.03] dark:hover:bg-white/[0.035] transition-colors"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
@@ -227,15 +227,15 @@ export default function SearchPage() {
                         </span>
                         <MetaLine items={[item.categoryLabel, item.meta]} />
                       </div>
-                      <h2 className="font-display text-lg font-bold text-[#0F141E] dark:text-white group-hover:underline underline-offset-4">
+                      <h2 className="font-display text-lg font-bold text-[#0B1120] dark:text-white group-hover:underline underline-offset-4">
                         {item.title}
                       </h2>
-                      <p className="text-sm text-[#5B6475] dark:text-[#8D97A8] leading-relaxed line-clamp-2 max-w-[65ch]">
+                      <p className="text-sm text-[#46536B] dark:text-[#94A3B8] leading-relaxed line-clamp-2 max-w-[65ch]">
                         {item.summary}
                       </p>
                     </div>
                     <ArrowRight
-                      className="w-4 h-4 shrink-0 mt-1.5 text-[#5B6475] dark:text-[#8D97A8] group-hover:text-[#0F141E] dark:group-hover:text-white group-hover:translate-x-0.5 transition-all"
+                      className="w-4 h-4 shrink-0 mt-1.5 text-[#64748B] group-hover:text-[#0B1120] dark:group-hover:text-white group-hover:translate-x-0.5 transition-all"
                       aria-hidden="true"
                     />
                   </Link>

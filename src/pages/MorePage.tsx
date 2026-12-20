@@ -165,26 +165,26 @@ export default function MorePage() {
   const { settings, updateSetting } = useSettings();
 
   return (
-    <div className="w-full max-w-3xl space-y-8 pb-12 uv-enter">
-      <header className="border-t-2 border-[#6D28D9] dark:border-[#A78BFA] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-5 space-y-1.5">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6D28D9] dark:text-[#A78BFA]">
-          Directory
+    <div className="w-full max-w-4xl space-y-7 pb-12 uv-enter">
+      <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-2">
+        <p className="uv-spec-label text-[#6D28D9] dark:text-[#A78BFA]">
+          Platform Directory
         </p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9]">
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06]">
           More
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-[#46536B] dark:text-[#94A3B8] max-w-xl">
           Browse every destination across UVORA, adjust appearance, or review editorial and privacy policies.
         </p>
       </header>
 
-      <section className="rounded-[10px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11151E] p-4 sm:p-5 space-y-3">
+      <section className="rounded-[20px] glass-lit uv-specular-top p-4 sm:p-5 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-sm font-bold text-[#0F141E] dark:text-[#F4F6F9]">
+            <h2 className="font-display text-sm font-bold text-[#0B1120] dark:text-white">
               Appearance
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#525D70] dark:text-[#94A3B8]">
               Saved locally in this browser.
             </p>
           </div>
@@ -211,10 +211,10 @@ export default function MorePage() {
                 role="radio"
                 aria-checked={active}
                 onClick={() => updateSetting('themePreference', opt.id)}
-                className={`min-h-[42px] px-3 rounded-[8px] inline-flex items-center justify-center gap-2 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9] ${
+                className={`min-h-[42px] px-3 rounded-full inline-flex items-center justify-center gap-2 text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9] ${
                   active
-                    ? 'bg-[#6D28D9] dark:bg-[#A78BFA] text-white dark:text-[#090B10]'
-                    : 'border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-white/25'
+                    ? 'bg-[#6D28D9] dark:bg-[#A78BFA] text-white dark:text-[#05070C] shadow-sm'
+                    : 'bg-white/50 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-[#334155] dark:text-[#CBD5E1] hover:border-[#0B1120]/25 dark:hover:border-white/25'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -227,36 +227,36 @@ export default function MorePage() {
 
       {MORE_GROUPS.map((group) => (
         <section key={group.title} aria-label={group.title} className="space-y-2.5">
-          <h2 className="px-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+          <h2 className="px-1 uv-spec-label text-[#525D70] dark:text-[#94A3B8]">
             {group.title}
           </h2>
 
-          <div className="rounded-[10px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11151E] divide-y divide-slate-200 dark:divide-white/10 overflow-hidden">
+          <div className="rounded-[20px] glass-frosted divide-y divide-[#0B1120]/8 dark:divide-white/8 overflow-hidden">
             {group.items.map((item) => {
               const Icon = item.icon;
               return (
                 <Link
                   key={item.to}
                   to={item.to}
-                  className="group min-h-[60px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-900/[0.025] dark:hover:bg-white/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#6D28D9]"
+                  className="group min-h-[62px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-[#0B1120]/[0.03] dark:hover:bg-white/[0.035] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#6D28D9]"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <span
-                      className={`w-9 h-9 rounded-[8px] border border-slate-200 dark:border-white/10 bg-[#F6F7F9] dark:bg-[#090B10] flex items-center justify-center shrink-0 ${item.accent}`}
+                      className={`w-9 h-9 rounded-[11px] border border-[#0B1120]/10 dark:border-white/12 bg-white/60 dark:bg-white/[0.05] flex items-center justify-center shrink-0 transition-transform group-hover:scale-[1.04] ${item.accent}`}
                     >
                       <Icon className="w-4 h-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-[#0F141E] dark:text-[#F4F6F9] truncate">
+                      <div className="text-sm font-semibold text-[#0B1120] dark:text-white truncate">
                         {item.label}
                       </div>
-                      <div className="text-xs text-slate-600 dark:text-slate-400 line-clamp-1 mt-0.5">
+                      <div className="text-xs text-[#46536B] dark:text-[#94A3B8] line-clamp-1 mt-0.5">
                         {item.description}
                       </div>
                     </div>
                   </div>
                   <ChevronRight
-                    className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0 group-hover:translate-x-0.5 transition-transform"
+                    className="w-4 h-4 text-[#64748B] dark:text-[#64748B] shrink-0 group-hover:translate-x-0.5 group-hover:text-[#0B1120] dark:group-hover:text-white transition-all"
                     aria-hidden="true"
                   />
                 </Link>

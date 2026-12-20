@@ -23,28 +23,28 @@ export default function HowToIndexPage() {
   }, [cluster, difficulty, query]);
 
   return (
-    <div className="w-full space-y-10 pb-12">
-      {/* Botanical Green Tutorial Publication Header */}
-      <header className="border-b border-[#0F141E]/12 dark:border-[#F4F6F9]/12 pb-7 space-y-3">
-        <p className="text-xs font-semibold text-[#15803D] dark:text-[#4ADE80]">
+    <div className="w-full space-y-8 pb-12">
+      {/* Top-Lit Tutorial Publication Header */}
+      <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-3">
+        <p className="uv-spec-label text-[#15803D] dark:text-[#4ADE80]">
           How-To Library · {HOW_TO_GUIDES.length} Original Practical Guides
         </p>
-        <div className="max-w-3xl space-y-2.5">
-          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.025em] text-[#0F141E] dark:text-white leading-[1.06] text-balance">
+        <div className="max-w-3xl space-y-2">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06] text-balance">
             Step-by-step guides for real file, web, and AI tasks.
           </h1>
-          <p className="text-sm sm:text-base text-[#394150] dark:text-[#CBD2DE] leading-relaxed max-w-[62ch]">
+          <p className="text-sm sm:text-[15px] text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-[62ch]">
             Direct answers first, followed by actionable checklists, privacy notes, and troubleshooting — connected straight to UVORA’s local File Studio tools.
           </p>
         </div>
       </header>
 
-      {/* Filter Toolbar */}
-      <section aria-label="Filter How-To guides" className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+      {/* Glass Filter Toolbar */}
+      <section aria-label="Filter How-To guides" className="rounded-[18px] glass-frosted p-3 space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
           <div className="md:col-span-8 relative">
             <Search
-              className="w-4 h-4 text-[#5B6475] dark:text-[#8D97A8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#525D70] dark:text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -53,7 +53,7 @@ export default function HowToIndexPage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search tutorials (PDF, SHA-256, CSV, WebP, AI)…"
               aria-label="Search How-To guides"
-              className="w-full min-h-[44px] pl-10 pr-3 rounded-[10px] bg-white dark:bg-[#11151D] border border-[#0F141E]/16 dark:border-[#F4F6F9]/16 text-sm text-[#0F141E] dark:text-white placeholder:text-[#5B6475] dark:placeholder:text-[#8D97A8] focus:outline-none focus:ring-2 focus:ring-[#15803D] dark:focus:ring-[#4ADE80]"
+              className="w-full min-h-[42px] pl-10 pr-3 rounded-[12px] bg-white/55 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-sm text-[#0B1120] dark:text-white placeholder:text-[#525D70] dark:placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#15803D] dark:focus:ring-[#4ADE80]"
             />
           </div>
           <div className="md:col-span-4">
@@ -61,7 +61,7 @@ export default function HowToIndexPage() {
               aria-label="Filter by difficulty"
               value={difficulty}
               onChange={(e) => setDifficulty(e.target.value as 'all' | HowToDifficulty)}
-              className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-white dark:bg-[#11151D] border border-[#0F141E]/16 dark:border-[#F4F6F9]/16 text-xs font-medium text-[#0F141E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#15803D] dark:focus:ring-[#4ADE80]"
+              className="w-full min-h-[42px] px-3.5 rounded-[12px] bg-white/55 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-xs font-medium text-[#0B1120] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#15803D] dark:focus:ring-[#4ADE80]"
             >
               <option value="all">All levels</option>
               <option value="Beginner">Beginner</option>
@@ -74,17 +74,17 @@ export default function HowToIndexPage() {
         <div
           role="tablist"
           aria-label="Guide topic clusters"
-          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"
+          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
         >
           <button
             type="button"
             role="tab"
             aria-selected={cluster === 'all'}
             onClick={() => setCluster('all')}
-            className={`min-h-[36px] px-3.5 rounded-[8px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+            className={`min-h-[34px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
               cluster === 'all'
-                ? 'bg-[#15803D] dark:bg-[#4ADE80] text-white dark:text-[#090B10] border-[#15803D] dark:border-[#4ADE80]'
-                : 'bg-transparent text-[#394150] dark:text-[#CBD2DE] border-[#0F141E]/12 dark:border-[#F4F6F9]/12 hover:border-[#15803D]/50 dark:hover:border-[#4ADE80]/50'
+                ? 'bg-[#15803D] dark:bg-[#4ADE80] text-white dark:text-[#05070C] border-transparent'
+                : 'bg-white/40 dark:bg-white/[0.04] text-[#394150] dark:text-[#CBD5E1] border-[#0B1120]/8 dark:border-white/8 hover:bg-white/70 dark:hover:bg-white/[0.08]'
             }`}
           >
             All clusters
@@ -96,10 +96,10 @@ export default function HowToIndexPage() {
               role="tab"
               aria-selected={cluster === c}
               onClick={() => setCluster(c)}
-              className={`min-h-[36px] px-3.5 rounded-[8px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+              className={`min-h-[34px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
                 cluster === c
-                  ? 'bg-[#15803D] dark:bg-[#4ADE80] text-white dark:text-[#090B10] border-[#15803D] dark:border-[#4ADE80]'
-                  : 'bg-transparent text-[#394150] dark:text-[#CBD2DE] border-[#0F141E]/12 dark:border-[#F4F6F9]/12 hover:border-[#15803D]/50 dark:hover:border-[#4ADE80]/50'
+                  ? 'bg-[#15803D] dark:bg-[#4ADE80] text-white dark:text-[#05070C] border-transparent'
+                  : 'bg-white/40 dark:bg-white/[0.04] text-[#394150] dark:text-[#CBD5E1] border-[#0B1120]/8 dark:border-white/8 hover:bg-white/70 dark:hover:bg-white/[0.08]'
               }`}
             >
               {c}
@@ -108,14 +108,14 @@ export default function HowToIndexPage() {
         </div>
       </section>
 
-      {/* Editorial Tutorial Index */}
+      {/* Glass Numbered Editorial Tutorial Index */}
       <section aria-label="How-To tutorials">
         {filtered.length === 0 ? (
-          <div className="rounded-[12px] border border-[#0F141E]/12 dark:border-[#F4F6F9]/12 bg-white dark:bg-[#11151D] p-10 text-center space-y-3">
-            <h2 className="font-display text-lg font-bold text-[#0F141E] dark:text-white">
+          <div className="rounded-[20px] glass-frosted p-10 text-center space-y-3">
+            <h2 className="font-display text-lg font-bold text-[#0B1120] dark:text-white">
               No matching tutorials
             </h2>
-            <p className="text-sm text-[#5B6475] dark:text-[#8D97A8]">
+            <p className="text-sm text-[#46536B] dark:text-[#94A3B8]">
               Try a broader keyword or clear the cluster/difficulty filters.
             </p>
             <button
@@ -125,20 +125,20 @@ export default function HowToIndexPage() {
                 setDifficulty('all');
                 setQuery('');
               }}
-              className="min-h-[40px] px-4 rounded-[8px] bg-[#15803D] dark:bg-[#4ADE80] text-white dark:text-[#090B10] text-xs font-semibold cursor-pointer"
+              className="min-h-[42px] px-5 rounded-full bg-[#15803D] dark:bg-[#4ADE80] text-white dark:text-[#05070C] text-xs font-semibold cursor-pointer"
             >
               Reset filters
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-[#0F141E]/10 dark:divide-[#F4F6F9]/10 border-t border-b border-[#0F141E]/14 dark:border-[#F4F6F9]/14">
+          <div className="rounded-[22px] glass-frosted overflow-hidden divide-y divide-[#0B1120]/8 dark:divide-white/8">
             {filtered.map((guide, index) => (
               <article
                 key={guide.id}
-                className="py-6 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start hover:bg-[#15803D]/[0.02] dark:hover:bg-[#4ADE80]/[0.025] -mx-2 px-2 transition-colors"
+                className="group p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start hover:bg-white/40 dark:hover:bg-white/[0.03] transition-colors"
               >
                 <div className="lg:col-span-3 flex items-baseline gap-3">
-                  <span className="font-mono text-xs tabular-nums text-[#5B6475] dark:text-[#8D97A8] shrink-0">
+                  <span className="font-mono text-xs tabular-nums text-[#64748B] shrink-0">
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <div className="space-y-0.5">
@@ -151,15 +151,15 @@ export default function HowToIndexPage() {
                   </div>
                 </div>
                 <div className="lg:col-span-7 space-y-1.5">
-                  <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F141E] dark:text-white leading-snug">
+                  <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B1120] dark:text-white leading-snug">
                     <Link
                       to={`/how-to/${guide.slug}`}
-                      className="hover:text-[#15803D] dark:hover:text-[#4ADE80] transition-colors"
+                      className="group-hover:text-[#15803D] dark:group-hover:text-[#4ADE80] transition-colors"
                     >
                       {guide.title}
                     </Link>
                   </h2>
-                  <p className="text-sm text-[#394150] dark:text-[#CBD2DE] leading-relaxed max-w-[64ch]">
+                  <p className="text-sm text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-[64ch]">
                     {guide.shortAnswer}
                   </p>
                 </div>
@@ -169,7 +169,7 @@ export default function HowToIndexPage() {
                     className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#15803D] dark:text-[#4ADE80] uv-hairline-link"
                   >
                     <span>Read</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
                   </Link>
                 </div>
               </article>

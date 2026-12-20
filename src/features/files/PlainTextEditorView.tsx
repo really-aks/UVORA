@@ -284,16 +284,25 @@ export function PlainTextEditorView() {
         </div>
       )}
 
-      <SurfaceCard variant="solid" className="p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Document format">
+      <SurfaceCard variant="solid" className="overflow-hidden">
+        {/* Attached Segmented Editor Toolbar */}
+        <div className="px-4 py-3 border-b border-[#0B1120]/8 dark:border-white/8 bg-white/30 dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-3">
+          <div
+            className="inline-flex items-center p-1 rounded-full bg-white/45 dark:bg-white/[0.05] border border-[#0B1120]/10 dark:border-white/10"
+            role="group"
+            aria-label="Document format"
+          >
             {(['txt', 'md', 'html'] as const).map((mode) => (
-              <Button
+              <button
                 key={mode}
-                variant={docMode === mode ? 'tinted' : 'ghost'}
-                size="sm"
+                type="button"
                 onClick={() => handleModeChange(mode)}
                 aria-pressed={docMode === mode}
+                className={`min-h-[32px] px-3.5 rounded-full inline-flex items-center gap-1.5 font-mono text-xs font-medium cursor-pointer transition-colors ${
+                  docMode === mode
+                    ? 'bg-[#0F766E] dark:bg-[#2DD4BF] text-white dark:text-[#05070C] font-semibold'
+                    : 'text-[#394150] dark:text-[#CBD5E1] hover:text-[#0B1120] dark:hover:text-white'
+                }`}
               >
                 {mode === 'txt' ? (
                   <FileText className="w-3.5 h-3.5" aria-hidden="true" />
@@ -301,31 +310,43 @@ export function PlainTextEditorView() {
                   <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
                 {mode.toUpperCase()}
-              </Button>
+              </button>
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {docMode !== 'txt' && (
-              <div className="flex items-center gap-1" role="group" aria-label="Editor view mode">
-                <Button
-                  variant={viewMode === 'edit' ? 'tinted' : 'ghost'}
-                  size="sm"
+              <div
+                className="inline-flex items-center p-0.5 rounded-full bg-white/40 dark:bg-white/[0.05] border border-[#0B1120]/8 dark:border-white/10 mr-1"
+                role="group"
+                aria-label="Editor view mode"
+              >
+                <button
+                  type="button"
                   onClick={() => setViewMode('edit')}
                   aria-pressed={viewMode === 'edit'}
+                  className={`min-h-[30px] px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer transition-colors ${
+                    viewMode === 'edit'
+                      ? 'bg-[#0B1120] dark:bg-white text-white dark:text-[#05070C]'
+                      : 'text-[#46536B] dark:text-[#94A3B8] hover:text-[#0B1120] dark:hover:text-white'
+                  }`}
                 >
                   <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
                   Source
-                </Button>
-                <Button
-                  variant={viewMode === 'preview' ? 'tinted' : 'ghost'}
-                  size="sm"
+                </button>
+                <button
+                  type="button"
                   onClick={() => setViewMode('preview')}
                   aria-pressed={viewMode === 'preview'}
+                  className={`min-h-[30px] px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer transition-colors ${
+                    viewMode === 'preview'
+                      ? 'bg-[#0B1120] dark:bg-white text-white dark:text-[#05070C]'
+                      : 'text-[#46536B] dark:text-[#94A3B8] hover:text-[#0B1120] dark:hover:text-white'
+                  }`}
                 >
                   <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                   {docMode === 'html' ? 'Sanitized preview' : 'Preview'}
-                </Button>
+                </button>
               </div>
             )}
 
@@ -361,17 +382,18 @@ export function PlainTextEditorView() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-2.5 items-end">
+        {/* Attached Find & Replace Strip */}
+        <div className="px-4 py-3 border-b border-[#0B1120]/8 dark:border-white/8 grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-2.5 items-end">
           <div className="space-y-1">
             <label
               htmlFor="pte-search"
-              className="block text-xs font-medium text-slate-600 dark:text-slate-300"
+              className="block text-[11px] font-medium text-[#525D70] dark:text-[#94A3B8]"
             >
               Find text{searchQuery ? ` (${searchMatchCount} found)` : ''}
             </label>
             <div className="relative">
               <Search
-                className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -380,7 +402,7 @@ export function PlainTextEditorView() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search inside document…"
-                className="w-full min-h-[44px] rounded-[12px] border border-slate-300/85 dark:border-slate-700/85 bg-white/85 dark:bg-slate-900/75 pl-9 pr-3 text-sm text-[#081022] dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+                className="w-full min-h-[38px] rounded-[10px] border border-[#0B1120]/12 dark:border-white/10 bg-white/60 dark:bg-[#080C15]/70 pl-9 pr-3 text-sm text-[#0B1120] dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#5EEAD4]"
               />
             </div>
           </div>
@@ -388,7 +410,7 @@ export function PlainTextEditorView() {
           <div className="space-y-1">
             <label
               htmlFor="pte-replace"
-              className="block text-xs font-medium text-slate-600 dark:text-slate-300"
+              className="block text-[11px] font-medium text-[#525D70] dark:text-[#94A3B8]"
             >
               Replace with
             </label>
@@ -398,17 +420,17 @@ export function PlainTextEditorView() {
               value={replaceQuery}
               onChange={(e) => setReplaceQuery(e.target.value)}
               placeholder="Replacement text…"
-              className="w-full min-h-[44px] rounded-[12px] border border-slate-300/85 dark:border-slate-700/85 bg-white/85 dark:bg-slate-900/75 px-3 text-sm text-[#081022] dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+              className="w-full min-h-[38px] rounded-[10px] border border-[#0B1120]/12 dark:border-white/10 bg-white/60 dark:bg-[#080C15]/70 px-3 text-sm text-[#0B1120] dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#5EEAD4]"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex min-h-[44px] items-center gap-2 px-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+            <label className="inline-flex min-h-[38px] items-center gap-2 px-2 text-xs text-[#46536B] dark:text-slate-300 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={caseSensitive}
                 onChange={(e) => setCaseSensitive(e.target.checked)}
-                className="h-4 w-4 rounded accent-[#2563EB]"
+                className="h-4 w-4 rounded accent-[#0F766E]"
               />
               Match case
             </label>
@@ -424,167 +446,173 @@ export function PlainTextEditorView() {
           </div>
         </div>
 
-        {replacementNotice && (
-          <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-            {replacementNotice}
-          </p>
-        )}
+        <div className="p-4 space-y-3">
+          {replacementNotice && (
+            <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              {replacementNotice}
+            </p>
+          )}
 
-        {viewMode === 'edit' ? (
-          <div className="space-y-1.5">
-            <label htmlFor="pte-editor" className="sr-only">
-              Document content editor
-            </label>
-            <textarea
-              ref={textareaRef}
-              id="pte-editor"
-              value={text}
-              onChange={(e) => commitText(e.target.value, true)}
-              placeholder="Type or paste UTF-8 text, Markdown, or HTML source here — or open a file above."
-              spellCheck={docMode === 'txt'}
-              className="w-full min-h-[320px] sm:min-h-[400px] rounded-[14px] border border-slate-300/85 dark:border-slate-700/85 bg-white/90 dark:bg-slate-950/75 p-4 text-sm leading-relaxed font-mono text-[#081022] dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] resize-y"
-            />
-          </div>
-        ) : docMode === 'md' ? (
-          <div
-            className="min-h-[320px] rounded-[14px] border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/80 p-5 sm:p-6 space-y-4 text-sm text-[#081022] dark:text-slate-100 overflow-x-auto"
-            aria-label="Safe Markdown preview"
-          >
-            {mdBlocks.length === 0 ? (
-              <p className="text-slate-500 dark:text-slate-400">Nothing to preview yet.</p>
-            ) : (
-              mdBlocks.map((block, idx) => {
-                switch (block.type) {
-                  case 'heading':
-                    if (block.level === 1) {
+          {viewMode === 'edit' ? (
+            <div className="space-y-1.5">
+              <label htmlFor="pte-editor" className="sr-only">
+                Document content editor
+              </label>
+              <textarea
+                ref={textareaRef}
+                id="pte-editor"
+                value={text}
+                onChange={(e) => commitText(e.target.value, true)}
+                placeholder="Type or paste UTF-8 text, Markdown, or HTML source here — or open a file above."
+                spellCheck={docMode === 'txt'}
+                className="w-full min-h-[340px] sm:min-h-[420px] rounded-[12px] border border-[#0B1120]/10 dark:border-white/8 bg-white/75 dark:bg-[#060911]/85 p-4 sm:p-5 text-sm leading-relaxed font-mono text-[#0B1120] dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#5EEAD4] resize-y"
+              />
+            </div>
+          ) : docMode === 'md' ? (
+            <div
+              className="min-h-[340px] rounded-[12px] border border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#060911]/85 p-5 sm:p-6 space-y-4 text-sm text-[#081022] dark:text-slate-100 overflow-x-auto"
+              aria-label="Safe Markdown preview"
+            >
+              {mdBlocks.length === 0 ? (
+                <p className="text-slate-500 dark:text-slate-400">Nothing to preview yet.</p>
+              ) : (
+                mdBlocks.map((block, idx) => {
+                  switch (block.type) {
+                    case 'heading':
+                      if (block.level === 1) {
+                        return (
+                          <h2 key={idx} className="text-2xl font-bold tracking-tight">
+                            {renderInlineMarkdown(block.children)}
+                          </h2>
+                        );
+                      }
+                      if (block.level === 2) {
+                        return (
+                          <h3 key={idx} className="text-xl font-semibold tracking-tight">
+                            {renderInlineMarkdown(block.children)}
+                          </h3>
+                        );
+                      }
                       return (
-                        <h2 key={idx} className="text-2xl font-bold tracking-tight">
+                        <h4 key={idx} className="text-base font-semibold">
                           {renderInlineMarkdown(block.children)}
-                        </h2>
+                        </h4>
+                      );
+                    case 'paragraph':
+                      return (
+                        <p key={idx} className="leading-relaxed">
+                          {renderInlineMarkdown(block.children)}
+                        </p>
+                      );
+                    case 'blockquote':
+                      return (
+                        <blockquote
+                          key={idx}
+                          className="border-l-2 border-slate-300 dark:border-slate-700 pl-4 italic text-slate-700 dark:text-slate-300"
+                        >
+                          {renderInlineMarkdown(block.children)}
+                        </blockquote>
+                      );
+                    case 'list': {
+                      const ListTag = block.ordered ? 'ol' : 'ul';
+                      return (
+                        <ListTag
+                          key={idx}
+                          className={`${block.ordered ? 'list-decimal' : 'list-disc'} pl-6 space-y-1`}
+                        >
+                          {block.items.map((item, i) => (
+                            <li key={i}>{renderInlineMarkdown(item)}</li>
+                          ))}
+                        </ListTag>
                       );
                     }
-                    if (block.level === 2) {
+                    case 'table':
                       return (
-                        <h3 key={idx} className="text-xl font-semibold tracking-tight">
-                          {renderInlineMarkdown(block.children)}
-                        </h3>
-                      );
-                    }
-                    return (
-                      <h4 key={idx} className="text-base font-semibold">
-                        {renderInlineMarkdown(block.children)}
-                      </h4>
-                    );
-                  case 'paragraph':
-                    return (
-                      <p key={idx} className="leading-relaxed">
-                        {renderInlineMarkdown(block.children)}
-                      </p>
-                    );
-                  case 'blockquote':
-                    return (
-                      <blockquote
-                        key={idx}
-                        className="border-l-4 border-slate-300 dark:border-slate-700 pl-4 italic text-slate-700 dark:text-slate-300"
-                      >
-                        {renderInlineMarkdown(block.children)}
-                      </blockquote>
-                    );
-                  case 'list': {
-                    const ListTag = block.ordered ? 'ol' : 'ul';
-                    return (
-                      <ListTag
-                        key={idx}
-                        className={`${block.ordered ? 'list-decimal' : 'list-disc'} pl-6 space-y-1`}
-                      >
-                        {block.items.map((item, i) => (
-                          <li key={i}>{renderInlineMarkdown(item)}</li>
-                        ))}
-                      </ListTag>
-                    );
-                  }
-                  case 'table':
-                    return (
-                      <div key={idx} className="overflow-x-auto">
-                        <table className="w-full border-collapse text-sm">
-                          <thead>
-                            <tr className="bg-slate-100 dark:bg-slate-900">
-                              {block.headers.map((h, i) => (
-                                <th
-                                  key={i}
-                                  className="border border-slate-300 dark:border-slate-700 px-3 py-2 text-left font-semibold"
-                                >
-                                  {renderInlineMarkdown(h)}
-                                </th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {block.rows.map((r, ri) => (
-                              <tr key={ri}>
-                                {r.map((cell, ci) => (
-                                  <td
-                                    key={ci}
-                                    className="border border-slate-300 dark:border-slate-700 px-3 py-2"
+                        <div key={idx} className="overflow-x-auto">
+                          <table className="w-full border-collapse text-sm">
+                            <thead>
+                              <tr className="bg-slate-100 dark:bg-slate-900">
+                                {block.headers.map((h, i) => (
+                                  <th
+                                    key={i}
+                                    className="border border-slate-300 dark:border-slate-700 px-3 py-2 text-left font-semibold"
                                   >
-                                    {renderInlineMarkdown(cell)}
-                                  </td>
+                                    {renderInlineMarkdown(h)}
+                                  </th>
                                 ))}
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    );
-                  case 'codeblock':
-                    return (
-                      <pre
-                        key={idx}
-                        className="rounded-[12px] bg-slate-900 text-slate-100 p-4 text-xs font-mono overflow-x-auto"
-                      >
-                        <code>{block.code}</code>
-                      </pre>
-                    );
-                  case 'hr':
-                    return <hr key={idx} className="border-slate-200 dark:border-slate-800" />;
-                }
-              })
-            )}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {htmlSanitized && (
-              <div className="rounded-[12px] border border-amber-400/45 bg-amber-50/85 dark:bg-amber-950/35 px-3.5 py-2.5 text-xs text-amber-950 dark:text-amber-100">
-                Sandboxed preview active — scripts, styles, forms, iframes, event handlers, and
-                remote images are blocked.
-                {(htmlSanitized.removedElements > 0 ||
-                  htmlSanitized.removedAttributes > 0 ||
-                  htmlSanitized.blockedExternalUrls > 0) && (
-                  <span className="block mt-1 font-medium">
-                    Removed {htmlSanitized.removedElements} unsafe element(s),{' '}
-                    {htmlSanitized.removedAttributes} attribute(s), and{' '}
-                    {htmlSanitized.blockedExternalUrls} external/unsafe URL(s).
-                  </span>
-                )}
-              </div>
-            )}
-            <iframe
-              title="Sanitized HTML preview"
-              sandbox=""
-              srcDoc={buildSandboxedPreviewDoc(htmlSanitized?.safeHtml ?? '')}
-              className="w-full min-h-[340px] rounded-[14px] border border-slate-300 dark:border-slate-700 bg-white"
-            />
-          </div>
-        )}
+                            </thead>
+                            <tbody>
+                              {block.rows.map((r, ri) => (
+                                <tr key={ri}>
+                                  {r.map((cell, ci) => (
+                                    <td
+                                      key={ci}
+                                      className="border border-slate-300 dark:border-slate-700 px-3 py-2"
+                                    >
+                                      {renderInlineMarkdown(cell)}
+                                    </td>
+                                  ))}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      );
+                    case 'codeblock':
+                      return (
+                        <pre
+                          key={idx}
+                          className="rounded-[12px] bg-slate-900 text-slate-100 p-4 text-xs font-mono overflow-x-auto"
+                        >
+                          <code>{block.code}</code>
+                        </pre>
+                      );
+                    case 'hr':
+                      return <hr key={idx} className="border-slate-200 dark:border-slate-800" />;
+                  }
+                })
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {htmlSanitized && (
+                <div className="rounded-[12px] border border-amber-400/45 bg-amber-50/85 dark:bg-amber-950/35 px-3.5 py-2.5 text-xs text-amber-950 dark:text-amber-100">
+                  Sandboxed preview active — scripts, styles, forms, iframes, event handlers, and
+                  remote images are blocked.
+                  {(htmlSanitized.removedElements > 0 ||
+                    htmlSanitized.removedAttributes > 0 ||
+                    htmlSanitized.blockedExternalUrls > 0) && (
+                    <span className="block mt-1 font-medium">
+                      Removed {htmlSanitized.removedElements} unsafe element(s),{' '}
+                      {htmlSanitized.removedAttributes} attribute(s), and{' '}
+                      {htmlSanitized.blockedExternalUrls} external/unsafe URL(s).
+                    </span>
+                  )}
+                </div>
+              )}
+              <iframe
+                title="Sanitized HTML preview"
+                sandbox=""
+                srcDoc={buildSandboxedPreviewDoc(htmlSanitized?.safeHtml ?? '')}
+                className="w-full min-h-[340px] rounded-[12px] border border-slate-300 dark:border-slate-700 bg-white"
+              />
+            </div>
+          )}
+        </div>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400 border-t border-slate-200/75 dark:border-slate-800/75 pt-3">
-          <span>{metrics.words.toLocaleString()} words</span>
-          <span aria-hidden="true">·</span>
-          <span>{metrics.characters.toLocaleString()} characters</span>
-          <span aria-hidden="true">·</span>
-          <span>{metrics.lines.toLocaleString()} lines</span>
-          <span aria-hidden="true">·</span>
-          <span>UTF-8</span>
+        {/* Monospace Bottom Status Bar */}
+        <div className="px-4 py-2.5 border-t border-[#0B1120]/8 dark:border-white/8 bg-white/30 dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-[#525D70] dark:text-[#94A3B8]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+            <span>{metrics.words.toLocaleString()} words</span>
+            <span aria-hidden="true">·</span>
+            <span>{metrics.characters.toLocaleString()} characters</span>
+            <span aria-hidden="true">·</span>
+            <span>{metrics.lines.toLocaleString()} lines</span>
+          </div>
+          <span className="uppercase tracking-[0.08em] text-[#0F766E] dark:text-[#5EEAD4]">
+            {docMode.toUpperCase()} · UTF-8
+          </span>
         </div>
       </SurfaceCard>
 

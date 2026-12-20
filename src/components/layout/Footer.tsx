@@ -10,22 +10,25 @@ export function Footer() {
     'py-1 text-sm text-[#394150] dark:text-[#CBD2DE] hover:text-[#0F141E] dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:underline';
 
   return (
-    <footer className="relative z-10 mt-20 glass-frosted border-x-0 border-b-0 rounded-none print:hidden">
-      <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 pt-12 pb-10 space-y-10">
+    <footer className="relative z-10 mt-24 border-t border-[#0B1120]/10 dark:border-white/10 bg-white/45 dark:bg-[#080B12]/75 backdrop-blur-2xl print:hidden">
+      <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 pt-14 pb-28 lg:pb-12 space-y-12">
         <div className="grid grid-cols-2 md:grid-cols-12 gap-8 md:gap-10">
           {/* Brand summary */}
-          <div className="col-span-2 md:col-span-4 space-y-3">
+          <div className="col-span-2 md:col-span-4 space-y-3.5">
             <Link
               to="/"
               className="inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)] rounded-md"
             >
-              <UvoraEmblem size={24} />
-              <span className="font-display text-[17px] font-bold tracking-[-0.02em] text-[#0F141E] dark:text-[#F4F6F9]">
+              <UvoraEmblem size={26} />
+              <span className="font-display text-[17px] font-bold tracking-[-0.02em] text-[#0B1120] dark:text-[#F6F8FC]">
                 UVORA
               </span>
             </Link>
-            <p className="text-sm text-[#5B6475] dark:text-[#8D97A8] leading-relaxed max-w-xs">
+            <p className="text-sm text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-xs">
               Browser-local File &amp; Document Studio paired with an independent directory, practical guides, and source-linked technology publishing.
+            </p>
+            <p className="uv-spec-label text-[#525D70] dark:text-[#64748B] pt-1">
+              Browser-local execution · Zero uploads
             </p>
           </div>
 

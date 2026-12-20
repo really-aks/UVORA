@@ -147,24 +147,24 @@ export default function FeedbackPage() {
 
   return (
     <div className="w-full max-w-4xl space-y-8 pb-14 uv-enter">
-      <header className="border-t-2 border-[#6D28D9] dark:border-[#A78BFA] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-6 space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6D28D9] dark:text-[#A78BFA]">
+      <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-2">
+        <p className="uv-spec-label text-[#6D28D9] dark:text-[#A78BFA]">
           Contact &amp; Support
         </p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9]">
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06]">
           Contact &amp; Support Message Builder
         </h1>
-        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl">
+        <p className="text-sm sm:text-base text-[#46536B] dark:text-[#94A3B8] max-w-2xl">
           Draft a support message, bug report, or feedback note locally, then copy or download it as
           a plain-text file.
         </p>
       </header>
 
       {/* Honest Local-Only Notice */}
-      <div className="rounded-[10px] border border-[#B45309]/30 dark:border-[#FBBF24]/30 border-t-2 border-t-[#B45309] dark:border-t-[#FBBF24] bg-white dark:bg-[#11151E] px-4 py-3.5 flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+      <div className="rounded-[18px] border border-[#B45309]/30 dark:border-[#FBBF24]/30 bg-[#B45309]/[0.05] dark:bg-[#FBBF24]/[0.06] px-4 py-3.5 flex items-start gap-2.5 text-xs text-[#334155] dark:text-[#CBD5E1] leading-relaxed">
         <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#B45309] dark:text-[#FBBF24]" aria-hidden="true" />
         <p>
-          <span className="font-semibold text-[#0F141E] dark:text-[#F4F6F9]">
+          <span className="font-semibold text-[#0B1120] dark:text-white">
             No remote submission endpoint is configured in V1.0.
           </span>{' '}
           Nothing typed here is sent over the network, and no support email address is fabricated.
@@ -174,7 +174,7 @@ export default function FeedbackPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-7 rounded-[10px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11151E] p-5 sm:p-6 space-y-5">
+        <section className="lg:col-span-7 rounded-[20px] glass-frosted p-5 sm:p-6 space-y-5">
           <div role="radiogroup" aria-label="Draft type" className="grid grid-cols-2 gap-2">
             {(
               [
@@ -190,10 +190,10 @@ export default function FeedbackPage() {
                   role="radio"
                   aria-checked={active}
                   onClick={() => setMode(opt.id)}
-                  className={`min-h-[42px] px-4 rounded-[8px] text-xs sm:text-sm font-semibold cursor-pointer transition-colors ${
+                  className={`min-h-[42px] px-4 rounded-full text-xs sm:text-sm font-semibold cursor-pointer transition-all active:scale-[0.98] ${
                     active
-                      ? 'bg-[#6D28D9] dark:bg-[#A78BFA] text-white dark:text-[#090B10]'
-                      : 'border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-white/25'
+                      ? 'bg-[#6D28D9] dark:bg-[#A78BFA] text-white dark:text-[#05070C] shadow-sm'
+                      : 'bg-white/40 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-[#334155] dark:text-[#CBD5E1] hover:border-[#0B1120]/25 dark:hover:border-white/25'
                   }`}
                 >
                   {opt.label}
@@ -391,12 +391,12 @@ export default function FeedbackPage() {
         </section>
 
         <aside className="lg:col-span-5 space-y-3 lg:sticky lg:top-20 lg:self-start">
-          <div className="rounded-[10px] border border-slate-200 dark:border-white/10 border-t-2 border-t-slate-400 dark:border-t-white/25 bg-white dark:bg-[#11151E] p-5 space-y-2.5">
+          <div className="rounded-[20px] glass-lit uv-specular-top p-5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">
+              <h2 className="uv-spec-label text-[#525D70] dark:text-[#94A3B8]">
                 Live Plain-Text Preview
               </h2>
-              <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] font-mono text-[#525D70] dark:text-[#94A3B8]">
                 {isValid ? 'Ready' : 'Draft'}
               </span>
             </div>
@@ -406,7 +406,7 @@ export default function FeedbackPage() {
               rows={16}
               value={formattedDraft}
               onFocus={(e) => e.currentTarget.select()}
-              className="w-full p-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-200 dark:border-white/10 font-mono text-xs text-[#0F141E] dark:text-slate-200 leading-relaxed"
+              className="w-full p-3.5 rounded-[12px] bg-white/55 dark:bg-[#05070C]/60 border border-[#0B1120]/10 dark:border-white/10 font-mono text-xs text-[#0B1120] dark:text-[#E2E8F0] leading-relaxed"
             />
           </div>
         </aside>

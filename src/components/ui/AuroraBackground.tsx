@@ -45,27 +45,27 @@ export function AuroraBackground() {
   return (
     <div
       aria-hidden="true"
-      className="uv-liquid-backdrop fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none bg-[#EEF2F9] dark:bg-[#060912] transition-colors duration-300"
+      className="uv-liquid-backdrop fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none bg-[#EFF4FC] dark:bg-[#05070C] transition-colors duration-300"
     >
-      {/* Ambient shifting caustic light orbs (refracted through Apple Liquid Glass panes) */}
+      {/* Ambient shifting aurora nebula light pools (refracted through glass panes) */}
       <div className="uv-caustic-orb uv-caustic-orb-1" />
       <div className="uv-caustic-orb uv-caustic-orb-2" />
       <div className="uv-caustic-orb uv-caustic-orb-3" />
       <div className="uv-caustic-orb uv-caustic-orb-4" />
 
-      {/* Subtle atmospheric micro-grain / horizon veil */}
+      {/* Top-of-viewport directional illumination */}
       <div
-        className="absolute inset-0 opacity-60 dark:opacity-50"
+        className="absolute inset-0 opacity-65 dark:opacity-100"
         style={{
           background:
-            'radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,0.55) 0%, transparent 58%)',
+            'radial-gradient(95% 52% at 50% -8%, rgba(255,255,255,0.65) 0%, transparent 60%)',
         }}
       />
       <div
         className="hidden dark:block absolute inset-0"
         style={{
           background:
-            'linear-gradient(180deg, rgba(14, 24, 48, 0.35) 0%, rgba(6, 9, 18, 0.65) 60%, rgba(4, 6, 13, 0.9) 100%)',
+            'radial-gradient(85% 44% at 50% -6%, rgba(59, 130, 246, 0.14) 0%, rgba(124, 58, 237, 0.08) 38%, transparent 72%), linear-gradient(180deg, rgba(8, 12, 22, 0.42) 0%, rgba(5, 7, 12, 0.78) 54%, rgba(4, 5, 10, 0.96) 100%)',
         }}
       />
 

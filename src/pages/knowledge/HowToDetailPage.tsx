@@ -96,7 +96,7 @@ export default function HowToDetailPage() {
       <div className="space-y-5">
         <SectionBackLink to="/how-to" label="All How-To guides" />
 
-        <header className="border-t-2 border-[#15803D] dark:border-[#4ADE80] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-7 space-y-5">
+        <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-5">
           <MetaLine
             items={[
               guide.cluster,
@@ -104,25 +104,25 @@ export default function HowToDetailPage() {
               `${guide.estimatedMinutes} min`,
               `Reviewed ${guide.reviewedAt}`,
             ]}
-            className="text-[#166534] dark:text-[#4ADE80]"
+            className="text-[#15803D] dark:text-[#4ADE80]"
           />
 
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9] leading-[1.08] max-w-3xl">
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06] max-w-3xl">
             {guide.title}
           </h1>
 
           {/* Direct answer first */}
-          <div className="rounded-[10px] border border-slate-200 dark:border-white/10 border-t-2 border-t-[#15803D] dark:border-t-[#4ADE80] bg-white dark:bg-[#11151E] p-5 max-w-prose space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#166534] dark:text-[#4ADE80]">
+          <div className="rounded-[16px] border border-[#15803D]/25 dark:border-[#4ADE80]/25 bg-[#15803D]/[0.05] dark:bg-[#4ADE80]/[0.06] p-5 max-w-prose space-y-1.5">
+            <p className="uv-spec-label text-[#166534] dark:text-[#4ADE80]">
               Short answer
             </p>
-            <p className="text-sm sm:text-base text-slate-800 dark:text-[#F4F6F9] leading-relaxed">
+            <p className="text-sm sm:text-base text-[#0B1120] dark:text-[#F1F5F9] leading-relaxed">
               {guide.shortAnswer}
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+            <p className="text-xs text-[#525D70] dark:text-[#94A3B8]">
               Written by {author.name} · Reviewed by {reviewer.name}
             </p>
             <ShareCopyBar
@@ -187,10 +187,10 @@ export default function HowToDetailPage() {
                   <li
                     key={step.id}
                     id={step.id}
-                    className={`rounded-[10px] border p-5 transition-colors ${
+                    className={`rounded-[18px] p-5 transition-all ${
                       done
-                        ? 'border-[#15803D]/40 dark:border-[#4ADE80]/35 bg-[#15803D]/[0.05] dark:bg-[#4ADE80]/[0.06]'
-                        : 'border-slate-200 dark:border-white/10 bg-white dark:bg-[#11151E]'
+                        ? 'border border-[#15803D]/35 dark:border-[#4ADE80]/35 bg-[#15803D]/[0.06] dark:bg-[#4ADE80]/[0.06]'
+                        : 'glass-frosted'
                     }`}
                   >
                     <div className="flex items-start gap-3.5">
