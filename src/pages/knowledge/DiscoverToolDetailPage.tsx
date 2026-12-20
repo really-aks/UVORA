@@ -89,7 +89,7 @@ export default function DiscoverToolDetailPage() {
       <div className="space-y-5">
         <SectionBackLink to="/discover" label="All Discover tools" />
 
-        <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-5">
+        <header className="rounded-[18px] surface-flat p-5 sm:p-8 space-y-5">
           <MetaLine
             items={[
               category.label,

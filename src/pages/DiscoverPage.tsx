@@ -4,14 +4,18 @@ import {
   BookmarkCheck,
   Check,
   Columns3,
+  Copy,
+  Download,
   ExternalLink,
   LayoutGrid,
   List,
   Search,
   X,
 } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { triggerTextDownload } from '../lib/files/downloadHelper';
 import { EDITORIAL_MEDIA } from '../assets/editorial';
 import { MetaLine } from '../components/knowledge/KnowledgeShared';
 import { EditorialVisual } from '../components/ui/EditorialVisual';
@@ -64,13 +68,40 @@ function readShortlist(): string[] {
   }
 }
 
+function getFreshnessInfo(isoDate: string): { label: string; fresh: boolean } {
+  const parsed = Date.parse(isoDate);
+  if (!Number.isFinite(parsed)) return { label: 'Check scheduled', fresh: false };
+  const days = Math.floor((Date.now() - parsed) / (1000 * 60 * 60 * 24));
+  if (days <= 90) return { label: 'Verified <90d', fresh: true };
+  return { label: 'Review scheduled', fresh: false };
+}
+
+function csvCell(value: string): string {
+  const safe = value.replaceAll('"', '""');
+  return `"${safe}"`;
+}
+
 export default function DiscoverPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const prefersReducedMotion = useReducedMotion();
   const initialCategoryParam = searchParams.get('category') as DiscoverCategoryId | null;
   const initialValidCategory =
     initialCategoryParam && DISCOVER_CATEGORIES.some((c) => c.id === initialCategoryParam)
       ? initialCategoryParam
       : 'all';
+
+  const initialCompareSlugs = (() => {
+    const raw = searchParams.get('compare');
+    if (!raw) return [];
+    return Array.from(
+      new Set(
+        raw
+          .split(',')
+          .map((s) => s.trim())
+          .filter((s) => Boolean(getDiscoverToolBySlug(s)))
+      )
+    ).slice(0, MAX_COMPARE);
+  })();
 
   const [category, setCategory] = useState<'all' | DiscoverCategoryId>(initialValidCategory);
   const [pricing, setPricing] = useState<'all' | PricingModel>('all');
@@ -84,8 +115,9 @@ export default function DiscoverPage() {
   const [shortlist, setShortlist] = useState<string[]>(() =>
     typeof window !== 'undefined' ? readShortlist() : []
   );
-  const [compareSlugs, setCompareSlugs] = useState<string[]>([]);
-  const [compareOpen, setCompareOpen] = useState(false);
+  const [compareSlugs, setCompareSlugs] = useState<string[]>(initialCompareSlugs);
+  const [compareOpen, setCompareOpen] = useState<boolean>(initialCompareSlugs.length > 0);
+  const [statusNote, setStatusNote] = useState<string | null>(null);
 
   useEffect(() => {
     const paramCat = searchParams.get('category') as DiscoverCategoryId | null;
@@ -93,6 +125,26 @@ export default function DiscoverPage() {
       setCategory(paramCat);
     }
   }, [searchParams]);
+
+  // Keep ?compare= and ?category= cleanly synchronized for bookmarkable comparisons.
+  useEffect(() => {
+    const next = new URLSearchParams(searchParams);
+    if (category === 'all') next.delete('category');
+    else next.set('category', category);
+
+    if (compareSlugs.length === 0) next.delete('compare');
+    else next.set('compare', compareSlugs.join(','));
+
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [category, compareSlugs, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (!statusNote) return;
+    const timer = window.setTimeout(() => setStatusNote(null), 2800);
+    return () => window.clearTimeout(timer);
+  }, [statusNote]);
 
   useEffect(() => {
     try {
@@ -158,6 +210,82 @@ export default function DiscoverPage() {
     [compareSlugs]
   );
 
+  const shortlistedTools = useMemo(
+    () =>
+      shortlist
+        .map((slug) => getDiscoverToolBySlug(slug))
+        .filter((t): t is DiscoverTool => Boolean(t)),
+    [shortlist]
+  );
+
+  const exportShortlist = (format: 'md' | 'json' | 'csv') => {
+    if (shortlistedTools.length === 0) return;
+    const stamp = new Date().toISOString().slice(0, 10);
+    if (format === 'json') {
+      const payload = shortlistedTools.map((t) => ({
+        name: t.name,
+        company: t.company,
+        category: getDiscoverCategory(t.primaryCategory).shortLabel,
+        pricing: PRICING_MODEL_LABELS[t.pricingModel],
+        account: ACCOUNT_REQUIREMENT_LABELS[t.accountRequired],
+        offlineSupport: t.offlineSupport,
+        license: t.openSourceLicense ?? 'Proprietary',
+        platforms: t.platforms,
+        officialUrl: t.officialUrl,
+        lastVerifiedAt: t.lastVerifiedAt,
+      }));
+      triggerTextDownload(
+        JSON.stringify(payload, null, 2),
+        `uvora-discover-shortlist-${stamp}.json`,
+        'application/json;charset=utf-8'
+      );
+    } else if (format === 'csv') {
+      const headers = ['Name', 'Maker', 'Category', 'Pricing', 'Account', 'Offline', 'Licence', 'Platforms', 'Official URL', 'Verified'];
+      const rows = shortlistedTools.map((t) => [
+        t.name,
+        t.company,
+        getDiscoverCategory(t.primaryCategory).shortLabel,
+        PRICING_MODEL_LABELS[t.pricingModel],
+        ACCOUNT_REQUIREMENT_LABELS[t.accountRequired],
+        t.offlineSupport,
+        t.openSourceLicense ?? 'Proprietary',
+        t.platforms.join('; '),
+        t.officialUrl,
+        t.lastVerifiedAt,
+      ]);
+      const csv = [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\n');
+      triggerTextDownload(csv, `uvora-discover-shortlist-${stamp}.csv`, 'text/csv;charset=utf-8');
+    } else {
+      const lines = [
+        `# UVORA Discover Shortlist (${stamp})`,
+        '',
+        '| Product | Maker | Category | Pricing | Account | Platforms | Link |',
+        '| --- | --- | --- | --- | --- | --- | --- |',
+        ...shortlistedTools.map(
+          (t) =>
+            `| ${t.name} | ${t.company} | ${getDiscoverCategory(t.primaryCategory).shortLabel} | ${PRICING_MODEL_LABELS[t.pricingModel]} | ${ACCOUNT_REQUIREMENT_LABELS[t.accountRequired]} | ${t.platforms.join(', ')} | ${t.officialUrl} |`
+        ),
+        '',
+      ];
+      triggerTextDownload(
+        lines.join('\n'),
+        `uvora-discover-shortlist-${stamp}.md`,
+        'text/markdown;charset=utf-8'
+      );
+    }
+    setStatusNote(`Exported ${shortlistedTools.length} shortlisted tools as ${format.toUpperCase()}.`);
+  };
+
+  const copyCompareUrl = async () => {
+    if (typeof window === 'undefined' || compareSlugs.length === 0) return;
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setStatusNote('Comparison link copied to clipboard.');
+    } catch {
+      setStatusNote('Copy the address bar URL to share this comparison.');
+    }
+  };
+
   const hasFilters =
     category !== 'all' ||
     pricing !== 'all' ||
@@ -180,8 +308,8 @@ export default function DiscoverPage() {
 
   return (
     <div className="w-full space-y-7 pb-10">
-      {/* Compact Top-Lit Directory Masthead — Warm Amber Identity */}
-      <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      {/* Compact Directory Masthead — Warm Amber Identity */}
+      <header className="rounded-[18px] surface-flat p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <div className="lg:col-span-8 flex flex-col justify-between gap-4">
           <div className="space-y-2">
             <p className="uv-spec-label text-[#B45309] dark:text-[#FBBF24]">
@@ -195,7 +323,7 @@ export default function DiscoverPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#525D70] dark:text-[#94A3B8]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium text-[#525D70] dark:text-[#94A3B8]">
             <span className="tabular-nums">{shortlist.length} shortlisted locally</span>
             <span aria-hidden="true">·</span>
             <button
@@ -205,6 +333,34 @@ export default function DiscoverPage() {
             >
               {shortlistOnly ? 'Show all entries' : 'View shortlist'}
             </button>
+            {shortlistedTools.length > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <div className="inline-flex items-center gap-1.5" role="group" aria-label="Export shortlist">
+                  <Download className="w-3.5 h-3.5 text-[#B45309] dark:text-[#FBBF24]" aria-hidden="true" />
+                  <span className="sr-only">Export shortlist:</span>
+                  {(['md', 'json', 'csv'] as const).map((fmt) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      onClick={() => exportShortlist(fmt)}
+                      className="px-2 py-0.5 rounded-full border border-[#0B1120]/12 dark:border-white/14 bg-white/50 dark:bg-white/[0.04] text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#0B1120] dark:text-[#F1F5F9] hover:border-[#B45309]/45 dark:hover:border-[#FBBF24]/45 cursor-pointer transition-colors"
+                    >
+                      {fmt}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            {statusNote && (
+              <span
+                role="status"
+                aria-live="polite"
+                className="text-emerald-700 dark:text-emerald-300 font-medium"
+              >
+                {statusNote}
+              </span>
+            )}
           </div>
         </div>
 
@@ -218,8 +374,8 @@ export default function DiscoverPage() {
         </div>
       </header>
 
-      {/* Compact Glass Search, Filters & View Toggle */}
-      <section aria-label="Search and filter directory" className="rounded-[18px] glass-frosted p-3 space-y-3">
+      {/* Compact Search, Filters & View Toggle */}
+      <section aria-label="Search and filter directory" className="rounded-[16px] surface-flat p-3 space-y-3">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
           <div className="lg:col-span-5 relative">
             <Search
@@ -293,37 +449,56 @@ export default function DiscoverPage() {
         <div
           role="tablist"
           aria-label="Filter by category"
-          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+          className="isolate flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
         >
           <button
             type="button"
             role="tab"
             aria-selected={category === 'all'}
             onClick={() => setCategory('all')}
-            className={`min-h-[34px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-all active:scale-[0.98] ${
+            className={`relative min-h-[34px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
               category === 'all'
-                ? 'bg-[#B45309] dark:bg-[#FBBF24] text-white dark:text-[#05070C] border-[#B45309] dark:border-[#FBBF24] shadow-sm'
+                ? 'text-white dark:text-[#05070C] border-transparent'
                 : 'bg-white/40 dark:bg-white/[0.03] text-[#334155] dark:text-[#CBD5E1] border-[#0B1120]/10 dark:border-white/10 hover:border-[#B45309]/50 dark:hover:border-[#FBBF24]/50'
             }`}
           >
-            All ({DISCOVER_TOOLS.length})
+            {category === 'all' && (
+              <motion.span
+                layoutId="discover-category-pill"
+                transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
+                aria-hidden="true"
+                className="absolute inset-0 z-0 rounded-full bg-[#B45309] dark:bg-[#FBBF24] shadow-sm"
+              />
+            )}
+            <span className="relative z-10">All ({DISCOVER_TOOLS.length})</span>
           </button>
-          {DISCOVER_CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              role="tab"
-              aria-selected={category === cat.id}
-              onClick={() => setCategory(cat.id)}
-              className={`min-h-[34px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-all active:scale-[0.98] ${
-                category === cat.id
-                  ? 'bg-[#B45309] dark:bg-[#FBBF24] text-white dark:text-[#05070C] border-[#B45309] dark:border-[#FBBF24] shadow-sm'
-                  : 'bg-white/40 dark:bg-white/[0.03] text-[#334155] dark:text-[#CBD5E1] border-[#0B1120]/10 dark:border-white/10 hover:border-[#B45309]/50 dark:hover:border-[#FBBF24]/50'
-              }`}
-            >
-              {cat.shortLabel}
-            </button>
-          ))}
+          {DISCOVER_CATEGORIES.map((cat) => {
+            const active = category === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setCategory(cat.id)}
+                className={`relative min-h-[34px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+                  active
+                    ? 'text-white dark:text-[#05070C] border-transparent'
+                    : 'bg-white/40 dark:bg-white/[0.03] text-[#334155] dark:text-[#CBD5E1] border-[#0B1120]/10 dark:border-white/10 hover:border-[#B45309]/50 dark:hover:border-[#FBBF24]/50'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="discover-category-pill"
+                    transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
+                    aria-hidden="true"
+                    className="absolute inset-0 z-0 rounded-full bg-[#B45309] dark:bg-[#FBBF24] shadow-sm"
+                  />
+                )}
+                <span className="relative z-10">{cat.shortLabel}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#525D70] dark:text-[#94A3B8]">
@@ -392,7 +567,7 @@ export default function DiscoverPage() {
       {compareTools.length > 0 && (
         <section
           aria-label="Comparison tray"
-          className="rounded-[18px] glass-lit uv-specular-top border border-[#B45309]/35 dark:border-[#FBBF24]/35 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+          className="rounded-[16px] surface-flat border border-[#B45309]/40 dark:border-[#FBBF24]/40 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
         >
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
             <span className="font-semibold text-[#B45309] dark:text-[#FBBF24] inline-flex items-center gap-1.5 tabular-nums">
@@ -411,10 +586,21 @@ export default function DiscoverPage() {
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={() => setCompareSlugs([])}
+              onClick={copyCompareUrl}
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-full border border-[#0B1120]/12 dark:border-white/14 bg-white/50 dark:bg-white/[0.04] text-xs font-medium text-[#0B1120] dark:text-white hover:border-[#B45309]/45 dark:hover:border-[#FBBF24]/45 cursor-pointer transition-colors"
+            >
+              <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Copy link</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCompareSlugs([]);
+                setCompareOpen(false);
+              }}
               className="text-xs font-medium text-[#525D70] dark:text-[#94A3B8] hover:underline cursor-pointer"
             >
               Clear
@@ -434,7 +620,7 @@ export default function DiscoverPage() {
       {compareOpen && compareTools.length > 0 && (
         <section
           aria-label="Side-by-side product comparison"
-          className="overflow-x-auto rounded-[20px] glass-frosted"
+          className="overflow-x-auto rounded-[16px] surface-flat"
         >
           <table className="w-full min-w-[600px] text-left text-xs border-collapse">
             <thead>
@@ -497,23 +683,23 @@ export default function DiscoverPage() {
       {/* Results — Glass Directory List (Default) or Spotlight Grid */}
       <section aria-label="Product directory results">
         {filteredTools.length === 0 ? (
-          <div className="rounded-[20px] glass-lit uv-specular-top p-10 text-center space-y-3">
+          <div className="rounded-[16px] surface-flat p-10 text-center space-y-3">
             <h2 className="font-display text-lg font-bold text-[#0B1120] dark:text-white">
               No matching products
             </h2>
-            <p className="text-sm text-[#46536B] dark:text-[#94A3B8]">
+            <p className="text-sm text-[#4B5565] dark:text-[#98A3B5]">
               Adjust your search keyword, pricing, platform, or shortlist filter to view directory entries.
             </p>
             <button
               type="button"
               onClick={resetFilters}
-              className="min-h-[40px] px-5 rounded-full bg-[#B45309] dark:bg-[#FBBF24] text-white dark:text-[#05070C] text-xs font-semibold cursor-pointer hover:opacity-95 active:scale-[0.98] transition-all"
+              className="min-h-[40px] px-5 rounded-[10px] bg-[#B45309] dark:bg-[#FBBF24] text-white dark:text-[#05070C] text-xs font-semibold cursor-pointer hover:opacity-95 active:scale-[0.98] transition-all"
             >
               Reset all filters
             </button>
           </div>
         ) : viewMode === 'list' ? (
-          <div className="rounded-[20px] glass-frosted divide-y divide-[#0B1120]/8 dark:divide-white/8 overflow-hidden">
+          <div className="rounded-[16px] surface-flat divide-y divide-[#0F172A]/[0.08] dark:divide-white/[0.08] overflow-hidden">
             {filteredTools.map((tool) => {
               const cat = getDiscoverCategory(tool.primaryCategory);
               const saved = shortlist.includes(tool.slug);
@@ -542,7 +728,7 @@ export default function DiscoverPage() {
                     </p>
                   </div>
 
-                  <div className="lg:col-span-4">
+                  <div className="lg:col-span-4 space-y-1">
                     <MetaLine
                       items={[
                         cat.shortLabel,
@@ -551,6 +737,20 @@ export default function DiscoverPage() {
                           (tool.platforms.length > 3 ? ` +${tool.platforms.length - 3}` : ''),
                       ]}
                     />
+                    {(() => {
+                      const freshness = getFreshnessInfo(tool.lastVerifiedAt);
+                      return (
+                        <span
+                          className={`inline-block text-[10.5px] font-medium ${
+                            freshness.fresh
+                              ? 'text-emerald-700 dark:text-emerald-300'
+                              : 'text-[#64748B] dark:text-[#94A3B8]'
+                          }`}
+                        >
+                          {freshness.label} · {tool.lastVerifiedAt}
+                        </span>
+                      );
+                    })()}
                   </div>
 
                   <div className="lg:col-span-3 flex items-center lg:justify-end gap-1.5">
@@ -718,7 +918,7 @@ export default function DiscoverPage() {
             return (
               <div
                 key={col.id}
-                className="rounded-[20px] glass-frosted p-5 space-y-3 flex flex-col justify-between"
+                className="rounded-[16px] surface-flat p-5 space-y-3 flex flex-col justify-between"
               >
                 <div className="space-y-2">
                   <p className="uv-spec-label text-[#B45309] dark:text-[#FBBF24]">

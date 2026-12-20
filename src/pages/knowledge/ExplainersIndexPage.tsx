@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { EDITORIAL_MEDIA } from '../../assets/editorial';
 import { MetaLine } from '../../components/knowledge/KnowledgeShared';
 import { EditorialVisual } from '../../components/ui/EditorialVisual';
+import { SlidingFilterPills } from '../../components/ui/SlidingFilterPills';
 import { SpotlightCard } from '../../components/ui/SpotlightCard';
 import { EXPLAINER_ARTICLES, EXPLAINER_TOPICS } from '../../data/knowledge';
 import type { ExplainerTopic } from '../../types/knowledge';
@@ -21,21 +22,21 @@ export default function ExplainersIndexPage() {
 
   return (
     <div className="w-full space-y-8 pb-12">
-      {/* Top-Lit Mineral Indigo Monograph Split Masthead */}
-      <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+      {/* Mineral Indigo Monograph Split Masthead */}
+      <header className="rounded-[18px] surface-flat p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
         <div className="lg:col-span-7 flex flex-col justify-center space-y-3">
           <p className="uv-spec-label text-[#3730A3] dark:text-[#A5B4FC]">
             Explainers &amp; Research · {EXPLAINER_ARTICLES.length} Evergreen Essays
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06] text-balance">
+          <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.9rem] font-medium tracking-[-0.025em] text-[#0B1120] dark:text-[#F4F6FA] leading-[1.06] text-balance">
             Foundational concepts, explained clearly.
           </h1>
-          <p className="text-sm sm:text-[15px] text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-[60ch]">
+          <p className="text-sm sm:text-[15px] text-[#4B5565] dark:text-[#98A3B5] leading-relaxed max-w-[60ch]">
             Calm, structured reference monographs covering browser privacy, AI literacy, open standards, media formats, and software licences — complete with margin glossaries and primary citations.
           </p>
         </div>
 
-        <div className="hidden lg:block lg:col-span-5 rounded-[14px] overflow-hidden border border-[#0B1120]/10 dark:border-white/10">
+        <div className="hidden lg:block lg:col-span-5 rounded-[12px] overflow-hidden border border-[#0F172A]/[0.08] dark:border-white/[0.08]">
           <EditorialVisual
             src={EDITORIAL_MEDIA.explainersMonograph}
             alt="Layered translucent vellum sheets suspended over green-slate stone in soft gallery lighting"
@@ -45,35 +46,21 @@ export default function ExplainersIndexPage() {
         </div>
       </header>
 
-      <nav
-        aria-label="Filter explainer topics"
-        className="rounded-[16px] glass-frosted p-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
-      >
-        <button
-          type="button"
-          onClick={() => setTopic('all')}
-          className={`min-h-[36px] px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-all active:scale-[0.98] ${
-            topic === 'all'
-              ? 'bg-[#3730A3] dark:bg-[#A5B4FC] text-white dark:text-[#05070C] border-[#3730A3] dark:border-[#A5B4FC] shadow-sm'
-              : 'bg-transparent text-[#334155] dark:text-[#CBD5E1] border-transparent hover:bg-[#0B1120]/[0.05] dark:hover:bg-white/[0.06]'
-          }`}
-        >
-          All topics ({EXPLAINER_ARTICLES.length})
-        </button>
-        {EXPLAINER_TOPICS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTopic(t)}
-            className={`min-h-[36px] px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-all active:scale-[0.98] ${
-              topic === t
-                ? 'bg-[#3730A3] dark:bg-[#A5B4FC] text-white dark:text-[#05070C] border-[#3730A3] dark:border-[#A5B4FC] shadow-sm'
-                : 'bg-transparent text-[#334155] dark:text-[#CBD5E1] border-transparent hover:bg-[#0B1120]/[0.05] dark:hover:bg-white/[0.06]'
-            }`}
-          >
-            {t}
-          </button>
-        ))}
+      <nav aria-label="Filter explainer topics">
+        <SlidingFilterPills
+          layoutId="explainer-topic-pill"
+          ariaLabel="Filter explainer topics"
+          value={topic}
+          onChange={setTopic}
+          options={[
+            { value: 'all', label: 'All topics', count: EXPLAINER_ARTICLES.length },
+            ...EXPLAINER_TOPICS.map((t) => ({
+              value: t,
+              label: t,
+              count: EXPLAINER_ARTICLES.filter((e) => e.topic === t).length,
+            })),
+          ]}
+        />
       </nav>
 
       {/* Structured 2-Column Spotlight Monograph Archive */}
@@ -96,7 +83,7 @@ export default function ExplainersIndexPage() {
                     {String(idx + 1).padStart(2, '0')}
                   </span>
                 </div>
-                <h2 className="font-display text-xl sm:text-2xl font-bold tracking-[-0.015em] text-[#0B1120] dark:text-white leading-snug">
+                <h2 className="font-serif text-xl sm:text-2xl font-medium tracking-[-0.015em] text-[#0B1120] dark:text-[#F4F6FA] leading-snug">
                   <Link
                     to={`/explainers/${exp.slug}`}
                     className="hover:text-[#3730A3] dark:hover:text-[#A5B4FC] transition-colors"

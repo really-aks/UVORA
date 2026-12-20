@@ -322,8 +322,8 @@ export function TopContextBar({
   };
 
   return (
-    <header className="lg:hidden sticky top-0 z-30 liquid-nav-bar pt-[env(safe-area-inset-top)]">
-      <div className="w-full h-14 px-4 flex items-center justify-between gap-2.5">
+    <header className="lg:hidden sticky top-0 z-30 bg-[#F6F7F9]/85 dark:bg-[#06080D]/85 backdrop-blur-xl backdrop-saturate-150 border-b border-[#0F172A]/[0.08] dark:border-white/[0.08] pt-[env(safe-area-inset-top)]">
+      <div className="w-full h-[52px] px-4 flex items-center justify-between gap-2.5">
         {/* Left: Brand or contextual Back + single-line route title */}
         <div className="flex items-center gap-2 min-w-0">
           {isPrimaryRoot ? (

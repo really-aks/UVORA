@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0B1222" />
+      <stop offset="0.52" stop-color="#05070C" />
+      <stop offset="1" stop-color="#07101E" />
+    </linearGradient>
+    <radialGradient id="aurora" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(256 96) rotate(90) scale(300 340)">
+      <stop offset="0" stop-color="#60A5FA" stop-opacity="0.34" />
+      <stop offset="0.55" stop-color="#38BDF8" stop-opacity="0.1" />
+      <stop offset="1" stop-color="#05070C" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="uStroke" x1="146" y1="128" x2="366" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F8FAFC" />
+      <stop offset="0.48" stop-color="#BFDBFE" />
+      <stop offset="1" stop-color="#3B82F6" />
+    </linearGradient>
+    <linearGradient id="rim" x1="256" y1="24" x2="256" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="0.35" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="1" stop-color="#60A5FA" stop-opacity="0.14" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)" />
+  <rect width="512" height="512" rx="116" fill="url(#aurora)" />
+  <rect x="20" y="20" width="472" height="472" rx="96" stroke="url(#rim)" stroke-width="2" />
+  <path
+    d="M158 148v134c0 54.124 43.876 98 98 98s98-43.876 98-98V148"
+    stroke="url(#uStroke)"
+    stroke-width="44"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="256" cy="148" r="18" fill="#93C5FD" />
+</svg>

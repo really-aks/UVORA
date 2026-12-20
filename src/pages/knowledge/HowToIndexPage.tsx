@@ -2,6 +2,7 @@ import { ArrowRight, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { MetaLine } from '../../components/knowledge/KnowledgeShared';
+import { SlidingFilterPills } from '../../components/ui/SlidingFilterPills';
 import { HOW_TO_CLUSTERS, HOW_TO_GUIDES } from '../../data/knowledge';
 import type { HowToCluster, HowToDifficulty } from '../../types/knowledge';
 
@@ -24,23 +25,23 @@ export default function HowToIndexPage() {
 
   return (
     <div className="w-full space-y-8 pb-12">
-      {/* Top-Lit Tutorial Publication Header */}
-      <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-3">
+      {/* Tutorial Publication Header */}
+      <header className="rounded-[18px] surface-flat p-5 sm:p-8 space-y-3">
         <p className="uv-spec-label text-[#15803D] dark:text-[#4ADE80]">
           How-To Library · {HOW_TO_GUIDES.length} Original Practical Guides
         </p>
         <div className="max-w-3xl space-y-2">
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06] text-balance">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-[#F4F6FA] leading-[1.06] text-balance">
             Step-by-step guides for real file, web, and AI tasks.
           </h1>
-          <p className="text-sm sm:text-[15px] text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-[62ch]">
+          <p className="text-sm sm:text-[15px] text-[#4B5565] dark:text-[#98A3B5] leading-relaxed max-w-[62ch]">
             Direct answers first, followed by actionable checklists, privacy notes, and troubleshooting — connected straight to UVORA’s local File Studio tools.
           </p>
         </div>
       </header>
 
-      {/* Glass Filter Toolbar */}
-      <section aria-label="Filter How-To guides" className="rounded-[18px] glass-frosted p-3 space-y-3">
+      {/* Filter Toolbar */}
+      <section aria-label="Filter How-To guides" className="rounded-[16px] surface-flat p-3 space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
           <div className="md:col-span-8 relative">
             <Search
@@ -71,51 +72,30 @@ export default function HowToIndexPage() {
           </div>
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Guide topic clusters"
-          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={cluster === 'all'}
-            onClick={() => setCluster('all')}
-            className={`min-h-[34px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
-              cluster === 'all'
-                ? 'bg-[#15803D] dark:bg-[#4ADE80] text-white dark:text-[#05070C] border-transparent'
-                : 'bg-white/40 dark:bg-white/[0.04] text-[#394150] dark:text-[#CBD5E1] border-[#0B1120]/8 dark:border-white/8 hover:bg-white/70 dark:hover:bg-white/[0.08]'
-            }`}
-          >
-            All clusters
-          </button>
-          {HOW_TO_CLUSTERS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              role="tab"
-              aria-selected={cluster === c}
-              onClick={() => setCluster(c)}
-              className={`min-h-[34px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
-                cluster === c
-                  ? 'bg-[#15803D] dark:bg-[#4ADE80] text-white dark:text-[#05070C] border-transparent'
-                  : 'bg-white/40 dark:bg-white/[0.04] text-[#394150] dark:text-[#CBD5E1] border-[#0B1120]/8 dark:border-white/8 hover:bg-white/70 dark:hover:bg-white/[0.08]'
-              }`}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
+        <SlidingFilterPills
+          layoutId="howto-cluster-pill"
+          ariaLabel="Guide topic clusters"
+          value={cluster}
+          onChange={setCluster}
+          options={[
+            { value: 'all', label: 'All clusters', count: HOW_TO_GUIDES.length },
+            ...HOW_TO_CLUSTERS.map((c) => ({
+              value: c,
+              label: c,
+              count: HOW_TO_GUIDES.filter((g) => g.cluster === c).length,
+            })),
+          ]}
+        />
       </section>
 
       {/* Glass Numbered Editorial Tutorial Index */}
       <section aria-label="How-To tutorials">
         {filtered.length === 0 ? (
-          <div className="rounded-[20px] glass-frosted p-10 text-center space-y-3">
+          <div className="rounded-[16px] surface-flat p-10 text-center space-y-3">
             <h2 className="font-display text-lg font-bold text-[#0B1120] dark:text-white">
               No matching tutorials
             </h2>
-            <p className="text-sm text-[#46536B] dark:text-[#94A3B8]">
+            <p className="text-sm text-[#4B5565] dark:text-[#98A3B5]">
               Try a broader keyword or clear the cluster/difficulty filters.
             </p>
             <button
@@ -125,13 +105,13 @@ export default function HowToIndexPage() {
                 setDifficulty('all');
                 setQuery('');
               }}
-              className="min-h-[42px] px-5 rounded-full bg-[#15803D] dark:bg-[#4ADE80] text-white dark:text-[#05070C] text-xs font-semibold cursor-pointer"
+              className="min-h-[40px] px-5 rounded-[10px] bg-[#15803D] dark:bg-[#4ADE80] text-white dark:text-[#05070C] text-xs font-semibold cursor-pointer"
             >
               Reset filters
             </button>
           </div>
         ) : (
-          <div className="rounded-[22px] glass-frosted overflow-hidden divide-y divide-[#0B1120]/8 dark:divide-white/8">
+          <div className="rounded-[16px] surface-flat overflow-hidden divide-y divide-[#0F172A]/[0.08] dark:divide-white/[0.08]">
             {filtered.map((guide, index) => (
               <article
                 key={guide.id}

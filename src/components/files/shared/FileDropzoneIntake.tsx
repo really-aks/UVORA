@@ -148,7 +148,7 @@ export function FileDropzoneIntake({
             ? 'opacity-60 cursor-not-allowed border-[#0B1120]/15 dark:border-white/15'
             : isDragActive
               ? 'cursor-copy border-[#0F766E] dark:border-[#5EEAD4] bg-[#0F766E]/[0.08] dark:bg-[#2DD4BF]/[0.1] shadow-[inset_0_0_40px_rgba(45,212,191,0.12)]'
-              : 'cursor-pointer border-[#0B1120]/18 dark:border-white/16 hover:border-[#0F766E]/65 dark:hover:border-[#5EEAD4]/60 bg-white/35 dark:bg-[#090D16]/45 hover:bg-white/50 dark:hover:bg-[#0D1322]/60'
+              : 'cursor-pointer border-[#0F172A]/16 dark:border-white/16 hover:border-[#0F766E]/60 dark:hover:border-[#5EEAD4]/55 surface-inset hover:bg-[#EDF1F7] dark:hover:bg-[#0D1320]'
         }`}
       >
         <input

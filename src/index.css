@@ -2,9 +2,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Typography tokens (2+1 discipline: Display + Body + Mono) */
+  /* Typography tokens (Display + Body + Editorial Serif + Mono) */
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, Cambria, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   /* Section Accents (WCAG AA checked) */
@@ -15,11 +16,11 @@
   --color-uv-coral: #c23b2b;
   --color-uv-indigo: #3730a3;
 
-  /* Apple Liquid Glass Radii */
-  --radius-control: 0.75rem;
-  --radius-card: 1.375rem;
+  /* Crisp Architectural Radii */
+  --radius-control: 0.625rem;
+  --radius-card: 1rem;
   --radius-dock: 9999px;
-  --radius-sheet: 1.75rem;
+  --radius-sheet: 1.5rem;
 
   /* Fluid Liquid Motion Curves & Latencies */
   --ease-uvora: cubic-bezier(0.16, 1, 0.3, 1);
@@ -42,25 +43,22 @@
   color-scheme: light;
   font-family: var(--font-sans);
 
-  /* Luminous Transparent Light Atmosphere & Crisp Ink */
-  --uvora-canvas: #e8f0fc;
-  --uvora-surface-solid: rgba(255, 255, 255, 0.34);
+  /* Archival Alabaster Light Canvas & Crisp Ink */
+  --uvora-canvas: #f6f7f9;
+  --uvora-surface-solid: #ffffff;
   --uvora-surface-solid-opaque: #ffffff;
-  --uvora-surface-subtle: rgba(255, 255, 255, 0.22);
-  --uvora-surface-elevated: rgba(255, 255, 255, 0.48);
+  --uvora-surface-subtle: #f1f3f7;
+  --uvora-surface-elevated: rgba(255, 255, 255, 0.88);
   --uvora-ink: #0b1120;
   --uvora-ink-secondary: #222c3f;
-  --uvora-ink-muted: #46536b;
-  --uvora-surface-border: rgba(255, 255, 255, 0.72);
-  --uvora-surface-border-outer: rgba(15, 23, 42, 0.08);
-  --uvora-surface-border-strong: rgba(255, 255, 255, 0.94);
-  --uvora-surface-border-hover: rgba(109, 40, 217, 0.42);
+  --uvora-ink-muted: #4b5565;
+  --uvora-surface-border: rgba(15, 23, 42, 0.09);
+  --uvora-surface-border-outer: rgba(15, 23, 42, 0.09);
+  --uvora-surface-border-strong: rgba(15, 23, 42, 0.18);
+  --uvora-surface-border-hover: rgba(109, 40, 217, 0.36);
   --uvora-surface-shadow:
-    0 14px 36px -18px rgba(15, 28, 60, 0.18),
-    0 2px 8px -2px rgba(15, 28, 60, 0.07),
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0.5px rgba(255, 255, 255, 0.32),
-    inset 1px 0 0 rgba(255, 255, 255, 0.55);
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 24px -16px rgba(15, 23, 42, 0.1);
 
   /* Brand & Settings-ready Semantic Foundations (Light — Electric Violet) */
   --uvora-accent: #6d28d9;
@@ -166,24 +164,23 @@
 .dark {
   color-scheme: dark;
 
-  /* Midnight Aurora Obsidian Atmosphere & Elevated Lit Glass Ink */
-  --uvora-canvas: #05070c;
-  --uvora-surface-solid: rgba(15, 19, 30, 0.62);
-  --uvora-surface-solid-opaque: #0e121d;
-  --uvora-surface-subtle: rgba(15, 19, 30, 0.42);
-  --uvora-surface-elevated: rgba(20, 26, 42, 0.72);
-  --uvora-ink: #f6f8fc;
-  --uvora-ink-secondary: #d8e0ee;
-  --uvora-ink-muted: #9aa9c4;
-  --uvora-surface-border: rgba(255, 255, 255, 0.18);
+  /* Anodized Obsidian Dark Canvas & Crisp Ink */
+  --uvora-canvas: #06080d;
+  --uvora-surface-solid: #0d1119;
+  --uvora-surface-solid-opaque: #0d1119;
+  --uvora-surface-subtle: #090c12;
+  --uvora-surface-elevated: rgba(16, 21, 32, 0.88);
+  --uvora-ink: #f4f6fa;
+  --uvora-ink-secondary: #d5dceb;
+  --uvora-ink-muted: #98a3b5;
+  --uvora-surface-border: rgba(255, 255, 255, 0.09);
   --uvora-surface-border-outer: rgba(255, 255, 255, 0.09);
-  --uvora-surface-border-strong: rgba(255, 255, 255, 0.34);
-  --uvora-surface-border-hover: rgba(167, 139, 250, 0.52);
+  --uvora-surface-border-strong: rgba(255, 255, 255, 0.18);
+  --uvora-surface-border-hover: rgba(167, 139, 250, 0.42);
   --uvora-surface-shadow:
-    0 18px 44px -20px rgba(0, 0, 0, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    inset 1px 0 0 rgba(255, 255, 255, 0.12);
+    0 1px 2px rgba(0, 0, 0, 0.5),
+    0 14px 36px -22px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
 
   /* Brand & Settings-ready Semantic Foundations (Dark — Electric Violet) */
   --uvora-accent: #a78bfa;
@@ -285,8 +282,12 @@ html {
   color: var(--uvora-ink);
 }
 
+[id] {
+  scroll-margin-top: 88px;
+}
+
 .dark body {
-  letter-spacing: 0.006em;
+  letter-spacing: 0.004em;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -860,25 +861,69 @@ html {
   transition-duration: 0.01ms !important;
 }
 
-/* Liquid Glass Pane Surfaces (used across SurfaceCard & all routes) */
-.surface-solid {
-  background: var(--glass-frosted-bg);
+/* Architectural Flat & Recessed Surface Primitives
+   Crisp hairline cards & Pro Studio canvases that stay sharp and optically calm,
+   contrasting cleanly with translucent floating chrome (header, dock, modals). */
+.surface-flat {
+  background: var(--uvora-surface-solid-opaque);
   border: 1px solid var(--uvora-surface-border);
   box-shadow: var(--uvora-surface-shadow);
-  backdrop-filter: blur(22px) saturate(200%);
-  -webkit-backdrop-filter: blur(22px) saturate(200%);
+}
+
+.surface-inset {
+  background: var(--uvora-surface-subtle);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.dark .surface-inset {
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+.uv-hairline {
+  border-color: rgba(15, 23, 42, 0.085);
+}
+
+.dark .uv-hairline {
+  border-color: rgba(255, 255, 255, 0.085);
+}
+
+/* Subtle architectural film grain (pure SVG data-URI, zero network) */
+.uv-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+/* Editorial long-form typography utilities */
+.uv-editorial-prose {
+  font-feature-settings: "kern" 1, "liga" 1;
+  text-rendering: optimizeLegibility;
+}
+
+.uv-dropcap::first-letter {
+  font-family: var(--font-serif);
+  float: left;
+  font-size: 3.15em;
+  line-height: 0.86;
+  padding-right: 0.12em;
+  padding-top: 0.06em;
+  font-weight: 500;
+  color: var(--uvora-ink);
+}
+
+/* Clean pane surfaces (used across SurfaceCard & existing routes) */
+.surface-solid {
+  background: var(--uvora-surface-solid-opaque);
+  border: 1px solid var(--uvora-surface-border);
+  box-shadow: var(--uvora-surface-shadow);
 }
 
 .surface-subtle {
   background: var(--uvora-surface-subtle);
-  border: 1px solid var(--uvora-surface-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.56);
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(15, 23, 42, 0.07);
 }
 
 .dark .surface-subtle {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.07);
 }
 
 .surface-interactive {
@@ -996,51 +1041,21 @@ html {
     0 8px 22px -10px rgba(0, 0, 0, 0.75);
 }
 
-/* UNIVERSAL TRANSPARENT LIQUID GLASS UPGRADE ACROSS ALL PAGES & TOOLS */
-main .bg-white:not(input):not(select):not(textarea):not(option):not(button),
-main .bg-white\/95:not(input):not(select):not(textarea):not(option):not(button),
-main .bg-white\/90:not(input):not(select):not(textarea):not(option):not(button),
-main .bg-white\/85:not(input):not(select):not(textarea):not(option):not(button),
-main .bg-white\/80:not(input):not(select):not(textarea):not(option):not(button),
-main .bg-slate-50:not(input):not(select):not(textarea):not(option):not(button),
-main .dark\:bg-\[\#11151E\]:not(input):not(select):not(textarea):not(option):not(button),
-main .dark\:bg-\[\#11151D\]:not(input):not(select):not(textarea):not(option):not(button),
-main .dark\:bg-\[\#0D1017\]:not(input):not(select):not(textarea):not(option):not(button),
-main .dark\:bg-slate-900\/40:not(input):not(select):not(textarea):not(option):not(button),
-main .dark\:bg-slate-900\/50:not(input):not(select):not(textarea):not(option):not(button),
-main .dark\:bg-slate-950\/50:not(input):not(select):not(textarea):not(option):not(button) {
-  background: var(--glass-frosted-bg) !important;
-  border-color: var(--glass-frosted-border) !important;
-  box-shadow: var(--glass-frosted-shadow);
-  backdrop-filter: blur(22px) saturate(200%);
-  -webkit-backdrop-filter: blur(22px) saturate(200%);
-}
-
-/* Translucent glass inputs / textareas / selects inside pages */
+/* Keep crisp form inputs clean & legible without heavy nested backdrop blur */
 main input[type="search"]:not(.bg-transparent),
 main input[type="text"]:not(.bg-transparent),
 main select:not(.bg-transparent),
 main textarea:not(.bg-transparent) {
-  background-color: rgba(255, 255, 255, 0.34);
-  border-color: rgba(255, 255, 255, 0.72);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 2px 10px -6px rgba(15, 28, 60, 0.16);
-  backdrop-filter: blur(18px) saturate(185%);
-  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  background-color: var(--uvora-surface-solid-opaque);
+  border-color: rgba(15, 23, 42, 0.14);
 }
 
 .dark main input[type="search"]:not(.bg-transparent),
 .dark main input[type="text"]:not(.bg-transparent),
 .dark main select:not(.bg-transparent),
 .dark main textarea:not(.bg-transparent) {
-  background-color: rgba(14, 22, 42, 0.34);
-  border-color: rgba(255, 255, 255, 0.2);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 2px 10px -6px rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(18px) saturate(185%);
-  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  background-color: #090c12;
+  border-color: rgba(255, 255, 255, 0.12);
 }
 
 /* ==========================================================================
@@ -1159,10 +1174,10 @@ main textarea:not(.bg-transparent) {
 :root[data-glass="reduced"] .glass-dock-search,
 :root[data-glass="reduced"] .glass-dock-circle,
 :root[data-glass="reduced"] .surface-solid,
+:root[data-glass="reduced"] .surface-flat,
+:root[data-glass="reduced"] .surface-inset,
 :root[data-glass="reduced"] .surface-subtle,
-:root[data-glass="reduced"] .liquid-nav-bar,
-:root[data-glass="reduced"] main .bg-white,
-:root[data-glass="reduced"] main .dark\:bg-\[\#11151E\] {
+:root[data-glass="reduced"] .liquid-nav-bar {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   background: var(--uvora-surface-solid-opaque) !important;
@@ -1309,6 +1324,10 @@ main textarea:not(.bg-transparent) {
 
 .font-sans {
   font-family: var(--font-sans);
+}
+
+.font-serif {
+  font-family: var(--font-serif);
 }
 
 .font-mono {
@@ -1562,10 +1581,14 @@ main textarea:not(.bg-transparent) {
   }
 }
 
+:root[data-motion="reduce"] .glass-spotlight::before,
+:root[data-motion="reduce"] .glass-interactive,
 :root[data-motion="reduced"] .glass-spotlight::before,
 :root[data-motion="reduced"] .glass-interactive {
   transition: none !important;
 }
+:root[data-motion="reduce"] .glass-interactive:hover,
+:root[data-motion="reduce"] .glass-interactive:active,
 :root[data-motion="reduced"] .glass-interactive:hover,
 :root[data-motion="reduced"] .glass-interactive:active {
   transform: none !important;
@@ -1578,3 +1601,125 @@ main textarea:not(.bg-transparent) {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@keyframes uv-marquee {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.uv-marquee-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  white-space: nowrap;
+  will-change: transform;
+  animation: uv-marquee 38s linear infinite;
+}
+
+.uv-marquee-shell:hover .uv-marquee-track,
+.uv-marquee-shell:focus-within .uv-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uv-marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: auto;
+    white-space: normal;
+  }
+}
+
+:root[data-motion="reduce"] .uv-marquee-track {
+  animation: none !important;
+  flex-wrap: wrap;
+  width: auto;
+  white-space: normal;
+}
+
+/* ==========================================================================
+   PRINT STYLESHEET — CLEAN BLACK-ON-WHITE GUIDES, EXPLAINERS & BRIEFINGS
+   ========================================================================== */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body,
+  .dark body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  header:not(article header),
+  footer,
+  nav.liquid-nav-bar,
+  .liquid-nav-bar,
+  .glass-dock-shell,
+  .glass-dock-search,
+  .glass-dock-circle,
+  .uv-droplets-layer,
+  .uv-caustic-orb,
+  [data-print-hide="true"],
+  .print\:hidden {
+    display: none !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .glass-lit,
+  .glass-frosted,
+  .glass-crystal,
+  .glass-tinted,
+  .glass-deep,
+  .surface-solid,
+  .surface-flat,
+  .surface-inset,
+  .surface-subtle {
+    background: #ffffff !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-color: #d1d5db !important;
+  }
+
+  .uv-specular-top::after,
+  .glass-spotlight::before {
+    display: none !important;
+  }
+
+  article h1,
+  article h2,
+  article h3,
+  article p,
+  article li,
+  article dt,
+  article dd {
+    color: #111827 !important;
+  }
+
+  article section,
+  article li {
+    break-inside: avoid;
+  }
+
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.78em;
+    color: #4b5563;
+    word-break: break-all;
+  }
+}
+

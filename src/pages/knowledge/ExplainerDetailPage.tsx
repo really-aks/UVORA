@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useParams } from 'react-router';
 import {
   MetaLine,
@@ -7,7 +8,7 @@ import {
   ShareCopyBar,
   SourceProvenanceList,
 } from '../../components/knowledge/KnowledgeShared';
-import { SpotlightCard } from '../../components/ui/SpotlightCard';
+import { SaveReadingButton } from '../../components/knowledge/SaveReadingButton';
 import {
   HOW_TO_GUIDES,
   TECH_ARTICLES,
@@ -19,6 +20,8 @@ import {
 export default function ExplainerDetailPage() {
   const { slug = '' } = useParams();
   const explainer = getExplainerBySlug(slug);
+  const [fontMode, setFontMode] = useState<'serif' | 'sans'>('serif');
+  const [measure, setMeasure] = useState<'narrow' | 'wide'>('narrow');
 
   if (!explainer) {
     return (
@@ -46,14 +49,19 @@ export default function ExplainerDetailPage() {
     .map((s) => TECH_ARTICLES.find((a) => a.slug === s))
     .filter((a): a is NonNullable<typeof a> => Boolean(a));
 
+  const bodyFontClass =
+    fontMode === 'serif'
+      ? 'font-serif text-[16.5px] sm:text-[18px] leading-[1.72]'
+      : 'font-sans text-[15px] sm:text-base leading-[1.68]';
+
   return (
-    <article className="w-full max-w-6xl pb-14 space-y-10 uv-enter">
+    <article className="w-full max-w-6xl pb-14 space-y-10 uv-enter uv-editorial-prose">
       <ReadingProgressBar barClassName="bg-[#3730A3] dark:bg-[#A5B4FC]" />
 
       <div className="space-y-5">
         <SectionBackLink to="/explainers" label="All Explainers" />
 
-        <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-4">
+        <header className="rounded-[18px] surface-flat p-5 sm:p-8 space-y-4">
           <MetaLine
             items={[
               explainer.topic,
@@ -62,38 +70,89 @@ export default function ExplainerDetailPage() {
             ]}
             className="text-[#3730A3] dark:text-[#A5B4FC]"
           />
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06] max-w-3xl">
+          <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.9rem] font-medium tracking-[-0.025em] text-[#0B1120] dark:text-[#F4F6FA] leading-[1.08] max-w-3xl">
             {explainer.title}
           </h1>
-          <p className="text-base sm:text-lg text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-3xl">
+          <p className="text-base sm:text-lg text-[#4B5565] dark:text-[#98A3B5] leading-relaxed max-w-3xl">
             {explainer.subtitle}
           </p>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
-            <p className="text-xs text-[#525D70] dark:text-[#94A3B8]">
+          <div className="pt-3 border-t uv-hairline flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <p className="text-xs text-[#5B6577] dark:text-[#8E9AAF]">
               {author.name} · Reviewed by {reviewer.name}
             </p>
-            <ShareCopyBar
-              title={explainer.title}
-              showPrint
-              reportPath={`/explainers/${explainer.slug}`}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Reader Comfort Controls */}
+              <div
+                role="group"
+                aria-label="Reading comfort settings"
+                className="inline-flex items-center rounded-[9px] border border-[#0F172A]/10 dark:border-white/10 surface-inset p-0.5 text-[11px] font-mono print:hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => setFontMode('serif')}
+                  aria-pressed={fontMode === 'serif'}
+                  className={`px-2 py-1 rounded-[7px] cursor-pointer transition-colors ${
+                    fontMode === 'serif'
+                      ? 'bg-white dark:bg-[#141B29] text-[#0B1120] dark:text-white font-semibold shadow-xs'
+                      : 'text-[#5B6577] dark:text-[#8E9AAF]'
+                  }`}
+                >
+                  Serif
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFontMode('sans')}
+                  aria-pressed={fontMode === 'sans'}
+                  className={`px-2 py-1 rounded-[7px] cursor-pointer transition-colors ${
+                    fontMode === 'sans'
+                      ? 'bg-white dark:bg-[#141B29] text-[#0B1120] dark:text-white font-semibold shadow-xs'
+                      : 'text-[#5B6577] dark:text-[#8E9AAF]'
+                  }`}
+                >
+                  Sans
+                </button>
+                <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-[#0F172A]/12 dark:bg-white/12" />
+                <button
+                  type="button"
+                  onClick={() => setMeasure((m) => (m === 'narrow' ? 'wide' : 'narrow'))}
+                  aria-pressed={measure === 'wide'}
+                  className="px-2 py-1 rounded-[7px] cursor-pointer text-[#5B6577] dark:text-[#8E9AAF] hover:text-[#0B1120] dark:hover:text-white transition-colors"
+                >
+                  {measure === 'narrow' ? 'Wide' : 'Narrow'}
+                </button>
+              </div>
+              <SaveReadingButton kind="explainer" slug={explainer.slug} />
+              <ShareCopyBar
+                title={explainer.title}
+                showPrint
+                reportPath={`/explainers/${explainer.slug}`}
+              />
+            </div>
           </div>
         </header>
       </div>
 
       {/* Asymmetric 70/30 Academic-Editorial Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        <div className="lg:col-span-8 space-y-9 max-w-prose">
+        <div
+          className={`lg:col-span-8 space-y-9 ${
+            measure === 'narrow' ? 'max-w-[65ch]' : 'max-w-none'
+          }`}
+        >
           <section className="space-y-3">
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#3730A3] dark:text-[#A5B4FC]">
+            <h2 className="uv-spec-label text-[#3730A3] dark:text-[#A5B4FC]">
               Abstract
             </h2>
-            <p className="text-base text-slate-800 dark:text-[#F4F6F9] leading-relaxed">
+            <p
+              className={`${bodyFontClass} ${
+                fontMode === 'serif' ? 'uv-dropcap' : ''
+              } text-[#1E293B] dark:text-[#E8ECF4]`}
+            >
               {explainer.abstract}
             </p>
           </section>
 
-          <section className="rounded-[18px] border border-[#3730A3]/25 dark:border-[#A5B4FC]/25 bg-[#3730A3]/[0.04] dark:bg-[#A5B4FC]/[0.05] p-5 space-y-2.5">
+          <section className="rounded-[16px] border border-[#3730A3]/25 dark:border-[#A5B4FC]/25 bg-[#3730A3]/[0.04] dark:bg-[#A5B4FC]/[0.05] p-5 sm:p-6 space-y-2.5">
             <h2 className="font-display text-base font-bold text-[#0B1120] dark:text-white">
               Key Takeaways
             </h2>
@@ -105,27 +164,27 @@ export default function ExplainerDetailPage() {
           </section>
 
           {explainer.sections.map((section) => (
-            <section key={section.id} id={section.id} className="space-y-3">
-              <h2 className="font-display text-2xl font-bold text-slate-950 dark:text-white">
+            <section key={section.id} id={section.id} className="space-y-3.5">
+              <h2 className="font-serif text-2xl sm:text-[1.75rem] font-medium tracking-[-0.015em] text-[#0B1120] dark:text-[#F4F6FA]">
                 {section.heading}
               </h2>
               {section.paragraphs?.map((p) => (
                 <p
                   key={p}
-                  className="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed"
+                  className={`${bodyFontClass} text-[#334155] dark:text-[#CBD5E1]`}
                 >
                   {p}
                 </p>
               ))}
               {section.bullets && (
-                <ul className="list-disc pl-5 space-y-1.5 text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                <ul className={`list-disc pl-5 space-y-1.5 ${bodyFontClass} text-[#334155] dark:text-[#CBD5E1]`}>
                   {section.bullets.map((b) => (
                     <li key={b}>{b}</li>
                   ))}
                 </ul>
               )}
               {section.calloutTitle && section.calloutText && (
-                <div className="rounded-[16px] glass-frosted p-4 space-y-1">
+                <div className="rounded-[14px] surface-flat p-4 sm:p-5 space-y-1 border-l-2 border-l-[#3730A3] dark:border-l-[#A5B4FC]">
                   <p className="uv-spec-label text-[#3730A3] dark:text-[#A5B4FC]">
                     {section.calloutTitle}
                   </p>
@@ -137,11 +196,11 @@ export default function ExplainerDetailPage() {
             </section>
           ))}
 
-          <section className="border-t border-slate-200 dark:border-slate-800 pt-6 space-y-2">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600 dark:text-slate-400">
-              Methodology & Limitations
+          <section className="border-t uv-hairline pt-6 space-y-2">
+            <h2 className="uv-spec-label text-[#5B6577] dark:text-[#8E9AAF]">
+              Methodology &amp; Limitations
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-sm text-[#4B5565] dark:text-[#98A3B5] leading-relaxed">
               {explainer.methodologyAndLimitations}
             </p>
           </section>
@@ -151,28 +210,23 @@ export default function ExplainerDetailPage() {
 
         {/* Margin Glossary & Connections Rail */}
         <aside className="lg:col-span-4 space-y-8 lg:sticky lg:top-20 lg:self-start">
-          <SpotlightCard
-            spotColor="rgba(165, 180, 252, 0.16)"
-            className="p-5 sm:p-6"
-          >
-            <div className="space-y-3">
-              <h2 className="uv-spec-label text-[#3730A3] dark:text-[#A5B4FC]">
-                Key Glossary
-              </h2>
-              <dl className="space-y-3 text-xs">
-                {explainer.glossary.map((g) => (
-                  <div key={g.term} className="space-y-0.5">
-                    <dt className="font-semibold text-[#0B1120] dark:text-white">
-                      {g.term}
-                    </dt>
-                    <dd className="text-[#46536B] dark:text-[#94A3B8] leading-relaxed">
-                      {g.definition}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </SpotlightCard>
+          <div className="rounded-[16px] surface-flat p-5 sm:p-6 space-y-3">
+            <h2 className="uv-spec-label text-[#3730A3] dark:text-[#A5B4FC]">
+              Key Glossary
+            </h2>
+            <dl className="space-y-3 text-xs">
+              {explainer.glossary.map((g) => (
+                <div key={g.term} className="space-y-0.5">
+                  <dt className="font-semibold text-[#0B1120] dark:text-[#F4F6FA]">
+                    {g.term}
+                  </dt>
+                  <dd className="text-[#4B5565] dark:text-[#98A3B5] leading-relaxed">
+                    {g.definition}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
 
           <RelatedLinksBlock
             heading="Try in File Studio"

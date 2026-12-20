@@ -28,6 +28,24 @@ import {
   getSectionById,
 } from '../data/platformData';
 import { formatFileBytes } from '../lib/files/downloadHelper';
+import { ACTIVE_FILE_STUDIO_PRODUCTS } from '../lib/files/core';
+import {
+  getDiscoverToolBySlug,
+  getExplainerBySlug,
+  getHowToGuideBySlug,
+  getTechArticleBySlug,
+} from '../data/knowledge';
+import {
+  type ReadingListItem,
+  loadReadingList,
+  subscribeReadingList,
+  toggleReadingListItem,
+} from '../lib/storage/readingListStorage';
+import {
+  type StudioPrefs,
+  loadStudioPrefs,
+  subscribeStudioPrefs,
+} from '../lib/storage/studioPrefsStorage';
 import { measureUvoraStorage } from '../lib/storage/settingsStorage';
 import type { ContentEntry, CoreSpaceId } from '../types/platform';
 
@@ -89,9 +107,79 @@ export default function LibraryPage() {
   const [confirmClearHistory, setConfirmClearHistory] = useState(false);
   const [confirmClearFiles, setConfirmClearFiles] = useState(false);
 
+  const [readingList, setReadingList] = useState<ReadingListItem[]>(() => loadReadingList());
+  const [studioPrefs, setStudioPrefs] = useState<StudioPrefs>(() => loadStudioPrefs());
+  const [discoverShortlistSlugs, setDiscoverShortlistSlugs] = useState<string[]>(() => {
+    try {
+      const raw = window.localStorage.getItem('uvora_discover_shortlist_v1');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    const unsubReading = subscribeReadingList(setReadingList);
+    const unsubStudio = subscribeStudioPrefs(setStudioPrefs);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'uvora_discover_shortlist_v1' || e.key === null) {
+        try {
+          const raw = window.localStorage.getItem('uvora_discover_shortlist_v1');
+          const parsed = raw ? JSON.parse(raw) : [];
+          setDiscoverShortlistSlugs(
+            Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string') : []
+          );
+        } catch {
+          setDiscoverShortlistSlugs([]);
+        }
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+      unsubReading();
+      unsubStudio();
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
+
+  const pinnedStudioTools = useMemo(
+    () =>
+      studioPrefs.pinnedToolIds
+        .map((id) => ACTIVE_FILE_STUDIO_PRODUCTS.find((p) => p.id === id))
+        .filter((p): p is NonNullable<typeof p> => Boolean(p)),
+    [studioPrefs.pinnedToolIds]
+  );
+
+  const shortlistTools = useMemo(
+    () =>
+      discoverShortlistSlugs
+        .map((slug) => getDiscoverToolBySlug(slug))
+        .filter((t): t is NonNullable<typeof t> => Boolean(t)),
+    [discoverShortlistSlugs]
+  );
+
+  const resolvedReadingItems = useMemo(() => {
+    return readingList
+      .map((item) => {
+        if (item.kind === 'how-to') {
+          const g = getHowToGuideBySlug(item.slug);
+          return g ? { ...item, title: g.title, to: `/how-to/${g.slug}`, label: 'How-To' } : null;
+        }
+        if (item.kind === 'tech') {
+          const a = getTechArticleBySlug(item.slug);
+          return a ? { ...item, title: a.headline, to: `/tech/${a.slug}`, label: 'Tech' } : null;
+        }
+        const e = getExplainerBySlug(item.slug);
+        return e ? { ...item, title: e.title, to: `/explainers/${e.slug}`, label: 'Explainer' } : null;
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+  }, [readingList]);
+
   const storageSummary = useMemo(
     () => measureUvoraStorage(),
-    [savedIds, collections, history, recentFiles]
+    [savedIds, collections, history, recentFiles, readingList, studioPrefs, discoverShortlistSlugs]
   );
 
   const newCollectionInputRef = useRef<HTMLInputElement | null>(null);
@@ -301,7 +389,97 @@ export default function LibraryPage() {
 
       {/* TAB 1: SAVED ITEMS */}
       {activeTab === 'saved' && (
-        <section aria-label="Saved items" className="space-y-4">
+        <section aria-label="Saved items" className="space-y-5">
+          {(resolvedReadingItems.length > 0 || pinnedStudioTools.length > 0 || shortlistTools.length > 0) && (
+            <div className="rounded-[16px] surface-flat p-4 sm:p-5 space-y-4">
+              {resolvedReadingItems.length > 0 && (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="uv-spec-label text-blue-600 dark:text-blue-300">
+                      Reading List ({resolvedReadingItems.length})
+                    </h2>
+                  </div>
+                  <div className="divide-y divide-[#0B1120]/8 dark:divide-white/8">
+                    {resolvedReadingItems.map((item) => (
+                      <div
+                        key={`${item.kind}:${item.slug}`}
+                        className="py-2 flex items-center justify-between gap-3 text-sm"
+                      >
+                        <Link
+                          to={item.to}
+                          className="min-w-0 flex-1 flex items-center gap-2 hover:text-blue-600 dark:hover:text-blue-300 transition-colors"
+                        >
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.06em] px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-300 shrink-0">
+                            {item.label}
+                          </span>
+                          <span className="truncate font-medium text-[#0A1124] dark:text-white">
+                            {item.title}
+                          </span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => toggleReadingListItem(item.kind, item.slug)}
+                          aria-label={`Remove ${item.title} from reading list`}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {pinnedStudioTools.length > 0 && (
+                <div className={resolvedReadingItems.length > 0 ? 'pt-3 border-t border-[#0B1120]/8 dark:border-white/8 space-y-2' : 'space-y-2'}>
+                  <h2 className="uv-spec-label text-amber-700 dark:text-amber-300">
+                    Pinned File Studio Tools ({pinnedStudioTools.length})
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    {pinnedStudioTools.map((tool) => (
+                      <Link
+                        key={tool.id}
+                        to={tool.routePath}
+                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium bg-amber-500/10 border border-amber-500/25 text-[#0A1124] dark:text-white hover:border-amber-500/50 transition-colors"
+                      >
+                        <span>{tool.shortTitle}</span>
+                        <ArrowRight className="w-3 h-3 opacity-70" aria-hidden="true" />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {shortlistTools.length > 0 && (
+                <div className={resolvedReadingItems.length > 0 || pinnedStudioTools.length > 0 ? 'pt-3 border-t border-[#0B1120]/8 dark:border-white/8 space-y-2' : 'space-y-2'}>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="uv-spec-label text-[#B45309] dark:text-[#FBBF24]">
+                      Discover Shortlist ({shortlistTools.length})
+                    </h2>
+                    <Link
+                      to="/discover"
+                      className="text-xs font-medium text-[#B45309] dark:text-[#FBBF24] hover:underline"
+                    >
+                      Open directory
+                    </Link>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {shortlistTools.map((tool) => (
+                      <Link
+                        key={tool.slug}
+                        to={`/discover/${tool.slug}`}
+                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium bg-white/55 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-[#0A1124] dark:text-white hover:border-[#B45309]/45 dark:hover:border-[#FBBF24]/45 transition-colors"
+                      >
+                        <span>{tool.name}</span>
+                        <ArrowRight className="w-3 h-3 opacity-70" aria-hidden="true" />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {savedEntries.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
               <div className="sm:col-span-6 relative">

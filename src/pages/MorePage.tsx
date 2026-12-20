@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { useSettings } from '../app/providers/SettingsContext';
+import { PWAInstallButton } from '../components/ui/PWAInstallButton';
 import type { ThemePreference } from '../lib/storage/settingsStorage';
 
 const MORE_GROUPS = [
@@ -166,19 +167,19 @@ export default function MorePage() {
 
   return (
     <div className="w-full max-w-4xl space-y-7 pb-12 uv-enter">
-      <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-2">
+      <header className="rounded-[18px] surface-flat p-5 sm:p-8 space-y-2">
         <p className="uv-spec-label text-[#6D28D9] dark:text-[#A78BFA]">
           Platform Directory
         </p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06]">
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-[#F4F6FA] leading-[1.06]">
           More
         </h1>
-        <p className="text-sm text-[#46536B] dark:text-[#94A3B8] max-w-xl">
+        <p className="text-sm text-[#4B5565] dark:text-[#98A3B5] max-w-xl">
           Browse every destination across UVORA, adjust appearance, or review editorial and privacy policies.
         </p>
       </header>
 
-      <section className="rounded-[20px] glass-lit uv-specular-top p-4 sm:p-5 space-y-3.5">
+      <section className="rounded-[16px] surface-flat p-4 sm:p-5 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-sm font-bold text-[#0B1120] dark:text-white">
@@ -223,6 +224,17 @@ export default function MorePage() {
             );
           })}
         </div>
+        <div className="pt-3 border-t border-[#0B1120]/8 dark:border-white/8 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-[#0B1120] dark:text-white">
+              Install UVORA as an app
+            </p>
+            <p className="text-[11px] text-[#525D70] dark:text-[#94A3B8]">
+              Offline-ready shell with standalone window framing.
+            </p>
+          </div>
+          <PWAInstallButton compact />
+        </div>
       </section>
 
       {MORE_GROUPS.map((group) => (
@@ -231,7 +243,7 @@ export default function MorePage() {
             {group.title}
           </h2>
 
-          <div className="rounded-[20px] glass-frosted divide-y divide-[#0B1120]/8 dark:divide-white/8 overflow-hidden">
+          <div className="rounded-[16px] surface-flat divide-y divide-[#0F172A]/[0.08] dark:divide-white/[0.08] overflow-hidden">
             {group.items.map((item) => {
               const Icon = item.icon;
               return (

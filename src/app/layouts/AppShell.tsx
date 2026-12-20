@@ -6,6 +6,9 @@ import { MobileBottomNav } from '../../components/layout/MobileBottomNav';
 import { DesktopHeader } from '../../components/navigation/DesktopHeader';
 import { TopContextBar } from '../../components/navigation/TopContextBar';
 import { AuroraBackground } from '../../components/ui/AuroraBackground';
+import { BackToTopPill } from '../../components/ui/BackToTopPill';
+import { KeyboardShortcutsModal } from '../../components/ui/KeyboardShortcutsModal';
+import { OfflineIndicator } from '../../components/ui/OfflineIndicator';
 import { useDocumentMetadata } from '../../hooks/useDocumentMetadata';
 import { useAppUI } from '../providers/AppUIContext';
 import { getNavExiting, subscribeNavExiting } from '../routing/smoothNavSignal';
@@ -91,6 +94,11 @@ export function AppShell() {
 
       {/* Mobile 5-Destination Floating Bottom Dock */}
       <MobileBottomNav />
+
+      {/* Quiet Global Utilities */}
+      <OfflineIndicator />
+      <BackToTopPill />
+      <KeyboardShortcutsModal />
     </div>
   );
 }

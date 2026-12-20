@@ -81,7 +81,7 @@ export function ExportActionBar({
   };
 
   return (
-    <SurfaceCard variant="solid" lit className={`p-4 sm:p-5 space-y-3.5 ${className}`}>
+    <SurfaceCard variant="solid" className={`p-4 sm:p-5 space-y-3.5 ${className}`}>
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
         <div className="flex-1 min-w-0 space-y-1.5">
           <label

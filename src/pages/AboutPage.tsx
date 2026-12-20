@@ -10,7 +10,7 @@ import {
 export default function AboutPage() {
   return (
     <div className="w-full max-w-4xl space-y-8 pb-14 uv-enter">
-      <header className="rounded-[22px] glass-lit uv-specular-top p-6 sm:p-8 space-y-5">
+      <header className="rounded-[18px] surface-flat p-6 sm:p-8 space-y-5">
         <div className="flex items-center gap-3.5">
           <UvoraEmblem size={42} />
           <div>
@@ -83,7 +83,7 @@ export default function AboutPage() {
         </SpotlightCard>
       </section>
 
-      <section className="rounded-[20px] glass-lit uv-specular-top p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+      <section className="rounded-[16px] surface-flat p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
         <div className="space-y-1">
           <h2 className="font-display text-lg font-bold text-[#0B1120] dark:text-white">
             Ready to open a file?

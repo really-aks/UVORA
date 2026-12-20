@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { EDITORIAL_MEDIA } from '../../assets/editorial';
 import { MetaLine } from '../../components/knowledge/KnowledgeShared';
 import { EditorialVisual } from '../../components/ui/EditorialVisual';
+import { SlidingFilterPills } from '../../components/ui/SlidingFilterPills';
 import { SpotlightCard } from '../../components/ui/SpotlightCard';
 import { TECH_ARTICLES, TECH_TOPICS, getAuthorById } from '../../data/knowledge';
 import type { TechTopic } from '../../types/knowledge';
@@ -24,8 +25,8 @@ export default function TechIndexPage() {
 
   return (
     <div className="w-full space-y-8 pb-12">
-      {/* Top-Lit Editorial Coral Digital Magazine Masthead */}
-      <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-4">
+      {/* Editorial Coral Digital Magazine Masthead */}
+      <header className="rounded-[18px] surface-flat p-5 sm:p-8 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="uv-spec-label text-[#C23B2B] dark:text-[#FB8072]">
             UVORA Tech · Curated Editorial Magazine
@@ -38,45 +39,31 @@ export default function TechIndexPage() {
           </Link>
         </div>
         <div className="max-w-3xl space-y-2">
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06] text-balance">
+          <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.9rem] font-medium tracking-[-0.025em] text-[#0B1120] dark:text-[#F4F6FA] leading-[1.06] text-balance">
             Signal over noise in software, standards, and privacy.
           </h1>
-          <p className="text-sm sm:text-[15px] text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-[62ch]">
+          <p className="text-sm sm:text-[15px] text-[#4B5565] dark:text-[#98A3B5] leading-relaxed max-w-[62ch]">
             Source-linked briefings separating confirmed facts from open questions. No recycled press releases or simulated live tickers.
           </p>
         </div>
       </header>
 
       {/* Topic Filter Pill Rail */}
-      <nav
-        aria-label="Filter Tech topics"
-        className="rounded-[16px] glass-frosted p-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
-      >
-        <button
-          type="button"
-          onClick={() => setTopic('all')}
-          className={`min-h-[36px] px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-all active:scale-[0.98] ${
-            topic === 'all'
-              ? 'bg-[#C23B2B] dark:bg-[#FB8072] text-white dark:text-[#05070C] border-[#C23B2B] dark:border-[#FB8072] shadow-sm'
-              : 'bg-transparent text-[#334155] dark:text-[#CBD5E1] border-transparent hover:bg-[#0B1120]/[0.05] dark:hover:bg-white/[0.06]'
-          }`}
-        >
-          All briefings ({TECH_ARTICLES.length})
-        </button>
-        {TECH_TOPICS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTopic(t)}
-            className={`min-h-[36px] px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-all active:scale-[0.98] ${
-              topic === t
-                ? 'bg-[#C23B2B] dark:bg-[#FB8072] text-white dark:text-[#05070C] border-[#C23B2B] dark:border-[#FB8072] shadow-sm'
-                : 'bg-transparent text-[#334155] dark:text-[#CBD5E1] border-transparent hover:bg-[#0B1120]/[0.05] dark:hover:bg-white/[0.06]'
-            }`}
-          >
-            {t}
-          </button>
-        ))}
+      <nav aria-label="Filter Tech topics">
+        <SlidingFilterPills
+          layoutId="tech-topic-pill"
+          ariaLabel="Filter Tech topics"
+          value={topic}
+          onChange={setTopic}
+          options={[
+            { value: 'all', label: 'All briefings', count: TECH_ARTICLES.length },
+            ...TECH_TOPICS.map((t) => ({
+              value: t,
+              label: t,
+              count: TECH_ARTICLES.filter((a) => a.topic === t).length,
+            })),
+          ]}
+        />
       </nav>
 
       {/* Tier 1 Lead Feature + Tier 2 Secondary Stack */}
@@ -107,7 +94,7 @@ export default function TechIndexPage() {
                   items={[lead.topic, lead.articleType, lead.publishedDisplay]}
                   className="text-[#C23B2B] dark:text-[#FB8072]"
                 />
-                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#0B1120] dark:text-white leading-[1.12]">
+                <h2 className="font-serif text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#0B1120] dark:text-[#F4F6FA] leading-[1.14]">
                   <Link
                     to={`/tech/${lead.slug}`}
                     className="hover:text-[#C23B2B] dark:hover:text-[#FB8072] transition-colors"
@@ -146,7 +133,7 @@ export default function TechIndexPage() {
                       items={[art.topic, art.articleType, art.publishedDisplay]}
                       className="text-[#C23B2B] dark:text-[#FB8072]"
                     />
-                    <h3 className="font-display text-xl font-bold text-[#0B1120] dark:text-white leading-snug">
+                    <h3 className="font-serif text-xl font-medium text-[#0B1120] dark:text-[#F4F6FA] leading-snug">
                       <Link
                         to={`/tech/${art.slug}`}
                         className="hover:text-[#C23B2B] dark:hover:text-[#FB8072] transition-colors"
@@ -186,13 +173,13 @@ export default function TechIndexPage() {
           </span>
         </div>
 
-        <div className="rounded-[20px] glass-frosted divide-y divide-[#0B1120]/8 dark:divide-white/8 overflow-hidden">
+        <div className="rounded-[16px] surface-flat divide-y divide-[#0F172A]/[0.08] dark:divide-white/[0.08] overflow-hidden">
           {rest.map((art) => (
             <article
               key={art.id}
               className="p-5 sm:px-6 grid grid-cols-1 md:grid-cols-12 gap-3 items-baseline hover:bg-[#C23B2B]/[0.03] dark:hover:bg-[#FB8072]/[0.035] transition-colors"
             >
-              <p className="md:col-span-2 font-mono text-xs tabular-nums text-[#525D70] dark:text-[#94A3B8]">
+              <p className="md:col-span-2 font-mono text-xs tabular-nums text-[#5B6577] dark:text-[#8E9AAF]">
                 {art.publishedDisplay}
               </p>
               <div className="md:col-span-8 space-y-1">
@@ -200,7 +187,7 @@ export default function TechIndexPage() {
                   items={[art.topic, art.articleType]}
                   className="text-[#C23B2B] dark:text-[#FB8072]"
                 />
-                <h3 className="font-display text-lg font-bold text-[#0B1120] dark:text-white">
+                <h3 className="font-serif text-lg font-medium text-[#0B1120] dark:text-[#F4F6FA]">
                   <Link
                     to={`/tech/${art.slug}`}
                     className="hover:text-[#C23B2B] dark:hover:text-[#FB8072] transition-colors"

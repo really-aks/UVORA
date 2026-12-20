@@ -103,7 +103,7 @@ export default function SearchPage() {
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-7 pb-12">
-      <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-2">
+      <header className="rounded-[16px] surface-flat p-5 sm:p-7 space-y-2">
         <p className="uv-spec-label text-[#6D28D9] dark:text-[#A78BFA]">
           Universal Index
         </p>
@@ -116,7 +116,7 @@ export default function SearchPage() {
       </header>
 
       <section aria-label="Search controls" className="space-y-4">
-        <div className="relative rounded-[18px] glass-lit uv-command-ring">
+        <div className="relative rounded-[14px] surface-flat uv-command-ring">
           <Search
             className="w-5 h-5 text-[#2563EB] dark:text-[#60A5FA] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
@@ -144,7 +144,7 @@ export default function SearchPage() {
         <div
           role="tablist"
           aria-label="Filter results by section"
-          className="rounded-[16px] glass-frosted p-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+          className="rounded-[14px] surface-flat p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
         >
           {KIND_FILTERS.map((f) => {
             const active = kind === f.id;
@@ -192,7 +192,7 @@ export default function SearchPage() {
         </p>
 
         {filtered.length === 0 ? (
-          <div className="rounded-[20px] glass-lit uv-specular-top p-10 text-center space-y-3">
+          <div className="rounded-[16px] surface-flat p-10 text-center space-y-3">
             <h2 className="font-display text-lg font-bold text-[#0B1120] dark:text-white">
               No results matched “{query.trim()}”
             </h2>
@@ -211,7 +211,7 @@ export default function SearchPage() {
             </button>
           </div>
         ) : (
-          <ul className="rounded-[20px] glass-frosted divide-y divide-[#0B1120]/8 dark:divide-white/8 overflow-hidden">
+          <ul className="rounded-[16px] surface-flat divide-y divide-[#0B1120]/8 dark:divide-white/8 overflow-hidden">
             {filtered.map((item) => {
               const style = KIND_LABELS[item.kind];
               return (

@@ -1,4 +1,5 @@
-import { AlertCircle, Inbox, RotateCcw } from 'lucide-react';
+import { AlertCircle, RotateCcw } from 'lucide-react';
+import { EmptyIllustration } from '../graphics/UvoraGraphics';
 import { Button } from './Button';
 
 interface LoadingStateProps {
@@ -15,26 +16,17 @@ export function LoadingState({
   return (
     <div role="status" aria-live="polite" aria-label={label} className="w-full">
       <span className="sr-only">{label}</span>
-      <div
-        className={
-          compact
-            ? 'space-y-3'
-            : 'grid grid-cols-1 md:grid-cols-2 gap-4'
-        }
-      >
+      <div className={compact ? 'space-y-3' : 'grid grid-cols-1 md:grid-cols-2 gap-4'}>
         {Array.from({ length: count }).map((_, index) => (
-          <div
-            key={index}
-            className="rounded-[22px] glass-frosted p-5 animate-pulse"
-          >
+          <div key={index} className="rounded-[14px] surface-flat p-5 animate-pulse">
             <div className="flex items-center gap-2 mb-3.5">
-              <div className="h-3 w-20 rounded-md bg-slate-300/80 dark:bg-white/15" />
-              <div className="h-3 w-12 rounded-md bg-slate-200/80 dark:bg-white/8" />
+              <div className="h-3 w-20 rounded bg-slate-200 dark:bg-white/10" />
+              <div className="h-3 w-12 rounded bg-slate-100 dark:bg-white/[0.06]" />
             </div>
-            <div className="h-5 w-3/4 rounded-md bg-slate-300/85 dark:bg-white/18 mb-2.5" />
+            <div className="h-5 w-3/4 rounded bg-slate-200 dark:bg-white/12 mb-2.5" />
             <div className="space-y-2">
-              <div className="h-3.5 w-full rounded-md bg-slate-200/80 dark:bg-white/8" />
-              <div className="h-3.5 w-4/5 rounded-md bg-slate-200/80 dark:bg-white/8" />
+              <div className="h-3.5 w-full rounded bg-slate-100 dark:bg-white/[0.06]" />
+              <div className="h-3.5 w-4/5 rounded bg-slate-100 dark:bg-white/[0.06]" />
             </div>
           </div>
         ))}
@@ -48,6 +40,7 @@ interface EmptyStateProps {
   description: string;
   actionLabel?: string;
   onAction?: () => void;
+  variant?: 'search' | 'files' | 'bookmark' | 'missing';
 }
 
 export function EmptyState({
@@ -55,23 +48,24 @@ export function EmptyState({
   description,
   actionLabel,
   onAction,
+  variant = 'bookmark',
 }: EmptyStateProps) {
   return (
     <div
       role="status"
-      className="rounded-[24px] glass-frosted px-6 py-10 text-center flex flex-col items-center justify-center"
+      className="rounded-[16px] surface-flat px-6 py-12 text-center flex flex-col items-center justify-center"
     >
-      <div className="w-12 h-12 rounded-[16px] glass-tinted flex items-center justify-center mb-4 text-[#1D4ED8] dark:text-cyan-200">
-        <Inbox className="w-5 h-5" aria-hidden="true" />
+      <div className="mb-4 text-[#0F172A] dark:text-[#CBD5E1]">
+        <EmptyIllustration variant={variant} className="w-16 h-16" />
       </div>
-      <h3 className="font-display text-lg font-semibold text-[#081022] dark:text-white mb-1.5">
+      <h3 className="font-display text-lg font-bold text-[#0B1120] dark:text-white mb-1.5">
         {title}
       </h3>
-      <p className="text-sm text-slate-600 dark:text-slate-300 max-w-md leading-relaxed mb-5">
+      <p className="text-sm text-[#4B5565] dark:text-[#98A3B5] max-w-md leading-relaxed mb-5">
         {description}
       </p>
       {actionLabel && onAction && (
-        <Button variant="tinted" size="sm" onClick={onAction}>
+        <Button variant="primary" size="sm" onClick={onAction}>
           {actionLabel}
         </Button>
       )}
@@ -95,18 +89,18 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="rounded-[24px] border border-red-500/30 dark:border-red-400/30 bg-red-50/80 dark:bg-red-950/36 backdrop-blur-md px-6 py-10 text-center flex flex-col items-center justify-center"
+      className="rounded-[16px] border border-rose-500/25 dark:border-rose-400/25 bg-rose-50/70 dark:bg-rose-950/20 px-6 py-10 text-center flex flex-col items-center justify-center"
     >
-      <div className="w-12 h-12 rounded-[16px] border border-red-500/25 bg-red-100/90 dark:bg-red-500/18 flex items-center justify-center mb-4 text-red-700 dark:text-red-300">
+      <div className="w-11 h-11 rounded-[10px] border border-rose-500/25 bg-rose-100/80 dark:bg-rose-500/15 flex items-center justify-center mb-4 text-rose-700 dark:text-rose-300">
         <AlertCircle className="w-5 h-5" aria-hidden="true" />
       </div>
-      <p className="text-xs font-semibold text-red-700 dark:text-red-300 mb-1">
-        Error · Action required
+      <p className="uv-spec-label text-rose-700 dark:text-rose-300 mb-1">
+        Action required
       </p>
-      <h3 className="font-display text-lg font-semibold text-[#081022] dark:text-white mb-1.5">
+      <h3 className="font-display text-lg font-bold text-[#0B1120] dark:text-white mb-1.5">
         {title}
       </h3>
-      <p className="text-sm text-slate-700 dark:text-slate-300 max-w-md leading-relaxed mb-5">
+      <p className="text-sm text-[#334155] dark:text-[#CBD5E1] max-w-md leading-relaxed mb-5">
         {description}
       </p>
       {onRetry && (
@@ -118,3 +112,4 @@ export function ErrorState({
     </div>
   );
 }
+

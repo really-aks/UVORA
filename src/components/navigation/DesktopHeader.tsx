@@ -102,12 +102,25 @@ export function DesktopHeader({
   const prefersReducedMotion = Boolean(useReducedMotion());
   const activeId = getActiveNavId(pathname);
   const [openMenu, setOpenMenu] = useState<'files' | 'discover' | null>(null);
+  const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
+
+  const isMac =
+    typeof navigator !== 'undefined' &&
+    /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
+  const shortcutLabel = isMac ? '⌘K' : 'Ctrl K';
 
   useEffect(() => {
     setOpenMenu(null);
   }, [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -150,16 +163,20 @@ export function DesktopHeader({
     <header
       ref={headerRef}
       onMouseLeave={scheduleClose}
-      className="hidden lg:block sticky top-0 z-40 w-full pt-3 px-6 pointer-events-none"
+      className={`hidden lg:block sticky top-0 z-40 w-full transition-[background-color,border-color,backdrop-filter] duration-200 border-b ${
+        scrolled || openMenu
+          ? 'bg-[#F6F7F9]/88 dark:bg-[#06080D]/86 backdrop-blur-xl backdrop-saturate-150 border-[#0F172A]/[0.09] dark:border-white/[0.09]'
+          : 'bg-[#F6F7F9]/60 dark:bg-[#06080D]/50 backdrop-blur-md border-transparent'
+      }`}
     >
-      <div className="pointer-events-auto relative w-full max-w-[1260px] mx-auto h-14 px-3 rounded-full glass-lit uv-specular-top flex items-center justify-between gap-4">
+      <div className="relative w-full max-w-[1280px] mx-auto h-[60px] px-6 flex items-center justify-between gap-4">
         {/* Zone 1: Brand wordmark only — single clean line */}
         <Link
           to="/"
-          className="inline-flex items-center gap-2.5 pl-1.5 pr-4 border-r border-[#0B1120]/10 dark:border-white/10 whitespace-nowrap shrink-0 rounded-l-full py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
+          className="inline-flex items-center gap-2.5 pr-5 border-r border-[#0B1120]/10 dark:border-white/10 whitespace-nowrap shrink-0 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
         >
-          <UvoraEmblem size={24} />
-          <span className="font-display text-[16px] font-bold tracking-[-0.02em] text-[#0B1120] dark:text-[#F6F8FC] whitespace-nowrap">
+          <UvoraEmblem size={22} />
+          <span className="font-display text-[16px] font-bold tracking-[-0.025em] text-[#0B1120] dark:text-[#F4F6FA] whitespace-nowrap">
             UVORA
           </span>
         </Link>
@@ -168,7 +185,7 @@ export function DesktopHeader({
         <nav
           data-no-ripple="true"
           aria-label="Primary navigation"
-          className="flex items-center gap-0.5"
+          className="flex items-center gap-1"
         >
           {PRIMARY_NAV.map((item) => {
             const isActive = activeId === item.id;
@@ -189,40 +206,31 @@ export function DesktopHeader({
                 <Link
                   to={item.to}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative h-9 px-3.5 rounded-full inline-flex items-center gap-1 text-sm whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--uvora-accent-ring)] ${
+                  className={`relative h-[60px] px-3.5 inline-flex items-center gap-1 text-[13.5px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--uvora-accent-ring)] ${
                     isActive
                       ? `font-semibold ${item.accentText}`
-                      : 'font-medium text-[#2E3748] dark:text-[#D1D8E6] hover:text-[#0F141E] dark:hover:text-white'
+                      : 'font-medium text-[#374151] dark:text-[#C7D0DE] hover:text-[#0B1120] dark:hover:text-white'
                   }`}
                 >
+                  <span className="relative z-10">{item.label}</span>
+                  {item.hasMenu && (
+                    <ChevronDown
+                      className={`relative z-10 w-3.5 h-3.5 opacity-55 transition-transform duration-150 ${
+                        isExpanded ? 'rotate-180 opacity-100' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  )}
                   {isActive && (
                     <motion.span
                       layoutId="uvora-desktop-nav-underline"
                       transition={
                         prefersReducedMotion
                           ? { duration: 0 }
-                          : { type: 'spring', stiffness: 420, damping: 32, mass: 0.72 }
+                          : { type: 'spring', stiffness: 460, damping: 36, mass: 0.65 }
                       }
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-full glass-crystal -z-10 overflow-hidden"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute inset-x-3 bottom-0 h-[2px] rounded-full ${item.accentBar}`}
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-2 top-0 h-px bg-white/85 dark:bg-white/45"
-                      />
-                    </motion.span>
-                  )}
-                  <span className="relative z-10">{item.label}</span>
-                  {item.hasMenu && (
-                    <ChevronDown
-                      className={`relative z-10 w-3.5 h-3.5 opacity-60 transition-transform duration-150 ${
-                        isExpanded ? 'rotate-180 opacity-100' : ''
-                      }`}
-                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-x-3 bottom-0 h-[2px] rounded-t-full ${item.accentBar}`}
                     />
                   )}
                 </Link>
@@ -232,33 +240,33 @@ export function DesktopHeader({
         </nav>
 
         {/* Zone 3: Utility cluster separated by hairline divider — Search + Theme + Settings */}
-        <div className="flex items-center gap-1.5 pl-3 border-l border-[#0B1120]/10 dark:border-white/10 shrink-0">
+        <div className="flex items-center gap-1.5 pl-4 border-l border-[#0B1120]/10 dark:border-white/10 shrink-0">
           <button
             type="button"
             onClick={onOpenSearch}
             aria-label="Open universal search"
-            className="h-9 px-3 rounded-full bg-white/50 dark:bg-white/[0.06] hover:bg-white/75 dark:hover:bg-white/[0.11] border border-[#0B1120]/10 dark:border-white/10 inline-flex items-center gap-2 text-xs font-medium text-[#2E3748] dark:text-[#E2E8F0] hover:text-[#0B1120] dark:hover:text-white whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
+            className="h-9 px-3 rounded-[10px] bg-white dark:bg-[#0D1119] hover:bg-[#F8FAFC] dark:hover:bg-[#141A26] border border-[#0B1120]/10 dark:border-white/10 inline-flex items-center gap-2 text-xs font-medium text-[#334155] dark:text-[#CBD5E1] hover:text-[#0B1120] dark:hover:text-white whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
           >
-            <Search className="w-3.5 h-3.5 opacity-80 shrink-0" aria-hidden="true" />
+            <Search className="w-3.5 h-3.5 opacity-75 shrink-0" aria-hidden="true" />
             <span>Search</span>
-            <kbd className="uv-kbd">⌘K</kbd>
+            <kbd className="uv-kbd">{shortcutLabel}</kbd>
           </button>
 
           <ThemeToggle
             theme={theme}
             onToggle={onToggleTheme}
             variant="icon"
-            className="!min-h-[36px] !min-w-[36px] !h-9 !w-9 rounded-full !bg-white/45 dark:!bg-white/[0.05] hover:!bg-white/75 dark:hover:!bg-white/[0.11] !border-[#0B1120]/10 dark:!border-white/10"
+            className="!min-h-[36px] !min-w-[36px] !h-9 !w-9 rounded-[10px] !bg-white dark:!bg-[#0D1119] hover:!bg-[#F8FAFC] dark:hover:!bg-[#141A26] !border-[#0B1120]/10 dark:!border-white/10"
           />
 
           <Link
             to="/settings"
             aria-label="Settings"
             title="Settings"
-            className={`h-9 w-9 rounded-full inline-flex items-center justify-center border transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)] ${
+            className={`h-9 w-9 rounded-[10px] inline-flex items-center justify-center border transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)] ${
               normalizePathname(pathname).startsWith('/settings')
                 ? 'bg-[var(--uvora-accent-soft)] border-[var(--uvora-accent)]/40 text-[var(--uvora-accent)]'
-                : 'bg-white/45 dark:bg-white/[0.05] border-[#0B1120]/10 dark:border-white/10 text-[#2E3748] dark:text-[#CBD5E1] hover:bg-white/75 dark:hover:bg-white/[0.11] hover:text-[#0B1120] dark:hover:text-white'
+                : 'bg-white dark:bg-[#0D1119] border-[#0B1120]/10 dark:border-white/10 text-[#334155] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#141A26] hover:text-[#0B1120] dark:hover:text-white'
             }`}
           >
             <Settings className="w-4 h-4" aria-hidden="true" />
@@ -277,9 +285,9 @@ export function DesktopHeader({
               ? 'File Studio quick navigation'
               : 'Discover quick navigation'
           }
-          className="pointer-events-auto uv-panel absolute left-6 right-6 top-[calc(100%+10px)] max-w-[1260px] mx-auto rounded-[24px] glass-menu uv-specular-top overflow-hidden"
+          className="uv-panel absolute inset-x-0 top-full border-b border-[#0F172A]/10 dark:border-white/10 bg-white/95 dark:bg-[#0B0F17]/95 backdrop-blur-2xl shadow-[0_24px_56px_-24px_rgba(15,23,42,0.22)] dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.85)]"
         >
-          <div className="w-full max-w-[1320px] mx-auto px-6 py-6">
+          <div className="w-full max-w-[1280px] mx-auto px-6 py-6">
             {openMenu === 'files' ? (
               <div className="grid grid-cols-12 gap-8">
                 <div className="col-span-4 space-y-2 pr-6 border-r border-[#0F141E]/8 dark:border-[#F4F6F9]/8">

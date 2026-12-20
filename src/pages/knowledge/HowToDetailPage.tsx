@@ -9,6 +9,7 @@ import {
   ShareCopyBar,
   SourceProvenanceList,
 } from '../../components/knowledge/KnowledgeShared';
+import { SaveReadingButton } from '../../components/knowledge/SaveReadingButton';
 import {
   EXPLAINER_ARTICLES,
   HOW_TO_GUIDES,
@@ -96,7 +97,7 @@ export default function HowToDetailPage() {
       <div className="space-y-5">
         <SectionBackLink to="/how-to" label="All How-To guides" />
 
-        <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-5">
+        <header className="rounded-[18px] surface-flat p-5 sm:p-8 space-y-5">
           <MetaLine
             items={[
               guide.cluster,
@@ -125,11 +126,14 @@ export default function HowToDetailPage() {
             <p className="text-xs text-[#525D70] dark:text-[#94A3B8]">
               Written by {author.name} · Reviewed by {reviewer.name}
             </p>
-            <ShareCopyBar
-              title={guide.title}
-              showPrint
-              reportPath={`/how-to/${guide.slug}`}
-            />
+            <div className="flex flex-wrap items-center gap-2.5">
+              <SaveReadingButton kind="how-to" slug={guide.slug} />
+              <ShareCopyBar
+                title={guide.title}
+                showPrint
+                reportPath={`/how-to/${guide.slug}`}
+              />
+            </div>
           </div>
         </header>
       </div>
@@ -190,7 +194,7 @@ export default function HowToDetailPage() {
                     className={`rounded-[18px] p-5 transition-all ${
                       done
                         ? 'border border-[#15803D]/35 dark:border-[#4ADE80]/35 bg-[#15803D]/[0.06] dark:bg-[#4ADE80]/[0.06]'
-                        : 'glass-frosted'
+                        : 'surface-flat'
                     }`}
                   >
                     <div className="flex items-start gap-3.5">

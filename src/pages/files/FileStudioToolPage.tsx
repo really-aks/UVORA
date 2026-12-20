@@ -1,4 +1,5 @@
 import { type ReactNode, Suspense, lazy } from 'react';
+import { ErrorBoundary } from '../../app/layouts/ErrorBoundary';
 import { FileToolPageFrame } from '../../components/files/shared';
 import {
   type FileStudioProductId,
@@ -84,7 +85,9 @@ export function FileStudioToolPage({ productId }: { productId: FileStudioProduct
   const capability = getFileProductCapability(productId);
   return (
     <FileToolPageFrame capability={capability}>
-      <Suspense fallback={<ToolLoadingFallback />}>{renderToolView(productId)}</Suspense>
+      <ErrorBoundary resetKey={productId} variant="route">
+        <Suspense fallback={<ToolLoadingFallback />}>{renderToolView(productId)}</Suspense>
+      </ErrorBoundary>
     </FileToolPageFrame>
   );
 }

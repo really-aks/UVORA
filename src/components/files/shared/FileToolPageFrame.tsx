@@ -1,17 +1,35 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   ChevronDown,
   ChevronRight,
   ShieldCheck,
+  Star,
 } from 'lucide-react';
 import { Link } from 'react-router';
 import {
   FILE_STUDIO_CATEGORIES,
   type FileProductCapability,
+  type FileStudioCategoryId,
   getRelatedFileProducts,
 } from '../../../lib/files/core';
+import {
+  loadStudioPrefs,
+  recordRecentStudioTool,
+  subscribeStudioPrefs,
+  togglePinnedStudioTool,
+} from '../../../lib/storage/studioPrefsStorage';
+
+const CATEGORY_HAIRLINE: Partial<Record<FileStudioCategoryId, string>> = {
+  'sub-files-pdf': 'via-rose-500/70 dark:via-rose-400/75',
+  'sub-files-tables': 'via-emerald-500/70 dark:via-emerald-400/75',
+  'sub-files-images': 'via-amber-500/70 dark:via-amber-300/75',
+  'sub-files-archive': 'via-indigo-500/70 dark:via-indigo-400/75',
+  'sub-files-inspect': 'via-sky-500/70 dark:via-sky-300/75',
+  'sub-files-structured': 'via-violet-500/70 dark:via-violet-400/75',
+  'sub-files-docs': 'via-[#0F766E]/70 dark:via-[#5EEAD4]/75',
+};
 
 export interface FileToolPageFrameProps {
   capability: FileProductCapability;
@@ -27,6 +45,20 @@ export function FileToolPageFrame({ capability, children }: FileToolPageFramePro
   const category = FILE_STUDIO_CATEGORIES.find((c) => c.id === capability.subcategoryId);
   const related = getRelatedFileProducts(capability.id, 3);
   const [specsOpen, setSpecsOpen] = useState(false);
+  const [isPinned, setIsPinned] = useState(() =>
+    loadStudioPrefs().pinnedToolIds.includes(capability.id)
+  );
+
+  useEffect(() => {
+    recordRecentStudioTool(capability.id);
+    setIsPinned(loadStudioPrefs().pinnedToolIds.includes(capability.id));
+    return subscribeStudioPrefs((prefs) => {
+      setIsPinned(prefs.pinnedToolIds.includes(capability.id));
+    });
+  }, [capability.id]);
+
+  const hairlineClass =
+    CATEGORY_HAIRLINE[capability.subcategoryId] ?? 'via-[#0F766E]/70 dark:via-[#5EEAD4]/75';
 
   return (
     <div className="w-full space-y-5 pb-6">
@@ -77,14 +109,14 @@ export function FileToolPageFrame({ capability, children }: FileToolPageFramePro
       </nav>
 
       {/* Main Software Workspace Canvas */}
-      <div className="relative rounded-[22px] glass-lit uv-specular-top overflow-hidden">
+      <div className="relative rounded-[18px] surface-flat overflow-hidden">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#0F766E]/70 dark:via-[#5EEAD4]/75 to-transparent"
+          className={`pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent ${hairlineClass} to-transparent`}
         />
 
         {/* Workspace Header */}
-        <header className="px-4 sm:px-6 lg:px-7 pt-6 pb-5 border-b border-[#0B1120]/8 dark:border-white/8 flex flex-col md:flex-row md:items-start justify-between gap-4">
+        <header className="px-4 sm:px-6 lg:px-7 pt-5 pb-4 border-b uv-hairline flex flex-col md:flex-row md:items-start justify-between gap-4 bg-[#FAFBFD] dark:bg-[#0A0E16]">
           <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#525D70] dark:text-[#94A3B8]">
               <span className="uv-spec-label text-[#0F766E] dark:text-[#5EEAD4]">
@@ -101,9 +133,27 @@ export function FileToolPageFrame({ capability, children }: FileToolPageFramePro
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0F766E]/10 dark:bg-[#2DD4BF]/12 border border-[#0F766E]/20 dark:border-[#2DD4BF]/25 text-xs font-medium text-[#0F766E] dark:text-[#5EEAD4] shrink-0 whitespace-nowrap">
-            <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Local RAM only</span>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => togglePinnedStudioTool(capability.id)}
+              aria-pressed={isPinned}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                isPinned
+                  ? 'bg-amber-500/14 border-amber-500/35 text-amber-700 dark:text-amber-300'
+                  : 'bg-white/50 dark:bg-white/[0.04] border-[#0B1120]/12 dark:border-white/12 text-[#394150] dark:text-[#CBD5E1] hover:border-amber-500/35 hover:text-amber-700 dark:hover:text-amber-300'
+              }`}
+            >
+              <Star
+                className={`w-3.5 h-3.5 shrink-0 ${isPinned ? 'fill-current' : ''}`}
+                aria-hidden="true"
+              />
+              <span>{isPinned ? 'Pinned' : 'Pin tool'}</span>
+            </button>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0F766E]/10 dark:bg-[#2DD4BF]/12 border border-[#0F766E]/20 dark:border-[#2DD4BF]/25 text-xs font-medium text-[#0F766E] dark:text-[#5EEAD4] whitespace-nowrap">
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Local RAM only</span>
+            </div>
           </div>
         </header>
 
@@ -117,7 +167,7 @@ export function FileToolPageFrame({ capability, children }: FileToolPageFramePro
       </div>
 
       {/* Collapsible Technical Specs & Known Limitations */}
-      <div className="rounded-[16px] glass-frosted overflow-hidden">
+      <div className="rounded-[14px] surface-flat overflow-hidden">
         <button
           type="button"
           onClick={() => setSpecsOpen((prev) => !prev)}
@@ -167,7 +217,7 @@ export function FileToolPageFrame({ capability, children }: FileToolPageFramePro
               <Link
                 key={item.id}
                 to={item.routePath}
-                className="group rounded-[16px] glass-frosted glass-interactive p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#5EEAD4]"
+                className="group rounded-[14px] surface-flat p-4 hover:border-[#0F766E]/40 dark:hover:border-[#2DD4BF]/35 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#5EEAD4]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-display text-sm font-bold text-[#0B1120] dark:text-white group-hover:text-[#0F766E] dark:group-hover:text-[#5EEAD4] transition-colors">

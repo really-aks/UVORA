@@ -147,7 +147,7 @@ export default function FeedbackPage() {
 
   return (
     <div className="w-full max-w-4xl space-y-8 pb-14 uv-enter">
-      <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-2">
+      <header className="rounded-[18px] surface-flat p-5 sm:p-8 space-y-2">
         <p className="uv-spec-label text-[#6D28D9] dark:text-[#A78BFA]">
           Contact &amp; Support
         </p>
@@ -174,7 +174,7 @@ export default function FeedbackPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-7 rounded-[20px] glass-frosted p-5 sm:p-6 space-y-5">
+        <section className="lg:col-span-7 rounded-[16px] surface-flat p-5 sm:p-6 space-y-5">
           <div role="radiogroup" aria-label="Draft type" className="grid grid-cols-2 gap-2">
             {(
               [
@@ -391,7 +391,7 @@ export default function FeedbackPage() {
         </section>
 
         <aside className="lg:col-span-5 space-y-3 lg:sticky lg:top-20 lg:self-start">
-          <div className="rounded-[20px] glass-lit uv-specular-top p-5 space-y-2.5">
+          <div className="rounded-[16px] surface-flat p-5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="uv-spec-label text-[#525D70] dark:text-[#94A3B8]">
                 Live Plain-Text Preview

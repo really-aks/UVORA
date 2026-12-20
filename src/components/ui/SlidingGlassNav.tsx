@@ -56,9 +56,21 @@ export const LENS_SNAP_SPRING = {
 
 const SCRUB_AXIS_THRESHOLD_PX = 9;
 const SCRUB_AXIS_RATIO = 1.15;
-const BOTTOM_DOCK_VERTICAL_CANCEL_PX = 22;
-const BOTTOM_DOCK_VERTICAL_RATIO = 1.65;
+const LIQUID_DRAG_START_PX = 6;
 const EDGE_RUBBER_BAND_FACTOR = 0.16;
+const DROPLET_MAX_PULL_X_PX = 32;
+const VERTICAL_CANCEL_PX = 22;
+const VERTICAL_CANCEL_RATIO = 1.65;
+
+/**
+ * Nonlinear surface-tension rubber-band curve:
+ * stretches smoothly up to `maxPull` without ever collapsing or clipping abruptly.
+ */
+function dampLiquidPull(overshoot: number, maxPull: number): number {
+  if (overshoot === 0) return 0;
+  const sign = overshoot > 0 ? 1 : -1;
+  return sign * maxPull * (1 - Math.exp(-Math.abs(overshoot) / (maxPull * 1.15)));
+}
 
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -257,8 +269,18 @@ export function SlidingGlassNav({
   const [bounceState, setBounceState] = useState<{ idx: number; seq: number } | null>(null);
 
   const lensX = useMotionValue(0);
+  const lensY = useMotionValue(0);
   const pulseScaleX = useMotionValue(1);
   const pulseScaleY = useMotionValue(1);
+  const dropSkewX = useMotionValue(0);
+  const dropSkewY = useMotionValue(0);
+  const dropRadius = useMotionValue('9999px');
+  const yAnimRef = useRef<ReturnType<typeof animate> | null>(null);
+  const scaleXAnimRef = useRef<ReturnType<typeof animate> | null>(null);
+  const scaleYAnimRef = useRef<ReturnType<typeof animate> | null>(null);
+  const skewXAnimRef = useRef<ReturnType<typeof animate> | null>(null);
+  const skewYAnimRef = useRef<ReturnType<typeof animate> | null>(null);
+  const lastDragXRef = useRef<number>(0);
 
   const visualIndex =
     isScrubbing && scrubNearestIdx !== null ? scrubNearestIdx : activeIdx;
@@ -269,6 +291,16 @@ export function SlidingGlassNav({
   const stopLensAnimation = useCallback(() => {
     animationRef.current?.stop();
     animationRef.current = null;
+    yAnimRef.current?.stop();
+    yAnimRef.current = null;
+    scaleXAnimRef.current?.stop();
+    scaleXAnimRef.current = null;
+    scaleYAnimRef.current?.stop();
+    scaleYAnimRef.current = null;
+    skewXAnimRef.current?.stop();
+    skewXAnimRef.current = null;
+    skewYAnimRef.current?.stop();
+    skewYAnimRef.current = null;
   }, []);
 
   const measureTrack = useCallback((): { left: number; width: number } => {
@@ -297,35 +329,66 @@ export function SlidingGlassNav({
 
       if (immediate || prefersReducedMotionRef.current) {
         lensX.set(targetX);
+        lensY.set(0);
         pulseScaleX.set(1);
         pulseScaleY.set(1);
+        dropSkewX.set(0);
+        dropSkewY.set(0);
+        dropRadius.set('9999px');
       } else {
+        // Juicy water-droplet spring snap-back (slight organic wobble on settle)
         animationRef.current = animate(lensX, targetX, {
           type: 'spring',
-          stiffness: 410,
-          damping: 33,
-          mass: 0.82,
+          stiffness: 350,
+          damping: 22,
+          mass: 0.78,
         });
+        yAnimRef.current = animate(lensY, 0, {
+          type: 'spring',
+          stiffness: 320,
+          damping: 19,
+          mass: 0.76,
+        });
+        skewXAnimRef.current = animate(dropSkewX, 0, {
+          type: 'spring',
+          stiffness: 340,
+          damping: 20,
+        });
+        skewYAnimRef.current = animate(dropSkewY, 0, {
+          type: 'spring',
+          stiffness: 340,
+          damping: 20,
+        });
+        dropRadius.set('9999px');
 
-        // Subtle Apple liquid-glass stretch impulse proportional to jump distance
-        if (jumpSlots > 0.25) {
-          const peakX = Math.min(1.14, 1 + jumpSlots * 0.036);
-          const dipY = Math.max(0.94, 1 - jumpSlots * 0.015);
-          animate(pulseScaleX, [1, peakX, 0.99, 1], {
-            duration: 0.42,
-            times: [0, 0.34, 0.72, 1],
-            ease: [0.22, 1, 0.36, 1],
-          });
-          animate(pulseScaleY, [1, dipY, 1.01, 1], {
-            duration: 0.42,
-            times: [0, 0.34, 0.72, 1],
-            ease: [0.22, 1, 0.36, 1],
-          });
-        }
+        // Volume-preserving liquid droplet bulge (NEVER shrinks below 1.0 when released or jumping)
+        const peakX = jumpSlots > 0.25 ? Math.min(1.18, 1 + jumpSlots * 0.042) : 1.07;
+        const peakY = jumpSlots > 0.25 ? Math.min(1.06, 1 + jumpSlots * 0.012) : 1.05;
+        scaleXAnimRef.current = animate(pulseScaleX, [pulseScaleX.get(), peakX, 0.99, 1], {
+          duration: 0.5,
+          times: [0, 0.3, 0.7, 1],
+          ease: [0.22, 1, 0.36, 1],
+        });
+        scaleYAnimRef.current = animate(pulseScaleY, [pulseScaleY.get(), 0.99, peakY, 1], {
+          duration: 0.5,
+          times: [0, 0.3, 0.7, 1],
+          ease: [0.22, 1, 0.36, 1],
+        });
       }
       setIsLensReady(true);
     },
-    [lensX, measureTrack, pulseScaleX, pulseScaleY, stopLensAnimation, trackWidth]
+    [
+      dropRadius,
+      dropSkewX,
+      dropSkewY,
+      lensX,
+      lensY,
+      measureTrack,
+      pulseScaleX,
+      pulseScaleY,
+      stopLensAnimation,
+      trackWidth,
+    ]
   );
 
   const detachWindowListeners = useCallback(() => {
@@ -475,13 +538,12 @@ export function SlidingGlassNav({
       if (gestureDecision.current === 'undecided') {
         let decision: GestureAxisDecision;
         if (isBottom) {
-          // Inside the compact horizontal dock capsule, favor horizontal scrubbing so
-          // sliding Home -> More never gets aborted by minor diagonal finger drift.
+          // Strictly horizontal slide: yield cleanly when the user swipes vertically to scroll.
           const absX = Math.abs(dx);
           const absY = Math.abs(dy);
-          if (absY >= BOTTOM_DOCK_VERTICAL_CANCEL_PX && absY > absX * BOTTOM_DOCK_VERTICAL_RATIO) {
+          if (absY >= VERTICAL_CANCEL_PX && absY > absX * VERTICAL_CANCEL_RATIO) {
             decision = 'vertical-scroll';
-          } else if (absX >= SCRUB_AXIS_THRESHOLD_PX) {
+          } else if (absX >= LIQUID_DRAG_START_PX) {
             decision = 'horizontal-scrub';
           } else {
             decision = 'undecided';
@@ -499,6 +561,7 @@ export function SlidingGlassNav({
           gestureDecision.current = 'horizontal-scrub';
           isScrubbingRef.current = true;
           pendingNavIdxRef.current = null;
+          lastDragXRef.current = clientX;
           stopLensAnimation();
           setIsScrubbing(true);
           setIsLensReady(true);
@@ -525,17 +588,47 @@ export function SlidingGlassNav({
 
       if (gestureDecision.current === 'horizontal-scrub') {
         const { left, width } = trackMetricsRef.current;
-        const { clampedX, nearestIndex } = computeContinuousScrubPosition(
-          clientX,
-          left,
-          width,
-          currentCount,
-          grabOffsetRef.current,
-          dx
-        );
+        const slotW = currentCount > 0 ? width / currentCount : 0;
+        const maxX = Math.max(0, width - slotW);
 
-        // Update pixel offset directly on the MotionValue — continuous 60fps, zero React re-renders.
-        lensX.set(clampedX);
+        // Compute raw X with smooth initial grab-offset decay
+        const decayDistance = Math.max(slotW * 0.9, 1);
+        const decay = Math.max(0, 1 - Math.abs(dx) / decayDistance);
+        const effectiveGrabOffset = grabOffsetRef.current * decay;
+        const rawX = clientX - left - slotW / 2 - effectiveGrabOffset;
+
+        // Horizontal pull: 1:1 across track, nonlinear elastic water-droplet pull beyond edges
+        let overshootX = 0;
+        let nextX = rawX;
+        if (rawX < 0) {
+          overshootX = rawX;
+          nextX = dampLiquidPull(overshootX, DROPLET_MAX_PULL_X_PX);
+        } else if (rawX > maxX) {
+          overshootX = rawX - maxX;
+          nextX = maxX + dampLiquidPull(overshootX, DROPLET_MAX_PULL_X_PX);
+        }
+
+        // Horizontal slide only — vertical axis stays strictly locked at 0
+        const nextY = 0;
+        const edgeRatioX = Math.min(1, Math.abs(overshootX) / 90);
+
+        // Water droplet stays perfectly rounded and full-size (never shrinks or turns boxy at corners)
+        const targetScaleX = 1.05 + edgeRatioX * 0.16;
+        const targetScaleY = 1.03 + edgeRatioX * 0.04;
+
+        lensX.set(nextX);
+        lensY.set(nextY);
+        pulseScaleX.set(targetScaleX);
+        pulseScaleY.set(targetScaleY);
+        dropSkewX.set(0);
+        dropSkewY.set(0);
+        dropRadius.set('9999px');
+
+        const boundedForIndex = Math.min(maxX, Math.max(0, rawX));
+        const nearestIndex = Math.min(
+          currentCount - 1,
+          Math.max(0, Math.round(boundedForIndex / Math.max(slotW, 1)))
+        );
 
         if (nearestIndexRef.current !== nearestIndex) {
           if (nearestIndexRef.current !== null) {
@@ -546,7 +639,20 @@ export function SlidingGlassNav({
         }
       }
     },
-    [isBottom, lensX, measureTrack, onScrubStateChange, resetPointerState, stopLensAnimation]
+    [
+      dropRadius,
+      dropSkewX,
+      dropSkewY,
+      isBottom,
+      lensX,
+      lensY,
+      measureTrack,
+      onScrubStateChange,
+      pulseScaleX,
+      pulseScaleY,
+      resetPointerState,
+      stopLensAnimation,
+    ]
   );
 
   const finishGesture = useCallback(
@@ -689,7 +795,7 @@ export function SlidingGlassNav({
         WebkitTouchCallout: 'none',
         WebkitUserSelect: 'none',
       }}
-      className={`relative select-none rounded-full overflow-hidden ${
+      className={`relative select-none rounded-full overflow-visible ${
         bare
           ? 'h-full w-full p-[4px] min-[375px]:p-[5px]'
           : isBottom
@@ -721,7 +827,7 @@ export function SlidingGlassNav({
               : '100%',
         }}
       >
-        {/* Continuous Apple iOS 26 Liquid Glass Selection Pill */}
+        {/* Continuous 2D Real Water Droplet Selection Bubble */}
         {hasActiveLens && (
           <motion.div
             aria-hidden="true"
@@ -735,37 +841,51 @@ export function SlidingGlassNav({
             }}
             animate={{ opacity: showLens ? 1 : 0 }}
             transition={{ opacity: { duration: prefersReducedMotion ? 0 : 0.14 } }}
-            className="pointer-events-none absolute inset-y-[1px] left-0 will-change-transform"
+            className="pointer-events-none absolute inset-y-[1px] left-0 z-20 will-change-transform rounded-full"
           >
             <motion.div
+              style={{
+                borderRadius: '9999px',
+                boxShadow: isScrubbing
+                  ? '0 12px 24px -8px rgba(14, 116, 144, 0.28), 0 4px 10px rgba(15, 23, 42, 0.12), inset 0 2px 5px rgba(255, 255, 255, 0.85), inset 0 -3px 8px rgba(56, 189, 248, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.68)'
+                  : '0 6px 14px -6px rgba(15, 23, 42, 0.16), inset 0 1.5px 4px rgba(255, 255, 255, 0.82), inset 0 -3px 8px rgba(56, 189, 248, 0.15), inset 0 0 0 1px rgba(255, 255, 255, 0.56)',
+                background:
+                  'radial-gradient(120% 105% at 32% 18%, rgba(255, 255, 255, 0.28) 0%, rgba(224, 242, 254, 0.12) 46%, rgba(56, 189, 248, 0.06) 74%, rgba(14, 165, 233, 0.17) 100%)',
+              }}
               animate={
                 prefersReducedMotion
-                  ? { scaleX: 1, scaleY: 1 }
-                  : {
-                      scaleX: isScrubbing ? 1.07 : 1,
-                      scaleY: isScrubbing ? 1.08 : 1,
-                    }
+                  ? { opacity: 1 }
+                  : { opacity: isScrubbing ? 0.98 : 0.94 }
               }
-              transition={
-                prefersReducedMotion
-                  ? { duration: 0 }
-                  : { type: 'spring', stiffness: 420, damping: 28, mass: 0.72 }
-              }
-              className="relative h-full w-full rounded-full glass-lens overflow-hidden"
+              transition={{ duration: 0.18 }}
+              className="relative h-full w-full rounded-full overflow-hidden"
             >
-              {/* Soft curved crystal dome highlight */}
+              {/* Curved water meniscus top specular sheen */}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-2 top-[1px] h-[44%] rounded-full"
+                className="pointer-events-none absolute left-[12%] right-[12%] top-[3px] h-[38%] rounded-full"
                 style={{
                   background:
-                    'linear-gradient(180deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.08) 70%, rgba(255,255,255,0) 100%)',
+                    'linear-gradient(180deg, rgba(255,255,255,0.78) 0%, rgba(255,255,255,0.14) 72%, rgba(255,255,255,0) 100%)',
                 }}
               />
-              {/* Subtle crisp bottom inner hairline */}
+              {/* Tiny sharp curved glass window glint (top-left) */}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-3 bottom-[1px] h-px bg-white/60 dark:bg-white/25"
+                className="pointer-events-none absolute left-[16%] top-[18%] w-[18%] h-[14%] rounded-full -rotate-[18deg]"
+                style={{
+                  background: 'rgba(255,255,255,0.88)',
+                  filter: 'blur(0.4px)',
+                }}
+              />
+              {/* Bottom caustic light bounce inside water droplet */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-[20%] right-[20%] bottom-[2px] h-[22%] rounded-full"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at 50% 100%, rgba(186, 230, 253, 0.65) 0%, rgba(255,255,255,0) 75%)',
+                }}
               />
             </motion.div>
           </motion.div>

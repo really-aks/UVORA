@@ -167,6 +167,10 @@ const KNOWN_UVORA_KEYS: Array<{ key: string; label: string }> = [
   { key: 'uvora_notes_v1', label: 'Quick Notes & Scratchpad' },
   { key: 'uvora_focus_v1', label: 'Focus Timer & Task Board' },
   { key: 'uvora_flashcards_v1', label: 'Education Study Flashcards' },
+  { key: 'uvora_studio_prefs_v1', label: 'File Studio Pins & Recent Tools' },
+  { key: 'uvora_reading_list_v1', label: 'Knowledge Reading List' },
+  { key: 'uvora_discover_shortlist_v1', label: 'Discover Product Shortlist' },
+  { key: 'uvora_howto_progress_v1', label: 'How-To Checklist Progress' },
   { key: RECENT_SEARCHES_KEY, label: 'Recent search queries' },
 ];
 

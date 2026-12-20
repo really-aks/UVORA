@@ -43,28 +43,16 @@ export function SurfaceCard({
 }: SurfaceCardProps) {
   return (
     <div
-      className={`relative rounded-[20px] overflow-hidden ${
-        lit ? 'glass-lit uv-specular-top' : VARIANT_CLASS[variant]
+      className={`relative rounded-[16px] overflow-hidden ${
+        lit ? 'surface-flat uv-specular-top' : VARIANT_CLASS[variant]
       } ${interactive ? 'surface-interactive' : ''} ${className}`}
       {...props}
     >
-      {/* Subtle diagonal specular glass sheen */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 glass-specular-sheen opacity-45 dark:opacity-65"
-      />
-
-      {/* Refractive top edge hairline */}
-      {accentEdge !== 'none' ? (
+      {accentEdge !== 'none' && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] opacity-90"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] opacity-85"
           style={{ background: EDGE_GRADIENT[accentEdge] }}
-        />
-      ) : (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/80 dark:bg-white/20"
         />
       )}
 

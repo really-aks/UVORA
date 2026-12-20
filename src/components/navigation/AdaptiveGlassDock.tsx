@@ -274,8 +274,8 @@ export function AdaptiveGlassDock({
           <div
             className={`absolute inset-0 ${innerClass} ${
               isCompressed
-                ? 'opacity-0 scale-[0.9] pointer-events-none'
-                : 'opacity-100 scale-100 pointer-events-auto'
+                ? 'opacity-0 scale-[0.9] pointer-events-none overflow-hidden rounded-full'
+                : 'opacity-100 scale-100 pointer-events-auto overflow-visible'
             }`}
             style={{ transformOrigin: 'left center' }}
           >

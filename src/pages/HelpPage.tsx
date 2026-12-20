@@ -126,20 +126,20 @@ export default function HelpPage() {
 
   return (
     <div className="w-full max-w-4xl space-y-8 pb-14 uv-enter">
-      <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-2">
+      <header className="rounded-[18px] surface-flat p-5 sm:p-8 space-y-2">
         <p className="uv-spec-label text-[#6D28D9] dark:text-[#A78BFA]">
           Help Centre
         </p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06]">
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-[#F4F6FA] leading-[1.06]">
           Help &amp; Troubleshooting
         </h1>
-        <p className="text-sm sm:text-base text-[#46536B] dark:text-[#94A3B8] max-w-2xl">
+        <p className="text-sm sm:text-base text-[#4B5565] dark:text-[#98A3B5] max-w-2xl">
           Practical answers on supported formats, browser-local processing, device limits, file
           safety, and downloads.
         </p>
       </header>
 
-      <section className="rounded-[18px] glass-frosted p-4 space-y-3">
+      <section className="rounded-[16px] surface-flat p-4 space-y-3">
         <div className="relative">
           <Search
             className="w-4 h-4 text-[#525D70] dark:text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -179,7 +179,7 @@ export default function HelpPage() {
 
       <section aria-label="Frequently asked questions">
         {filteredFaqs.length === 0 ? (
-          <div className="rounded-[20px] glass-lit uv-specular-top p-8 text-center space-y-3">
+          <div className="rounded-[16px] surface-flat p-8 text-center space-y-3">
             <p className="text-sm font-semibold text-[#0B1120] dark:text-white">
               No help topics matched “{query}”
             </p>
@@ -189,13 +189,13 @@ export default function HelpPage() {
                 setQuery('');
                 setCategory('All');
               }}
-              className="min-h-[40px] px-5 rounded-full bg-[#6D28D9] dark:bg-[#A78BFA] text-white dark:text-[#05070C] text-xs font-semibold cursor-pointer hover:opacity-92 transition-opacity"
+              className="min-h-[40px] px-5 rounded-[10px] bg-[#6D28D9] dark:bg-[#A78BFA] text-white dark:text-[#05070C] text-xs font-semibold cursor-pointer hover:opacity-92 transition-opacity"
             >
               Reset filter
             </button>
           </div>
         ) : (
-          <div className="rounded-[20px] glass-frosted divide-y divide-[#0B1120]/8 dark:divide-white/8 overflow-hidden">
+          <div className="rounded-[16px] surface-flat divide-y divide-[#0F172A]/[0.08] dark:divide-white/[0.08] overflow-hidden">
             {filteredFaqs.map((faq) => {
               const expanded = openFaqId === faq.id;
               return (
@@ -244,7 +244,7 @@ export default function HelpPage() {
         )}
       </section>
 
-      <section className="rounded-[20px] glass-lit uv-specular-top p-5 sm:p-6 space-y-3">
+      <section className="rounded-[16px] surface-flat p-5 sm:p-6 space-y-3">
         <div className="flex items-center gap-2">
           <Keyboard className="w-4 h-4 text-[#6D28D9] dark:text-[#A78BFA]" aria-hidden="true" />
           <h2 className="font-display text-base font-bold text-[#0B1120] dark:text-white">
@@ -270,24 +270,24 @@ export default function HelpPage() {
       </section>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="rounded-[20px] glass-frosted p-5 flex items-center justify-between gap-3">
+        <div className="rounded-[16px] surface-flat p-5 flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-[#0B1120] dark:text-white">
               Report an issue or question
             </p>
-            <p className="text-xs text-[#46536B] dark:text-[#94A3B8] mt-0.5">
+            <p className="text-xs text-[#4B5565] dark:text-[#98A3B5] mt-0.5">
               Prepare a local support message draft.
             </p>
           </div>
           <Link
             to="/contact?from=/help"
-            className="min-h-[40px] px-4 rounded-full bg-[#6D28D9] dark:bg-[#A78BFA] text-white dark:text-[#05070C] text-xs font-semibold inline-flex items-center shrink-0 hover:opacity-92 active:scale-[0.98] transition-all"
+            className="min-h-[40px] px-4 rounded-[10px] bg-[#6D28D9] dark:bg-[#A78BFA] text-white dark:text-[#05070C] text-xs font-semibold inline-flex items-center shrink-0 hover:opacity-92 active:scale-[0.98] transition-all"
           >
             Contact
           </Link>
         </div>
 
-        <div className="rounded-[20px] glass-frosted p-5 flex items-center justify-between gap-3">
+        <div className="rounded-[16px] surface-flat p-5 flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-[#0B1120] dark:text-white">
               Theme &amp; local storage

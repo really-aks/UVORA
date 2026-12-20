@@ -20,9 +20,11 @@ import { usePageContextualAction } from '../app/providers/ContextualActionContex
 import { useLibrary } from '../app/providers/LibraryContext';
 import { useSettings } from '../app/providers/SettingsContext';
 import { Button } from '../components/ui/Button';
+import { PWAInstallButton } from '../components/ui/PWAInstallButton';
 import { SurfaceCard } from '../components/ui/SurfaceCard';
 import { SEARCH_SCOPES } from '../data/platformData';
 import type { DockScrollMode } from '../hooks/useAdaptiveDockScroll';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { clearStoredRecentSearches } from '../hooks/useUniversalSearch';
 import { triggerTextDownload } from '../lib/files/downloadHelper';
 import {
@@ -102,6 +104,7 @@ export default function SettingsPage() {
   const [needsReloadAfterRestore, setNeedsReloadAfterRestore] = useState(false);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const backupFileInputRef = useRef<HTMLInputElement | null>(null);
+  const isOnline = useOnlineStatus();
 
   useEffect(() => {
     const matched = SECTIONS.find((s) => s.id === category)?.id;
@@ -192,6 +195,27 @@ export default function SettingsPage() {
     resetLessonProgress();
     announce('Reset local Education lesson progress.');
   }, [resetLessonProgress, announce]);
+
+  const handleClearSingleKey = useCallback(
+    (key: string, label: string) => {
+      try {
+        window.localStorage.removeItem(key);
+        if (key === 'uvora_studio_prefs_v1') {
+          window.dispatchEvent(
+            new CustomEvent('uvora:studio-prefs-change', {
+              detail: { pinnedToolIds: [], recentTools: [] },
+            })
+          );
+        } else if (key === 'uvora_reading_list_v1') {
+          window.dispatchEvent(new CustomEvent('uvora:reading-list-change', { detail: [] }));
+        }
+        announce(`Cleared ${label}.`);
+      } catch {
+        announce(`Could not clear ${label} in this browsing mode.`);
+      }
+    },
+    [announce]
+  );
 
   const handleResetPreferences = useCallback(() => {
     resetSettings();
@@ -919,11 +943,11 @@ export default function SettingsPage() {
       ) : (
         <>
           {/* Sticky Scrollable Pill Tab Switcher */}
-          <div className="sticky top-[62px] lg:top-[76px] z-20 -mx-1 px-1 py-1.5">
+          <div className="sticky top-[52px] lg:top-[60px] z-20 -mx-1 px-1 py-2">
             <div
               role="tablist"
               aria-label="Settings categories"
-              className="isolate inline-flex max-w-full items-center gap-1 p-1.5 rounded-full glass-lit uv-specular-top overflow-x-auto no-scrollbar"
+              className="isolate inline-flex max-w-full items-center gap-1 p-1 rounded-full bg-[#F6F7F9]/90 dark:bg-[#06080D]/90 backdrop-blur-xl border border-[#0F172A]/[0.09] dark:border-white/[0.09] shadow-sm overflow-x-auto no-scrollbar"
             >
               {SECTIONS.map((sec) => {
                 const Icon = sec.icon;
@@ -1091,32 +1115,85 @@ export default function SettingsPage() {
                 </div>
 
                 {storageReport.available ? (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     <div className="flex items-center justify-between text-xs font-semibold text-[#0A1124] dark:text-white px-1">
                       <span>Measured UVORA Local Storage</span>
                       <span className="font-mono tabular-nums">
                         {formatBytes(storageReport.totalBytes)}
                       </span>
                     </div>
+
+                    {/* Proportional storage bar */}
+                    {storageReport.totalBytes > 0 && (
+                      <div
+                        aria-hidden="true"
+                        className="h-2 w-full rounded-full overflow-hidden flex bg-black/[0.06] dark:bg-white/[0.08]"
+                      >
+                        {storageReport.items
+                          .filter((item) => item.bytes > 0)
+                          .map((item, idx) => {
+                            const pct = Math.max(
+                              3,
+                              Math.round((item.bytes / storageReport.totalBytes) * 100)
+                            );
+                            const palette = [
+                              'bg-blue-500',
+                              'bg-violet-500',
+                              'bg-teal-500',
+                              'bg-amber-500',
+                              'bg-emerald-500',
+                              'bg-rose-500',
+                              'bg-indigo-500',
+                            ];
+                            return (
+                              <span
+                                key={item.key}
+                                className={`h-full ${palette[idx % palette.length]}`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            );
+                          })}
+                      </div>
+                    )}
+
                     <div className="divide-y divide-slate-900/8 dark:divide-white/8 rounded-[14px] surface-subtle px-3.5">
-                      {storageReport.items.map((item) => (
-                        <div
-                          key={item.key}
-                          className="py-2.5 flex items-center justify-between gap-2 text-xs"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-medium text-[#0A1124] dark:text-white truncate">
-                              {item.label}
-                            </p>
-                            <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                              {item.key}
-                            </p>
+                      {storageReport.items.map((item) => {
+                        const pct =
+                          storageReport.totalBytes > 0 && item.bytes > 0
+                            ? Math.round((item.bytes / storageReport.totalBytes) * 100)
+                            : 0;
+                        return (
+                          <div
+                            key={item.key}
+                            className="py-2.5 flex items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-medium text-[#0A1124] dark:text-white truncate">
+                                {item.label}
+                              </p>
+                              <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                                {item.key}
+                                {pct > 0 ? ` · ${pct}%` : ''}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                                {item.present ? formatBytes(item.bytes) : 'Empty'}
+                              </span>
+                              {item.present && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleClearSingleKey(item.key, item.label)}
+                                  aria-label={`Clear ${item.label}`}
+                                  className="px-2 py-0.5 rounded-full text-[10.5px] font-medium border border-slate-900/12 dark:border-white/14 text-slate-600 dark:text-slate-300 hover:border-red-500/45 hover:text-red-600 dark:hover:text-red-400 cursor-pointer transition-colors"
+                                >
+                                  Clear
+                                </button>
+                              )}
+                            </div>
                           </div>
-                          <span className="font-mono tabular-nums text-slate-600 dark:text-slate-300 shrink-0">
-                            {item.present ? formatBytes(item.bytes) : 'Empty'}
-                          </span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 ) : (
@@ -1170,13 +1247,36 @@ export default function SettingsPage() {
                 </div>
               </SurfaceCard>
 
+              <SurfaceCard variant="solid" className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display text-sm font-bold text-[#0A1124] dark:text-white">
+                      Offline App &amp; Network Status
+                    </h2>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${
+                        isOnline
+                          ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-amber-500/12 border-amber-500/30 text-amber-700 dark:text-amber-300'
+                      }`}
+                    >
+                      {isOnline ? 'Online' : 'Offline — local ready'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Install UVORA for standalone launch and cached offline access to the app shell and File Studio tools.
+                  </p>
+                </div>
+                <PWAInstallButton compact />
+              </SurfaceCard>
+
               <SurfaceCard variant="solid" className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="font-display text-sm font-bold text-[#0A1124] dark:text-white">
                     About UVORA V1.0 (Yoo-VOR-ah)
                   </h2>
                   <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-                    One place. Endless possibilities. 15 client-side utilities, Universal File Workspace, Interactive Flashcards, Portable Backup, six Spaces, and private local Library storage.
+                    One place. Endless possibilities. Local-first File Studio, Discover directory, How-To guides, Tech briefings, Explainers, and private local Library storage.
                   </p>
                 </div>
                 <Button variant="secondary" size="sm" onClick={() => navigate('/whats-new')}>

@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Archive,
   ArrowRight,
   ArrowUpRight,
+  Clock,
   Code2,
+  Compass,
   FileSpreadsheet,
   FileText,
   Files,
@@ -12,13 +14,15 @@ import {
   Layers,
   Search,
   ShieldCheck,
+  Star,
+  Upload,
   Wrench,
   X,
 } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router';
-import { EDITORIAL_MEDIA } from '../../assets/editorial';
-import { EditorialVisual } from '../../components/ui/EditorialVisual';
-import { SpotlightCard } from '../../components/ui/SpotlightCard';
+import { type DragEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { EmptyIllustration, StudioPipelineDiagram } from '../../components/graphics/UvoraGraphics';
+import { matchStudioToolsForFile } from '../../lib/files/routeMatcher';
 import {
   ACTIVE_FILE_STUDIO_PRODUCTS,
   FILE_STUDIO_CATEGORIES,
@@ -26,6 +30,21 @@ import {
   MULTI_FILE_WORKFLOWS,
   getFileProductsByCategory,
 } from '../../lib/files/core';
+import {
+  type StudioPrefs,
+  loadStudioPrefs,
+  subscribeStudioPrefs,
+  togglePinnedStudioTool,
+} from '../../lib/storage/studioPrefsStorage';
+
+const TASK_MATCHER_ITEMS = [
+  { label: 'Combine or reorder PDF', toolId: 'file-pdf-organizer' },
+  { label: 'Inspect SHA-256 hash', toolId: 'file-inspector-hash' },
+  { label: 'Clean & view CSV', toolId: 'file-csv-tsv-viewer' },
+  { label: 'Convert image to WebP', toolId: 'file-image-converter' },
+  { label: 'Inspect ZIP safely', toolId: 'file-archive-inspector' },
+  { label: 'Format & validate JSON', toolId: 'file-json-formatter' },
+] as const;
 
 const CATEGORY_ICON_MAP: Record<FileStudioCategoryId, typeof FileText> = {
   'sub-files-docs': FileText,
@@ -43,10 +62,29 @@ export interface FileStudioPageProps {
 }
 
 export default function FileStudioPage({ mode = 'studio' }: FileStudioPageProps) {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get('q') ?? '';
   const selectedCategorySlug = searchParams.get('category') ?? 'all';
   const sortMode = searchParams.get('sort') === 'az' ? 'az' : 'common';
+  const [dragActive, setDragActive] = useState(false);
+  const [droppedFile, setDroppedFile] = useState<{
+    name: string;
+    matches: ReturnType<typeof matchStudioToolsForFile>;
+  } | null>(null);
+
+  const handleRouterDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragActive(false);
+    const file = event.dataTransfer.files?.[0];
+    if (!file) return;
+    const matches = matchStudioToolsForFile(file);
+    if (matches.length === 1) {
+      navigate(matches[0].routePath);
+      return;
+    }
+    setDroppedFile({ name: file.name, matches });
+  };
 
   const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(searchParams);
@@ -54,6 +92,38 @@ export default function FileStudioPage({ mode = 'studio' }: FileStudioPageProps)
     else next.set(key, value);
     setSearchParams(next, { replace: true });
   };
+
+  const [studioPrefs, setStudioPrefs] = useState<StudioPrefs>(() => loadStudioPrefs());
+
+  useEffect(() => {
+    return subscribeStudioPrefs(setStudioPrefs);
+  }, []);
+
+  const productById = useMemo(
+    () =>
+      new Map<string, (typeof ACTIVE_FILE_STUDIO_PRODUCTS)[number]>(
+        ACTIVE_FILE_STUDIO_PRODUCTS.map((p) => [p.id, p])
+      ),
+    []
+  );
+
+  const pinnedTools = useMemo(
+    () =>
+      studioPrefs.pinnedToolIds
+        .map((id) => productById.get(id))
+        .filter((t): t is NonNullable<typeof t> => Boolean(t)),
+    [studioPrefs.pinnedToolIds, productById]
+  );
+
+  const recentTools = useMemo(
+    () =>
+      studioPrefs.recentTools
+        .filter((item) => !studioPrefs.pinnedToolIds.includes(item.id))
+        .map((item) => productById.get(item.id))
+        .filter((t): t is NonNullable<typeof t> => Boolean(t))
+        .slice(0, 4),
+    [studioPrefs.recentTools, studioPrefs.pinnedToolIds, productById]
+  );
 
   const selectedCategory = useMemo(
     () => FILE_STUDIO_CATEGORIES.find((c) => c.slug === selectedCategorySlug) ?? null,
@@ -95,10 +165,10 @@ export default function FileStudioPage({ mode = 'studio' }: FileStudioPageProps)
 
   return (
     <div className="w-full space-y-8 pb-8">
-      {/* Top-Lit Application Hero */}
-      <SpotlightCard lit spotColor="rgba(45, 212, 191, 0.14)" className="p-5 sm:p-7">
+      {/* Architectural Workbench Launchpad Hero */}
+      <div className="surface-flat rounded-[18px] p-5 sm:p-7 space-y-6">
         <header className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-8 flex flex-col justify-between gap-4">
+          <div className="lg:col-span-7 flex flex-col justify-between gap-4">
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                 <span className="uv-spec-label text-[#0F766E] dark:text-[#5EEAD4]">
@@ -107,33 +177,106 @@ export default function FileStudioPage({ mode = 'studio' }: FileStudioPageProps)
                 <span aria-hidden="true" className="text-[#64748B]/60">
                   ·
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#46536B] dark:text-[#94A3B8]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4B5565] dark:text-[#98A3B5]">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#0F766E] dark:text-[#5EEAD4]" aria-hidden="true" />
                   100% browser-local RAM execution
                 </span>
               </div>
-              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-tight">
+              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-[#F4F6FA] leading-tight">
                 {mode === 'directory' ? 'Tool & Format Directory' : 'Local File Workspace'}
               </h1>
-              <p className="text-sm sm:text-[15px] text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-[62ch]">
+              <p className="text-sm sm:text-[15px] text-[#4B5565] dark:text-[#98A3B5] leading-relaxed max-w-[60ch]">
                 {ACTIVE_FILE_STUDIO_PRODUCTS.length} verified utilities across documents, spreadsheets, PDFs, images, ZIP archives, and structured text. Every byte stays on your device.
               </p>
             </div>
+
+            {/* Guided Task Matcher */}
+            <div className="pt-1 space-y-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5B6577] dark:text-[#8E9AAF]">
+                <Compass className="w-3.5 h-3.5 text-[#0F766E] dark:text-[#5EEAD4]" aria-hidden="true" />
+                <span>What are you trying to do?</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {TASK_MATCHER_ITEMS.map((item) => {
+                  const target = productById.get(item.toolId);
+                  if (!target) return null;
+                  return (
+                    <Link
+                      key={item.toolId}
+                      to={target.routePath}
+                      className="inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1.5 text-[11.5px] font-medium border border-[#0F172A]/10 dark:border-white/10 surface-inset text-[#0B1120] dark:text-[#E2E8F0] hover:border-[#0F766E]/45 dark:hover:border-[#5EEAD4]/45 hover:text-[#0F766E] dark:hover:text-[#5EEAD4] transition-colors"
+                    >
+                      <span>{item.label}</span>
+                      <ArrowRight className="w-3 h-3 opacity-65" aria-hidden="true" />
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
-          <div className="hidden lg:block lg:col-span-4 rounded-[14px] overflow-hidden border border-[#0B1120]/10 dark:border-white/10">
-            <EditorialVisual
-              src={EDITORIAL_MEDIA.studioWorkspace}
-              alt="Minimalist desk composition of cotton paper sheets, metal ruler, and optical lens"
-              aspectClass="h-full min-h-[150px]"
-              priority
-            />
+          {/* Smart Universal File Drop Router */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (!dragActive) setDragActive(true);
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragActive(false);
+            }}
+            onDrop={handleRouterDrop}
+            className={`lg:col-span-5 rounded-[14px] border border-dashed p-5 flex flex-col justify-center gap-3 transition-colors ${
+              dragActive
+                ? 'border-[#0F766E] dark:border-[#2DD4BF] bg-[#0F766E]/[0.06] dark:bg-[#2DD4BF]/[0.08]'
+                : 'border-[#0F172A]/16 dark:border-white/16 surface-inset'
+            }`}
+          >
+            {droppedFile ? (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-mono text-[11px] text-[#0F766E] dark:text-[#5EEAD4] truncate">
+                    Best tools for: {droppedFile.name}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setDroppedFile(null)}
+                    className="text-xs font-medium text-[#5B6577] hover:text-[#0B1120] dark:hover:text-white cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                </div>
+                <div className="space-y-1.5">
+                  {droppedFile.matches.map((tool) => (
+                    <Link
+                      key={tool.id}
+                      to={tool.routePath}
+                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-[9px] bg-white dark:bg-[#0D1119] border border-[#0F172A]/10 dark:border-white/10 hover:border-[#0F766E]/45 dark:hover:border-[#2DD4BF]/45 text-xs font-semibold text-[#0B1120] dark:text-white transition-colors"
+                    >
+                      <span className="truncate">{tool.shortTitle}</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-[#0F766E] dark:text-[#5EEAD4] shrink-0" aria-hidden="true" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="text-center space-y-2 py-2">
+                <Upload className="w-6 h-6 mx-auto text-[#0F766E] dark:text-[#5EEAD4]" aria-hidden="true" />
+                <p className="font-display text-sm font-bold text-[#0B1120] dark:text-[#F4F6FA]">
+                  {dragActive ? 'Release to match local tool' : 'Smart File Drop Router'}
+                </p>
+                <p className="text-xs text-[#4B5565] dark:text-[#98A3B5] leading-relaxed max-w-[30ch] mx-auto">
+                  Drop any PDF, CSV, XLSX, DOCX, image, ZIP, JSON, or XML to jump straight to the matching tool. Extension only — zero uploads.
+                </p>
+              </div>
+            )}
           </div>
         </header>
-      </SpotlightCard>
 
-      {/* Sticky Sleek Glass Filter Toolbar */}
-      <div className="sticky top-[62px] lg:top-[76px] z-20 rounded-[18px] glass-lit uv-specular-top p-2.5 space-y-2.5">
+        <StudioPipelineDiagram />
+      </div>
+
+      {/* Sticky Frosted Filter Toolbar */}
+      <div className="sticky top-[52px] lg:top-[60px] z-20 rounded-[14px] bg-[#F6F7F9]/90 dark:bg-[#06080D]/88 backdrop-blur-xl border border-[#0F172A]/[0.09] dark:border-white/[0.09] p-2.5 space-y-2.5 shadow-sm">
         <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
           <div className="relative flex-1 min-w-0">
             <Search
@@ -238,7 +381,57 @@ export default function FileStudioPage({ mode = 'studio' }: FileStudioPageProps)
       </div>
 
       {/* Main Workspace Content */}
-      <div className="space-y-12 min-w-0">
+      <div className="space-y-10 min-w-0">
+        {/* Pinned & Recently Opened Strip */}
+        {!query.trim() && selectedCategorySlug === 'all' && (pinnedTools.length > 0 || recentTools.length > 0) && (
+          <section
+            aria-label="Pinned and recently opened tools"
+            className="rounded-[16px] surface-flat p-4 sm:p-5 space-y-4"
+          >
+            {pinnedTools.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                  <Star className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                  <span>Pinned Tools</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {pinnedTools.map((tool) => (
+                    <Link
+                      key={tool.id}
+                      to={tool.routePath}
+                      className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold bg-amber-500/12 border border-amber-500/25 text-[#0F172A] dark:text-white hover:border-amber-500/50 transition-colors"
+                    >
+                      <span>{tool.shortTitle}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" aria-hidden="true" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {recentTools.length > 0 && (
+              <div className={pinnedTools.length > 0 ? 'pt-3 border-t border-[#0B1120]/8 dark:border-white/8 space-y-2.5' : 'space-y-2.5'}>
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#525D70] dark:text-[#94A3B8]">
+                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Recently Opened</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {recentTools.map((tool) => (
+                    <Link
+                      key={tool.id}
+                      to={tool.routePath}
+                      className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium bg-white/50 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-[#0F172A] dark:text-[#E2E8F0] hover:border-[#0F766E]/40 dark:hover:border-[#5EEAD4]/40 transition-colors"
+                    >
+                      <span>{tool.shortTitle}</span>
+                      <ArrowRight className="w-3 h-3 opacity-60" aria-hidden="true" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
         {showToolsSection && (
           <section aria-labelledby="catalogue-heading" className="space-y-4">
             <div className="flex items-baseline justify-between gap-2">
@@ -254,17 +447,20 @@ export default function FileStudioPage({ mode = 'studio' }: FileStudioPageProps)
             </div>
 
             {filteredTools.length === 0 ? (
-              <div className="rounded-[20px] glass-frosted p-10 text-center space-y-3">
+              <div className="rounded-[16px] surface-flat p-10 text-center space-y-3">
+                <div className="mx-auto w-14 h-14 text-[#5B6577] dark:text-[#8E9AAF]">
+                  <EmptyIllustration variant="search" className="w-14 h-14 mx-auto" />
+                </div>
                 <p className="font-display text-lg font-bold text-[#0B1120] dark:text-white">
                   No tools matched “{query}”
                 </p>
-                <p className="text-sm text-[#46536B] dark:text-[#94A3B8]">
+                <p className="text-sm text-[#4B5565] dark:text-[#98A3B5]">
                   Try searching by format (PDF, CSV, XLSX, DOCX, PNG, WebP, ZIP, JSON, XML) or clear filters.
                 </p>
                 <button
                   type="button"
                   onClick={() => setSearchParams({}, { replace: true })}
-                  className="min-h-[42px] px-5 rounded-full bg-[#0F766E] dark:bg-[#2DD4BF] text-white dark:text-[#05070C] text-xs font-semibold cursor-pointer"
+                  className="min-h-[40px] px-5 rounded-[10px] bg-[#0F766E] dark:bg-[#2DD4BF] text-white dark:text-[#042F2E] text-xs font-semibold cursor-pointer"
                 >
                   Clear filters
                 </button>
@@ -274,44 +470,56 @@ export default function FileStudioPage({ mode = 'studio' }: FileStudioPageProps)
                 {filteredTools.map((tool) => {
                   const Icon = CATEGORY_ICON_MAP[tool.subcategoryId] ?? FileText;
                   const cat = FILE_STUDIO_CATEGORIES.find((c) => c.id === tool.subcategoryId);
+                  const pinned = studioPrefs.pinnedToolIds.includes(tool.id);
                   return (
-                    <SpotlightCard
+                    <div
                       key={tool.id}
-                      lit={false}
-                      interactive
-                      spotColor="rgba(45, 212, 191, 0.14)"
-                      className="rounded-[20px]"
+                      className="relative surface-flat rounded-[16px] hover:border-[#0F766E]/40 dark:hover:border-[#2DD4BF]/35 transition-colors"
                     >
+                      <button
+                        type="button"
+                        onClick={() => togglePinnedStudioTool(tool.id)}
+                        aria-label={pinned ? `Unpin ${tool.shortTitle}` : `Pin ${tool.shortTitle}`}
+                        aria-pressed={pinned}
+                        className={`absolute top-4 right-11 z-10 w-8 h-8 rounded-[8px] inline-flex items-center justify-center border transition-colors cursor-pointer ${
+                          pinned
+                            ? 'bg-amber-500/14 border-amber-500/35 text-amber-600 dark:text-amber-300'
+                            : 'surface-inset border-[#0F172A]/10 dark:border-white/10 text-[#64748B] hover:text-amber-600 dark:hover:text-amber-300 hover:border-amber-500/35'
+                        }`}
+                      >
+                        <Star className={`w-3.5 h-3.5 ${pinned ? 'fill-current' : ''}`} aria-hidden="true" />
+                      </button>
+
                       <Link
                         to={tool.routePath}
-                        className="group h-full p-5 flex flex-col justify-between gap-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#5EEAD4] rounded-[20px]"
+                        className="group h-full p-5 flex flex-col justify-between gap-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#5EEAD4] rounded-[16px]"
                       >
                         <div className="space-y-3.5">
                           <div className="flex items-start justify-between gap-3">
-                            <span className="w-10 h-10 rounded-[12px] bg-[#0F766E]/10 dark:bg-[#2DD4BF]/12 border border-[#0F766E]/20 dark:border-[#2DD4BF]/20 text-[#0F766E] dark:text-[#5EEAD4] inline-flex items-center justify-center shrink-0">
+                            <span className="w-9 h-9 rounded-[10px] bg-[#0F766E]/10 dark:bg-[#2DD4BF]/12 border border-[#0F766E]/20 dark:border-[#2DD4BF]/20 text-[#0F766E] dark:text-[#5EEAD4] inline-flex items-center justify-center shrink-0">
                               <Icon className="w-4 h-4" aria-hidden="true" />
                             </span>
                             <ArrowUpRight
-                              className="w-4 h-4 shrink-0 text-[#64748B] opacity-55 group-hover:opacity-100 group-hover:text-[#0F766E] dark:group-hover:text-[#5EEAD4] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all"
+                              className="w-4 h-4 mt-2 shrink-0 text-[#64748B] opacity-50 group-hover:opacity-100 group-hover:text-[#0F766E] dark:group-hover:text-[#5EEAD4] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all"
                               aria-hidden="true"
                             />
                           </div>
 
                           <div className="space-y-1">
-                            <p className="font-mono text-[10px] tracking-[0.06em] uppercase text-[#525D70] dark:text-[#64748B]">
+                            <p className="font-mono text-[10px] tracking-[0.06em] uppercase text-[#5B6577] dark:text-[#8E9AAF]">
                               {cat?.shortLabel ?? 'File Studio'}
                             </p>
                             <h3 className="font-display text-base sm:text-lg font-bold text-[#0B1120] dark:text-white group-hover:text-[#0F766E] dark:group-hover:text-[#5EEAD4] leading-snug transition-colors">
                               {tool.title}
                             </h3>
-                            <p className="text-xs sm:text-[13px] text-[#46536B] dark:text-[#94A3B8] leading-relaxed line-clamp-2">
+                            <p className="text-xs sm:text-[13px] text-[#4B5565] dark:text-[#98A3B5] leading-relaxed line-clamp-2">
                               {tool.summary}
                             </p>
                           </div>
                         </div>
 
-                        <div className="pt-3 border-t border-[#0B1120]/8 dark:border-white/8 flex items-center justify-between gap-2 text-[11px]">
-                          <span className="font-mono text-[#394150] dark:text-[#CBD5E1] truncate">
+                        <div className="pt-3 border-t uv-hairline flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-mono text-[#334155] dark:text-[#CBD5E1] truncate">
                             {tool.inputFormatsLabel}
                           </span>
                           <span className="text-[#0F766E] dark:text-[#5EEAD4] font-semibold shrink-0">
@@ -319,7 +527,7 @@ export default function FileStudioPage({ mode = 'studio' }: FileStudioPageProps)
                           </span>
                         </div>
                       </Link>
-                    </SpotlightCard>
+                    </div>
                   );
                 })}
               </div>
@@ -344,7 +552,7 @@ export default function FileStudioPage({ mode = 'studio' }: FileStudioPageProps)
                   Pipelines built to combine, package, compare, or convert multiple files in one pass.
                 </p>
               </div>
-              <div className="rounded-[20px] glass-frosted overflow-hidden divide-y divide-[#0B1120]/8 dark:divide-white/8">
+              <div className="rounded-[16px] surface-flat overflow-hidden divide-y divide-[#0F172A]/[0.08] dark:divide-white/[0.08]">
                 {MULTI_FILE_WORKFLOWS.map((wf) => (
                   <Link
                     key={wf.id}

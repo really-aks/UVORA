@@ -7,6 +7,7 @@ import {
   ShareCopyBar,
   SourceProvenanceList,
 } from '../../components/knowledge/KnowledgeShared';
+import { SaveReadingButton } from '../../components/knowledge/SaveReadingButton';
 import {
   EXPLAINER_ARTICLES,
   HOW_TO_GUIDES,
@@ -52,15 +53,15 @@ export default function TechArticlePage() {
       <div className="space-y-5">
         <SectionBackLink to="/tech" label="All Tech briefings" />
 
-        <header className="rounded-[22px] glass-lit uv-specular-top p-5 sm:p-7 space-y-4">
+        <header className="rounded-[18px] surface-flat p-5 sm:p-8 space-y-4">
           <MetaLine
             items={[article.topic, article.articleType, article.publishedDisplay]}
             className="text-[#C23B2B] dark:text-[#FB8072]"
           />
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06] max-w-4xl">
+          <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.9rem] font-medium tracking-[-0.025em] text-[#0B1120] dark:text-[#F4F6FA] leading-[1.08] max-w-4xl">
             {article.headline}
           </h1>
-          <p className="text-base sm:text-lg text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-3xl">
+          <p className="text-base sm:text-lg text-[#4B5565] dark:text-[#98A3B5] leading-relaxed max-w-3xl">
             {article.dek}
           </p>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
@@ -68,10 +69,14 @@ export default function TechArticlePage() {
               {author.name} · Edited by {editor.name}
               {article.updatedAt ? ` · Updated ${article.updatedAt}` : ''}
             </p>
-            <ShareCopyBar
-              title={article.headline}
-              reportPath={`/tech/${article.slug}`}
-            />
+            <div className="flex flex-wrap items-center gap-2.5">
+              <SaveReadingButton kind="tech" slug={article.slug} />
+              <ShareCopyBar
+                title={article.headline}
+                showPrint
+                reportPath={`/tech/${article.slug}`}
+              />
+            </div>
           </div>
         </header>
       </div>

@@ -114,19 +114,28 @@ export const uvoraTokens = {
   typography: {
     display: 'Bricolage Grotesque',
     body: 'Plus Jakarta Sans',
+    serif: 'Newsreader',
     mono: 'JetBrains Mono',
   },
   spacing: {
     sidebarWidth: '248px',
-    workspaceMax: '1180px',
+    workspaceMax: '1280px',
     touchTargetMin: '44px',
   },
   radii: {
-    control: '14px',
-    card: '22px',
+    control: '10px',
+    card: '16px',
     dock: '9999px',
-    sheet: '28px',
+    sheet: '24px',
   },
+} as const;
+
+export const MOTION_TOKENS = {
+  easeOut: [0.22, 1, 0.36, 1] as [number, number, number, number],
+  easeExit: [0.4, 0, 1, 1] as [number, number, number, number],
+  springSnappy: { type: 'spring' as const, stiffness: 460, damping: 34, mass: 0.85 },
+  springGentle: { type: 'spring' as const, stiffness: 320, damping: 30, mass: 0.9 },
+  revealViewport: { once: true, amount: 0.14 as const },
 } as const;
 
 export type UvoraTokens = typeof uvoraTokens;
