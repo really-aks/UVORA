@@ -289,7 +289,7 @@ export default function FileStudioPage({ mode = 'studio' }: FileStudioPageProps)
               onChange={(e) => setParam('q', e.target.value || null)}
               placeholder="Filter by tool, format, or extension (pdf, csv, webp, sha-256)…"
               aria-label="Search File Studio tools"
-              className="w-full min-h-[42px] rounded-[8px] border border-[#141821]/14 dark:border-white/14 bg-white dark:bg-[#121620] pl-10 pr-10 text-sm text-[#141821] dark:text-[#F2F4F7] placeholder:text-[#6B7384] dark:placeholder:text-[#7E8799] focus:outline-none focus:border-[#0F766E] dark:focus:border-[#2DD4BF] focus:ring-2 focus:ring-[#0F766E]/15"
+              className="w-full min-h-[42px] rounded-[8px] border border-[#141821]/14 dark:border-white/14 bg-white dark:bg-[#121620] pl-10 pr-10 text-base sm:text-sm text-[#141821] dark:text-[#F2F4F7] placeholder:text-[#6B7384] dark:placeholder:text-[#7E8799] focus:outline-none focus:border-[#0F766E] dark:focus:border-[#2DD4BF] focus:ring-2 focus:ring-[#0F766E]/15"
             />
             {query && (
               <button
@@ -308,7 +308,7 @@ export default function FileStudioPage({ mode = 'studio' }: FileStudioPageProps)
             aria-label="Sort tools"
             value={sortMode}
             onChange={(e) => setParam('sort', e.target.value === 'az' ? 'az' : null)}
-            className="min-h-[42px] rounded-[8px] border border-[#141821]/14 dark:border-white/14 bg-white dark:bg-[#121620] px-3.5 text-xs sm:text-sm font-medium text-[#141821] dark:text-[#F2F4F7] focus:outline-none focus:border-[#0F766E] dark:focus:border-[#2DD4BF] shrink-0"
+            className="min-h-[42px] rounded-[8px] border border-[#141821]/14 dark:border-white/14 bg-white dark:bg-[#121620] px-3.5 text-base sm:text-sm font-medium text-[#141821] dark:text-[#F2F4F7] focus:outline-none focus:border-[#0F766E] dark:focus:border-[#2DD4BF] shrink-0"
           >
             <option value="common">Most common</option>
             <option value="az">Name (A–Z)</option>

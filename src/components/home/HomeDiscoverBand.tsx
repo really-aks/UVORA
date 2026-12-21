@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { type KeyboardEvent, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import {
   DISCOVER_CATEGORIES,
@@ -16,6 +16,7 @@ import { SectionHeader } from '../ui/SectionHeader';
  */
 export function HomeDiscoverBand() {
   const [filter, setFilter] = useState<string>('featured');
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const tabs = useMemo(() => {
     const present = new Set(DISCOVER_TOOLS.map((t) => t.primaryCategory));
@@ -25,6 +26,18 @@ export function HomeDiscoverBand() {
       ...cats.map((c) => ({ id: c.id, label: c.shortLabel })),
     ];
   }, []);
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex = -1;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = tabs.length - 1;
+    if (nextIndex === -1) return;
+    event.preventDefault();
+    setFilter(tabs[nextIndex].id);
+    tabRefs.current[nextIndex]?.focus();
+  };
 
   const visible = useMemo(() => {
     if (filter === 'featured') {
@@ -62,15 +75,20 @@ export function HomeDiscoverBand() {
         aria-label="Filter Discover directory"
         className="flex items-center gap-5 border-b border-[#141821]/[0.1] dark:border-white/[0.1] overflow-x-auto no-scrollbar"
       >
-        {tabs.map((tab) => {
+        {tabs.map((tab, index) => {
           const active = filter === tab.id;
           return (
             <button
               key={tab.id}
+              ref={(el) => {
+                tabRefs.current[index] = el;
+              }}
               type="button"
               role="tab"
               aria-selected={active}
+              tabIndex={active ? 0 : -1}
               onClick={() => setFilter(tab.id)}
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
               className={`relative pb-3 text-sm font-medium whitespace-nowrap cursor-pointer transition-colors ${
                 active
                   ? 'text-[#B45309] dark:text-[#F59E0B] font-semibold'

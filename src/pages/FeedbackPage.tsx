@@ -229,7 +229,7 @@ export default function FeedbackPage() {
                   id="uvora-fb-category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as FeedbackCategory)}
-                  className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-base sm:text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
                 >
                   {FEEDBACK_CATEGORY_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#11151E]">
@@ -253,7 +253,7 @@ export default function FeedbackPage() {
                   value={routePath}
                   onChange={(e) => setRoutePath(e.target.value)}
                   placeholder="/files/tools"
-                  className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm font-mono text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-base sm:text-sm font-mono text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
                 />
                 <datalist id="uvora-route-suggestions">
                   {ROUTE_SUGGESTIONS.map((r) => (
@@ -275,6 +275,7 @@ export default function FeedbackPage() {
                 type="text"
                 maxLength={140}
                 aria-invalid={Boolean(fieldErrors.summary)}
+                aria-describedby={fieldErrors.summary ? 'uvora-fb-summary-error' : undefined}
                 value={summary}
                 onChange={(e) => {
                   setSummary(e.target.value);
@@ -285,10 +286,10 @@ export default function FeedbackPage() {
                     ? 'e.g. PDF Organizer button disabled after reordering'
                     : 'e.g. Add keyboard shortcut to switch tools'
                 }
-                className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
+                className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-base sm:text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
               />
               {fieldErrors.summary && (
-                <p className="text-xs text-[#C23B2B] dark:text-[#FB8072]" role="alert">
+                <p id="uvora-fb-summary-error" className="text-xs text-[#C23B2B] dark:text-[#FB8072]" role="alert">
                   {fieldErrors.summary}
                 </p>
               )}
@@ -312,16 +313,17 @@ export default function FeedbackPage() {
                 rows={4}
                 maxLength={4000}
                 aria-invalid={Boolean(fieldErrors.message)}
+                aria-describedby={fieldErrors.message ? 'uvora-fb-details-error' : undefined}
                 value={details}
                 onChange={(e) => {
                   setDetails(e.target.value);
                   if (fieldErrors.message) setFieldErrors((p) => ({ ...p, message: '' }));
                 }}
                 placeholder="Describe the issue or suggestion without pasting file contents, passwords, or private data."
-                className="w-full p-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
+                className="w-full p-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-base sm:text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
               />
               {fieldErrors.message && (
-                <p className="text-xs text-[#C23B2B] dark:text-[#FB8072]" role="alert">
+                <p id="uvora-fb-details-error" className="text-xs text-[#C23B2B] dark:text-[#FB8072]" role="alert">
                   {fieldErrors.message}
                 </p>
               )}
@@ -342,7 +344,7 @@ export default function FeedbackPage() {
                   value={steps}
                   onChange={(e) => setSteps(e.target.value)}
                   placeholder={'1. Open ...\n2. Select ...\n3. Observe ...'}
-                  className="w-full p-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
+                  className="w-full p-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-base sm:text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
                 />
               </div>
             )}
@@ -360,16 +362,17 @@ export default function FeedbackPage() {
                 maxLength={254}
                 autoComplete="email"
                 aria-invalid={Boolean(fieldErrors.replyEmail)}
+                aria-describedby={fieldErrors.replyEmail ? 'uvora-fb-email-error' : undefined}
                 value={replyEmail}
                 onChange={(e) => {
                   setReplyEmail(e.target.value);
                   if (fieldErrors.replyEmail) setFieldErrors((p) => ({ ...p, replyEmail: '' }));
                 }}
                 placeholder="you@domain.com"
-                className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
+                className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-base sm:text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
               />
               {fieldErrors.replyEmail && (
-                <p className="text-xs text-[#C23B2B] dark:text-[#FB8072]" role="alert">
+                <p id="uvora-fb-email-error" className="text-xs text-[#C23B2B] dark:text-[#FB8072]" role="alert">
                   {fieldErrors.replyEmail}
                 </p>
               )}

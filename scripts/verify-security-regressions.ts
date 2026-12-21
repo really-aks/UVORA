@@ -328,4 +328,89 @@ check(
   'P2 Production SEO: robots.txt and sitemap.xml use canonical https://uvora.pages.dev/ without legacy /spaces/tools directory'
 );
 
+// 11. Phase 5.3.1: External testing & accessibility defect regressions (P53-01 .. P53-07)
+const indexCss = readText('src/index.css');
+check(
+  indexCss.includes('@media (max-width: 639px), (hover: none) and (pointer: coarse)') &&
+    indexCss.includes('font-size: 16px;'),
+  'P53-01: src/index.css enforces >=16px editable form control font size on mobile/touch viewports'
+);
+const contactSrc = readText('src/pages/ContactPage.tsx');
+const feedbackSrc = readText('src/pages/FeedbackPage.tsx');
+check(
+  contactSrc.includes('text-base sm:text-sm') && feedbackSrc.includes('text-base sm:text-sm'),
+  'P53-01: ContactPage and FeedbackPage form controls use text-base sm:text-sm'
+);
+const csvViewSrc = readText('src/features/files/CsvTsvViewerView.tsx');
+check(
+  csvViewSrc.includes('text-base sm:text-sm font-mono'),
+  'P53-01: CsvTsvViewerView editable cells use text-base sm:text-sm'
+);
+
+check(
+  contactSrc.includes("aria-describedby={fieldErrors.email ? 'uvora-contact-email-error' : undefined}") &&
+    contactSrc.includes('id="uvora-contact-email-error"') &&
+    contactSrc.includes("aria-describedby={fieldErrors.message ? 'uvora-contact-message-error' : undefined}") &&
+    contactSrc.includes('id="uvora-contact-message-error"'),
+  'P53-02: ContactPage links invalid fields to stable error alert IDs via aria-describedby'
+);
+check(
+  feedbackSrc.includes("aria-describedby={fieldErrors.summary ? 'uvora-fb-summary-error' : undefined}") &&
+    feedbackSrc.includes('id="uvora-fb-summary-error"') &&
+    feedbackSrc.includes("aria-describedby={fieldErrors.message ? 'uvora-fb-details-error' : undefined}") &&
+    feedbackSrc.includes('id="uvora-fb-details-error"') &&
+    feedbackSrc.includes("aria-describedby={fieldErrors.replyEmail ? 'uvora-fb-email-error' : undefined}") &&
+    feedbackSrc.includes('id="uvora-fb-email-error"'),
+  'P53-02: FeedbackPage links invalid fields to stable error alert IDs via aria-describedby'
+);
+
+const graphicsSrc = readText('src/components/graphics/UvoraGraphics.tsx');
+const archSvgBlock = graphicsSrc.slice(
+  graphicsSrc.indexOf('export function LocalArchitectureDiagram'),
+  graphicsSrc.indexOf('</svg>')
+);
+check(
+  archSvgBlock.includes('pointer-events-none') &&
+    !archSvgBlock.includes('onClick=') &&
+    !archSvgBlock.includes('cursor-pointer'),
+  'P53-03: LocalArchitectureDiagram SVG is purely presentational with no mouse-only handlers inside role="img"'
+);
+
+const appShellSrc = readText('src/app/layouts/AppShell.tsx');
+check(
+  appShellSrc.includes('id="main-content"') && appShellSrc.includes('tabIndex={-1}'),
+  'P53-04: AppShell #main-content target has tabIndex={-1} for skip-link focus transfer'
+);
+
+for (const [label, src] of [
+  ['HomeStudioBand', readText('src/components/home/HomeStudioBand.tsx')],
+  ['HomeDiscoverBand', readText('src/components/home/HomeDiscoverBand.tsx')],
+  ['UvoraGraphics', graphicsSrc],
+] as const) {
+  check(
+    src.includes("event.key === 'ArrowRight'") &&
+      src.includes("event.key === 'ArrowLeft'") &&
+      src.includes("event.key === 'Home'") &&
+      src.includes("event.key === 'End'") &&
+      src.includes('tabIndex={active ? 0 : -1}'),
+    `P53-05: ${label} tablist implements ArrowRight/ArrowLeft/Home/End and roving tabIndex`
+  );
+}
+
+check(
+  contactSrc.includes("copyStatus === 'failed'") &&
+    contactSrc.includes('Download .txt to save a copy of your enquiry'),
+  'P53-06: ContactPage renders accessible fallback message when clipboard copy fails'
+);
+
+const discoverSrc = readText('src/pages/DiscoverPage.tsx');
+check(
+  !discoverSrc.includes('<footer') && discoverSrc.includes('role="note"'),
+  'P53-07: DiscoverPage replaces nested <footer> with semantic note container'
+);
+check(
+  csvViewSrc.includes('h-11 w-11 sm:h-8 sm:w-8'),
+  'P53-07: CsvTsvViewerView delete-row button provides >=44x44px touch target on mobile'
+);
+
 console.log(`Security & release regression checks passed: ${passed} assertions verified.`);

@@ -141,6 +141,8 @@ export default function ContactPage() {
     setMessage('');
     setFieldErrors({});
     setOutcome(null);
+    setCopyStatus('idle');
+    setDownloadDone(false);
     idempotencyRef.current = createIdempotencyKey('c');
   };
 
@@ -193,7 +195,7 @@ export default function ContactPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your name"
-                  className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-base sm:text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]"
                 />
               </div>
 
@@ -212,6 +214,7 @@ export default function ContactPage() {
                   maxLength={254}
                   autoComplete="email"
                   aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? 'uvora-contact-email-error' : undefined}
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
@@ -220,10 +223,10 @@ export default function ContactPage() {
                     }
                   }}
                   placeholder="you@domain.com"
-                  className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-base sm:text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]"
                 />
                 {fieldErrors.email && (
-                  <p className="text-xs text-[#C23B2B] dark:text-[#FB8072]" role="alert">
+                  <p id="uvora-contact-email-error" className="text-xs text-[#C23B2B] dark:text-[#FB8072]" role="alert">
                     {fieldErrors.email}
                   </p>
                 )}
@@ -243,7 +246,7 @@ export default function ContactPage() {
                   name="category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as ContactCategory)}
-                  className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-base sm:text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]"
                 >
                   {CONTACT_CATEGORY_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#11151E]">
@@ -268,7 +271,7 @@ export default function ContactPage() {
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Short topic line"
-                  className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-base sm:text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]"
                 />
               </div>
             </div>
@@ -292,6 +295,7 @@ export default function ContactPage() {
                 required
                 maxLength={4000}
                 aria-invalid={Boolean(fieldErrors.message)}
+                aria-describedby={fieldErrors.message ? 'uvora-contact-message-error' : undefined}
                 value={message}
                 onChange={(e) => {
                   setMessage(e.target.value);
@@ -300,10 +304,10 @@ export default function ContactPage() {
                   }
                 }}
                 placeholder="Write your enquiry clearly. Do not include passwords, API keys, or sensitive personal documents."
-                className="w-full p-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]"
+                className="w-full p-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-base sm:text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]"
               />
               {fieldErrors.message && (
-                <p className="text-xs text-[#C23B2B] dark:text-[#FB8072]" role="alert">
+                <p id="uvora-contact-message-error" className="text-xs text-[#C23B2B] dark:text-[#FB8072]" role="alert">
                   {fieldErrors.message}
                 </p>
               )}
@@ -419,6 +423,15 @@ export default function ContactPage() {
                 <span>Clear</span>
               </Button>
             </div>
+
+            {copyStatus === 'failed' && (
+              <p
+                role="alert"
+                className="text-xs text-[#92400E] dark:text-[#FBBF24]"
+              >
+                Clipboard access was blocked. Use Download .txt to save a copy of your enquiry.
+              </p>
+            )}
           </form>
         </section>
 

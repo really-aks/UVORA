@@ -28,3 +28,10 @@ Desktop.ini
 # Internal archived build directives (preserved on disk, excluded from Git baseline)
 docs/archive/uvora-ai-studio-directives/
 
+# Local browser-testing artifacts and temporary downloads
+.playwright-cli/
+playwright-report/
+test-results/
+uvora-contact-enquiry*.txt
+uvora-feedback-*.txt
+

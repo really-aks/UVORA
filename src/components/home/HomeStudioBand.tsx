@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Wrench,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { type KeyboardEvent, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ACTIVE_FILE_STUDIO_PRODUCTS } from '../../lib/files/core';
 
@@ -57,6 +57,19 @@ const FILTER_TABS: Array<{ id: StudioFilter; label: string }> = [
  */
 export function HomeStudioBand() {
   const [filter, setFilter] = useState<StudioFilter>('featured');
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex = -1;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % FILTER_TABS.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + FILTER_TABS.length) % FILTER_TABS.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = FILTER_TABS.length - 1;
+    if (nextIndex === -1) return;
+    event.preventDefault();
+    setFilter(FILTER_TABS[nextIndex].id);
+    tabRefs.current[nextIndex]?.focus();
+  };
 
   const flagship = useMemo(
     () =>
@@ -172,15 +185,20 @@ export function HomeStudioBand() {
             aria-label="Filter File Studio tools"
             className="px-6 sm:px-8 border-b border-white/10 flex items-center gap-5 overflow-x-auto no-scrollbar"
           >
-            {FILTER_TABS.map((tab) => {
+            {FILTER_TABS.map((tab, index) => {
               const active = filter === tab.id;
               return (
                 <button
                   key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  tabIndex={active ? 0 : -1}
                   onClick={() => setFilter(tab.id)}
+                  onKeyDown={(event) => handleTabKeyDown(event, index)}
                   className={`relative py-3.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                     active ? 'text-[#5EEAD4]' : 'text-[#8D97A7] hover:text-white'
                   }`}

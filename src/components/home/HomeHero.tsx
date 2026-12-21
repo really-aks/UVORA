@@ -123,7 +123,7 @@ export function HomeHero() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search PDF viewer, CSV, Ollama, SHA-256..."
-                className="flex-1 min-w-0 min-h-[44px] bg-transparent text-sm text-[#141821] dark:text-[#F2F4F7] placeholder:text-[#6B7384] dark:placeholder:text-[#7E8799] focus:outline-none"
+                className="flex-1 min-w-0 min-h-[44px] bg-transparent text-base sm:text-sm text-[#141821] dark:text-[#F2F4F7] placeholder:text-[#6B7384] dark:placeholder:text-[#7E8799] focus:outline-none"
               />
               <kbd className="hidden sm:inline-block uv-kbd shrink-0">{shortcutLabel}</kbd>
               <button

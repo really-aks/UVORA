@@ -1346,6 +1346,15 @@ main textarea:not(.bg-transparent) {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Prevent iOS Safari automatic viewport zoom on focus while keeping desktop typography intact */
+@media (max-width: 639px), (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* Adaptive dock geometry tokens (sleek Apple iOS 26 proportions from 320px to 1023px) */
 :root {
   --dock-bar-h: 58px;

@@ -400,7 +400,7 @@ export default function DiscoverPage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search products, formats, tasks, or makers…"
               aria-label="Search Discover directory"
-              className="w-full min-h-[42px] pl-10 pr-3 rounded-[12px] bg-white/55 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-sm text-[#0B1120] dark:text-white placeholder:text-[#525D70] dark:placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#B45309] dark:focus:ring-[#FBBF24]"
+              className="w-full min-h-[42px] pl-10 pr-3 rounded-[12px] bg-white/55 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-base sm:text-sm text-[#0B1120] dark:text-white placeholder:text-[#525D70] dark:placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#B45309] dark:focus:ring-[#FBBF24]"
             />
           </div>
 
@@ -409,7 +409,7 @@ export default function DiscoverPage() {
               aria-label="Filter by pricing model"
               value={pricing}
               onChange={(e) => setPricing(e.target.value as 'all' | PricingModel)}
-              className="min-h-[42px] px-3 rounded-[12px] bg-white/55 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-xs font-medium text-[#0B1120] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B45309] dark:focus:ring-[#FBBF24]"
+              className="min-h-[42px] px-3 rounded-[12px] bg-white/55 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-base sm:text-xs font-medium text-[#0B1120] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B45309] dark:focus:ring-[#FBBF24]"
             >
               <option value="all">All pricing</option>
               <option value="free">Free</option>
@@ -422,7 +422,7 @@ export default function DiscoverPage() {
               aria-label="Filter by platform"
               value={platform}
               onChange={(e) => setPlatform(e.target.value as 'all' | ProductPlatform)}
-              className="min-h-[42px] px-3 rounded-[12px] bg-white/55 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-xs font-medium text-[#0B1120] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B45309] dark:focus:ring-[#FBBF24]"
+              className="min-h-[42px] px-3 rounded-[12px] bg-white/55 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-base sm:text-xs font-medium text-[#0B1120] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B45309] dark:focus:ring-[#FBBF24]"
             >
               <option value="all">All platforms</option>
               {ALL_PLATFORMS.map((p) => (
@@ -436,7 +436,7 @@ export default function DiscoverPage() {
               aria-label="Filter by account requirement"
               value={account}
               onChange={(e) => setAccount(e.target.value as 'all' | AccountRequirement)}
-              className="min-h-[42px] px-3 rounded-[12px] bg-white/55 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-xs font-medium text-[#0B1120] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B45309] dark:focus:ring-[#FBBF24]"
+              className="min-h-[42px] px-3 rounded-[12px] bg-white/55 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-base sm:text-xs font-medium text-[#0B1120] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B45309] dark:focus:ring-[#FBBF24]"
             >
               <option value="all">Account: Any</option>
               <option value="none">No account</option>
@@ -448,7 +448,7 @@ export default function DiscoverPage() {
               aria-label="Sort directory"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as DiscoverSort)}
-              className="min-h-[42px] px-3 rounded-[12px] bg-white/55 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-xs font-medium text-[#0B1120] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B45309] dark:focus:ring-[#FBBF24]"
+              className="min-h-[42px] px-3 rounded-[12px] bg-white/55 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-base sm:text-xs font-medium text-[#0B1120] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B45309] dark:focus:ring-[#FBBF24]"
             >
               <option value="curated">Curated order</option>
               <option value="alpha">A–Z</option>
@@ -964,8 +964,12 @@ export default function DiscoverPage() {
         </div>
       </section>
 
-      {/* Editorial Transparency Footer */}
-      <footer className="border-t border-[#0F141E]/10 dark:border-[#F4F6F9]/10 pt-5 text-xs text-[#5B6475] dark:text-[#8D97A8] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      {/* Editorial Transparency Note */}
+      <div
+        role="note"
+        aria-label="Editorial transparency"
+        className="border-t border-[#0F141E]/10 dark:border-[#F4F6F9]/10 pt-5 text-xs text-[#5B6475] dark:text-[#8D97A8] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+      >
         <p>
           All descriptions are independently written by UVORA. Third-party product names belong to their respective owners.
         </p>
@@ -980,7 +984,7 @@ export default function DiscoverPage() {
             Suggest correction
           </Link>
         </div>
-      </footer>
+      </div>
     </div>
   );
 }

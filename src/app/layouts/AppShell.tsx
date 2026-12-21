@@ -69,7 +69,8 @@ export function AppShell() {
       {/* Main Content Area */}
       <main
         id="main-content"
-        className="relative z-10 flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-6 pt-6 md:pt-10 pb-mobile-nav-safe"
+        tabIndex={-1}
+        className="relative z-10 flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-6 pt-6 md:pt-10 pb-mobile-nav-safe focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0F766E]/45 dark:focus-visible:ring-[#2DD4BF]/45"
       >
         <ErrorBoundary resetKey={pathname} variant="route">
           <motion.div

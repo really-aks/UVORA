@@ -382,7 +382,7 @@ export function CsvTsvViewerView() {
                               handleCellEdit(entry.originalIndex, ci, e.target.value)
                             }
                             aria-label={`Row ${entry.originalIndex + 1}, ${table.headers[ci]}`}
-                            className="w-full min-w-[100px] min-h-[36px] rounded-[8px] border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-[#3B82F6] bg-transparent px-2 py-1 text-xs sm:text-sm font-mono text-[#081022] dark:text-slate-100 focus:outline-none"
+                            className="w-full min-w-[100px] min-h-[44px] sm:min-h-[36px] rounded-[8px] border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-[#3B82F6] bg-transparent px-2 py-1 text-base sm:text-sm font-mono text-[#081022] dark:text-slate-100 focus:outline-none"
                           />
                         </td>
                       ))}
@@ -391,7 +391,7 @@ export function CsvTsvViewerView() {
                           type="button"
                           onClick={() => handleRemoveRow(entry.originalIndex)}
                           aria-label={`Delete row ${entry.originalIndex + 1}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                          className="inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-500/10 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>

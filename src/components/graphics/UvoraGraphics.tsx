@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useState } from 'react';
+import { type KeyboardEvent, useRef, useState } from 'react';
 import { MOTION_TOKENS } from '../../theme/tokens';
 
 type ArchNodeId = 'input' | 'ram' | 'export' | 'server';
@@ -44,6 +44,7 @@ const ARCH_NODE_INFO: Record<
 export function LocalArchitectureDiagram({ className = '' }: { className?: string }) {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const [selectedNode, setSelectedNode] = useState<ArchNodeId>('ram');
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeInfo = ARCH_NODE_INFO[selectedNode];
 
   const nodes: Array<{ id: ArchNodeId; label: string }> = [
@@ -53,6 +54,18 @@ export function LocalArchitectureDiagram({ className = '' }: { className?: strin
     { id: 'server', label: 'External' },
   ];
 
+  const handleStageKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex = -1;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % nodes.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + nodes.length) % nodes.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = nodes.length - 1;
+    if (nextIndex === -1) return;
+    event.preventDefault();
+    setSelectedNode(nodes[nextIndex].id);
+    tabRefs.current[nextIndex]?.focus();
+  };
+
   return (
     <div className={`space-y-3 ${className}`}>
       <svg
@@ -60,7 +73,7 @@ export function LocalArchitectureDiagram({ className = '' }: { className?: strin
         aria-labelledby="uvora-arch-title uvora-arch-desc"
         viewBox="0 0 680 230"
         fill="none"
-        className="w-full h-auto select-none"
+        className="w-full h-auto select-none pointer-events-none"
       >
         <title id="uvora-arch-title">Local-first browser processing architecture</title>
         <desc id="uvora-arch-desc">
@@ -95,10 +108,7 @@ export function LocalArchitectureDiagram({ className = '' }: { className?: strin
         </text>
 
         {/* Node 1: File on disk */}
-        <g
-          onClick={() => setSelectedNode('input')}
-          className="cursor-pointer group"
-        >
+        <g>
           <rect
             x="42"
             y="76"
@@ -141,10 +151,7 @@ export function LocalArchitectureDiagram({ className = '' }: { className?: strin
         )}
 
         {/* Node 2: Browser RAM Engine */}
-        <g
-          onClick={() => setSelectedNode('ram')}
-          className="cursor-pointer group"
-        >
+        <g>
           <rect
             x="202"
             y="68"
@@ -210,10 +217,7 @@ export function LocalArchitectureDiagram({ className = '' }: { className?: strin
         )}
 
         {/* Node 3: Local Download */}
-        <g
-          onClick={() => setSelectedNode('export')}
-          className="cursor-pointer group"
-        >
+        <g>
           <rect
             x="372"
             y="76"
@@ -251,10 +255,7 @@ export function LocalArchitectureDiagram({ className = '' }: { className?: strin
         <path d="M513.5 110.5l9 9M522.5 110.5l-9 9" className="stroke-rose-600 dark:stroke-rose-400" strokeWidth="1.5" strokeLinecap="round" />
 
         {/* External Cloud (unreachable) */}
-        <g
-          onClick={() => setSelectedNode('server')}
-          className="cursor-pointer group"
-        >
+        <g>
           <rect
             x="544"
             y="76"
@@ -282,15 +283,20 @@ export function LocalArchitectureDiagram({ className = '' }: { className?: strin
       <div className="rounded-[12px] surface-inset p-3.5 sm:p-4 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar" role="tablist" aria-label="Inspect architecture stage">
-            {nodes.map((node) => {
+            {nodes.map((node, index) => {
               const active = selectedNode === node.id;
               return (
                 <button
                   key={node.id}
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  tabIndex={active ? 0 : -1}
                   onClick={() => setSelectedNode(node.id)}
+                  onKeyDown={(event) => handleStageKeyDown(event, index)}
                   className={`relative px-2.5 py-1 rounded-[7px] font-mono text-[11px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
                     active
                       ? 'text-[#0B1120] dark:text-white'
