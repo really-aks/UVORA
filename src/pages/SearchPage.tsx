@@ -103,14 +103,14 @@ export default function SearchPage() {
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-7 pb-12">
-      <header className="rounded-[16px] surface-flat p-5 sm:p-7 space-y-2">
-        <p className="uv-spec-label text-[#6D28D9] dark:text-[#A78BFA]">
-          Universal Index
+      <header className="pt-2 pb-6 border-b border-[#141821]/[0.12] dark:border-white/[0.11] space-y-2.5">
+        <p className="text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF]">
+          Universal index
         </p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06]">
+        <h1 className="font-display text-[clamp(2rem,4vw,3rem)] font-bold tracking-[-0.032em] text-[#141821] dark:text-[#F2F4F7] leading-[1.06]">
           Search UVORA
         </h1>
-        <p className="text-sm text-[#46536B] dark:text-[#94A3B8]">
+        <p className="text-[15px] text-[#4C5565] dark:text-[#9AA5B6]">
           Instant client-side index across File Studio tools, Discover profiles, How-To guides, Tech briefings, and Explainers.
         </p>
       </header>

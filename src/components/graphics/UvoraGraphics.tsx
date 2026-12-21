@@ -389,8 +389,8 @@ export function StudioPipelineDiagram({ className = '' }: { className?: string }
     {
       num: '01',
       title: 'Drop or pick',
-      note: 'Local file or sample',
-      detail: 'Drag any PDF, CSV, spreadsheet, image, ZIP, JSON, or XML file directly into the tool or load a bundled sample to try safely.',
+      note: 'Local file from device',
+      detail: 'Drag any PDF, CSV, spreadsheet, image, ZIP, JSON, or XML file directly into the tool from your device — processed locally with zero uploads.',
     },
     {
       num: '02',

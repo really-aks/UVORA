@@ -3,6 +3,8 @@
  * Handles quoted fields, escaped quotes (""), embedded commas, and CRLF/LF newlines safely.
  */
 
+import { serializeSpreadsheetTable } from './engines/spreadsheetEngine';
+
 export interface ParsedCsvTable {
   headers: string[];
   rows: string[][];
@@ -78,18 +80,28 @@ export function parseCsvText(input: string): ParsedCsvTable {
   return { headers, rows };
 }
 
-function escapeCsvCell(value: string): string {
-  if (/[",\n\r]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
+export interface SerializeCsvOptions {
+  /** Neutralize leading spreadsheet formula triggers (`=`, `+`, `-`, `@`, `\t`, `\r`). Defaults to true. */
+  protectFormulas?: boolean;
 }
 
-export function serializeCsvTable(table: ParsedCsvTable): string {
-  const allRows = [table.headers, ...table.rows];
-  return allRows
-    .map((r) => r.map((cell) => escapeCsvCell(cell ?? '')).join(','))
-    .join('\n');
+export function serializeCsvTable(
+  table: ParsedCsvTable,
+  options: SerializeCsvOptions = {}
+): string {
+  const { content } = serializeSpreadsheetTable(
+    {
+      headers: table.headers,
+      rows: table.rows,
+      hasExplicitHeader: true,
+    },
+    {
+      format: 'csv',
+      includeHeaders: true,
+      protectFormulas: options.protectFormulas ?? true,
+    }
+  );
+  return content;
 }
 
 export function csvTableToJsonObjects(table: ParsedCsvTable): Record<string, string>[] {

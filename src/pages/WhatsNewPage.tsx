@@ -26,8 +26,8 @@ const IMPLEMENTED_CAPABILITIES = [
     title: '15 Client-Side Browser Utilities & Daily Studios',
     summary:
       'Includes Quick Notes & Scratchpad, Focus Timer & Task Board, QR Code Studio (URL/Wi-Fi/vCard/Email with PNG & SVG export), Web Crypto Password & Passphrase Generator, Regex Tester & Pattern Lab, World Clock & Timestamp Studio, Universal File Workspace, Text & Case Formatter, Text Compare Diff, Unit Converter, JSON Inspector, Hash/UUID Toolkit, Color & WCAG Contrast, Calculators, and Safe Markdown Preview.',
-    to: '/spaces/tools',
-    linkLabel: 'Open Tools Space',
+    to: '/files/tools',
+    linkLabel: 'Open Tool Directory',
   },
   {
     icon: Sparkles,

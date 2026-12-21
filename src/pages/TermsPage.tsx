@@ -3,8 +3,8 @@ import { Link } from 'react-router';
 export default function TermsPage() {
   return (
     <article className="w-full max-w-3xl space-y-8 pb-14 uv-enter">
-      <header className="border-t-2 border-[#6D28D9] dark:border-[#A78BFA] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-6 space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6D28D9] dark:text-[#A78BFA]">
+      <header className="border-t-2 border-[#3730A3] dark:border-[#A5B4FC] border-b border-b-[#141821]/[0.12] dark:border-b-white/10 pt-5 pb-6 space-y-2">
+        <p className="text-xs font-semibold text-[#3730A3] dark:text-[#A5B4FC]">
           Draft Terms · Owner / Legal Review Required
         </p>
         <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9]">

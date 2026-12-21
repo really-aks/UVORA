@@ -4,6 +4,8 @@
  * Uses native JSON.parse / JSON.stringify exclusively (never eval or Function).
  */
 
+import { serializeSpreadsheetTable } from '../files/engines/spreadsheetEngine';
+
 export interface JsonStats {
   rootType: 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null';
   keyCount: number;
@@ -267,7 +269,10 @@ export function jsonToTypeScript(value: unknown, rootName = 'RootData'): string 
 /**
  * Converts a JSON array of objects (or single object) into RFC-4180 CSV text.
  */
-export function jsonToCsvText(value: unknown): { ok: true; csv: string; rowCount: number } | { ok: false; error: string } {
+export function jsonToCsvText(
+  value: unknown,
+  options: { protectFormulas?: boolean } = {}
+): { ok: true; csv: string; rowCount: number } | { ok: false; error: string } {
   const rows = Array.isArray(value)
     ? value
     : value !== null && typeof value === 'object'
@@ -288,24 +293,27 @@ export function jsonToCsvText(value: unknown): { ok: true; csv: string; rowCount
     }
   }
   const headers = Array.from(headerSet);
-  const escapeCell = (val: unknown): string => {
-    const str =
-      val === null || val === undefined
-        ? ''
-        : typeof val === 'object'
-          ? JSON.stringify(val)
-          : String(val);
-    return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+  const toCellString = (val: unknown): string => {
+    if (val === null || val === undefined) return '';
+    return typeof val === 'object' ? JSON.stringify(val) : String(val);
   };
 
-  const lines = [
-    headers.map(escapeCell).join(','),
-    ...rows.map((row) => {
-      const rec = row as Record<string, unknown>;
-      return headers.map((h) => escapeCell(rec[h])).join(',');
-    }),
-  ];
-  return { ok: true, csv: lines.join('\n'), rowCount: rows.length };
+  const { content } = serializeSpreadsheetTable(
+    {
+      headers,
+      rows: rows.map((row) => {
+        const rec = row as Record<string, unknown>;
+        return headers.map((h) => toCellString(rec[h]));
+      }),
+      hasExplicitHeader: true,
+    },
+    {
+      format: 'csv',
+      includeHeaders: true,
+      protectFormulas: options.protectFormulas ?? true,
+    }
+  );
+  return { ok: true, csv: content, rowCount: rows.length };
 }
 
 export function escapeJsonAsString(input: string): string {

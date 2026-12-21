@@ -322,7 +322,7 @@ export function TopContextBar({
   };
 
   return (
-    <header className="lg:hidden sticky top-0 z-30 bg-[#F6F7F9]/85 dark:bg-[#06080D]/85 backdrop-blur-xl backdrop-saturate-150 border-b border-[#0F172A]/[0.08] dark:border-white/[0.08] pt-[env(safe-area-inset-top)]">
+    <header className="lg:hidden sticky top-0 z-30 bg-[#F7F6F2]/90 dark:bg-[#0B0D12]/90 backdrop-blur-lg border-b border-[#141821]/[0.1] dark:border-white/[0.1] pt-[env(safe-area-inset-top)]">
       <div className="w-full h-[52px] px-4 flex items-center justify-between gap-2.5">
         {/* Left: Brand or contextual Back + single-line route title */}
         <div className="flex items-center gap-2 min-w-0">
@@ -331,7 +331,7 @@ export function TopContextBar({
               <Link
                 to="/"
                 aria-label="UVORA Home"
-                className="inline-flex items-center gap-2 py-1 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
+                className="inline-flex items-center gap-2 min-h-[44px] min-w-[44px] py-1 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
               >
                 <UvoraEmblem size={24} />
                 {isHome && (

@@ -23,12 +23,14 @@
     />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="UVORA" />
     <link rel="canonical" href="https://uvora.pages.dev/" />
-    <meta name="theme-color" content="#05070C" />
+    <meta name="theme-color" content="#0B0D12" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -53,24 +55,9 @@
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem('uvora_theme_v1');
-          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
-          var root = document.documentElement;
-          if (theme === 'dark') {
-            root.classList.add('dark');
-          } else {
-            root.classList.remove('dark');
-          }
-          var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', theme === 'dark' ? '#05070C' : '#EFF4FC');
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
-  <body class="bg-[#EFF4FC] text-[#0B1120] dark:bg-[#05070C] dark:text-[#F4F6F9] antialiased selection:bg-[#6D28D9]/20 selection:text-[#3B0764] dark:selection:bg-[#A78BFA]/25 dark:selection:text-[#F5F3FF]">
+  <body class="bg-[#F7F6F2] text-[#141821] dark:bg-[#0B0D12] dark:text-[#F2F4F7] antialiased selection:bg-[#0F766E]/20 selection:text-[#0B3D38] dark:selection:bg-[#2DD4BF]/25 dark:selection:text-[#F0FDFA]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

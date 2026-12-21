@@ -126,23 +126,22 @@ export default function HelpPage() {
 
   return (
     <div className="w-full max-w-4xl space-y-8 pb-14 uv-enter">
-      <header className="rounded-[18px] surface-flat p-5 sm:p-8 space-y-2">
-        <p className="uv-spec-label text-[#6D28D9] dark:text-[#A78BFA]">
+      <header className="pt-2 pb-7 border-b border-[#141821]/[0.12] dark:border-white/[0.11] space-y-2.5">
+        <p className="text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF]">
           Help Centre
         </p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-[#F4F6FA] leading-[1.06]">
+        <h1 className="font-display text-[clamp(2rem,4vw,3rem)] font-bold tracking-[-0.032em] text-[#141821] dark:text-[#F2F4F7] leading-[1.06]">
           Help &amp; Troubleshooting
         </h1>
-        <p className="text-sm sm:text-base text-[#4B5565] dark:text-[#98A3B5] max-w-2xl">
-          Practical answers on supported formats, browser-local processing, device limits, file
-          safety, and downloads.
+        <p className="text-[15px] text-[#4C5565] dark:text-[#9AA5B6] max-w-2xl">
+          Practical answers on supported formats, browser-local processing, device limits, file safety, and downloads.
         </p>
       </header>
 
-      <section className="rounded-[16px] surface-flat p-4 space-y-3">
+      <section className="space-y-4">
         <div className="relative">
           <Search
-            className="w-4 h-4 text-[#525D70] dark:text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-[#586071] dark:text-[#8D97A7] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -151,11 +150,11 @@ export default function HelpPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search help topics (e.g. mobile, password, zip, csv, size limit)…"
             aria-label="Search Help Centre"
-            className="w-full min-h-[42px] pl-10 pr-4 rounded-[12px] border border-[#0B1120]/10 dark:border-white/10 bg-white/55 dark:bg-white/[0.04] text-sm text-[#0B1120] dark:text-white placeholder:text-[#525D70] dark:placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
+            className="w-full min-h-[42px] pl-10 pr-4 rounded-[8px] border border-[#141821]/14 dark:border-white/14 bg-white dark:bg-[#121620] text-sm text-[#141821] dark:text-[#F2F4F7] placeholder:text-[#6B7384] dark:placeholder:text-[#7E8799] focus:outline-none focus:border-[#0F766E] dark:focus:border-[#2DD4BF] focus:ring-2 focus:ring-[#0F766E]/15"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-5 border-b border-[#141821]/[0.1] dark:border-white/[0.1] overflow-x-auto no-scrollbar">
           {FAQ_CATEGORIES.map((cat) => {
             const active = category === cat;
             return (
@@ -164,13 +163,19 @@ export default function HelpPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setCategory(cat)}
-                className={`min-h-[34px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all active:scale-[0.98] ${
+                className={`relative pb-3 text-xs sm:text-sm whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   active
-                    ? 'bg-[#6D28D9] dark:bg-[#A78BFA] text-white dark:text-[#05070C] shadow-sm'
-                    : 'bg-white/40 dark:bg-white/[0.03] border border-[#0B1120]/10 dark:border-white/10 text-[#334155] dark:text-[#CBD5E1] hover:border-[#6D28D9]/45 dark:hover:border-[#A78BFA]/45'
+                    ? 'text-[#0F766E] dark:text-[#2DD4BF] font-semibold'
+                    : 'text-[#586071] dark:text-[#939CAD] hover:text-[#141821] dark:hover:text-white font-medium'
                 }`}
               >
                 {cat}
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-[2px] bg-[#0F766E] dark:bg-[#2DD4BF]"
+                  />
+                )}
               </button>
             );
           })}

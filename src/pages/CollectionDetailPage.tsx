@@ -57,6 +57,7 @@ export default function CollectionDetailPage() {
           <span>Back to Library</span>
         </Link>
         <EmptyState
+          headingLevel="h1"
           title="Collection not found"
           description="This local collection may have been deleted or created in a different browser."
           actionLabel="Return to Library"

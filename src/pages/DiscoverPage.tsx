@@ -16,6 +16,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { triggerTextDownload } from '../lib/files/downloadHelper';
+import { serializeSpreadsheetTable } from '../lib/files/engines/spreadsheetEngine';
 import { EDITORIAL_MEDIA } from '../assets/editorial';
 import { MetaLine } from '../components/knowledge/KnowledgeShared';
 import { EditorialVisual } from '../components/ui/EditorialVisual';
@@ -74,11 +75,6 @@ function getFreshnessInfo(isoDate: string): { label: string; fresh: boolean } {
   const days = Math.floor((Date.now() - parsed) / (1000 * 60 * 60 * 24));
   if (days <= 90) return { label: 'Verified <90d', fresh: true };
   return { label: 'Review scheduled', fresh: false };
-}
-
-function csvCell(value: string): string {
-  const safe = value.replaceAll('"', '""');
-  return `"${safe}"`;
 }
 
 export default function DiscoverPage() {
@@ -253,7 +249,10 @@ export default function DiscoverPage() {
         t.officialUrl,
         t.lastVerifiedAt,
       ]);
-      const csv = [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\n');
+      const { content: csv } = serializeSpreadsheetTable(
+        { headers, rows, hasExplicitHeader: true },
+        { format: 'csv', includeHeaders: true, protectFormulas: true }
+      );
       triggerTextDownload(csv, `uvora-discover-shortlist-${stamp}.csv`, 'text/csv;charset=utf-8');
     } else {
       const lines = [
@@ -308,28 +307,36 @@ export default function DiscoverPage() {
 
   return (
     <div className="w-full space-y-7 pb-10">
-      {/* Compact Directory Masthead — Warm Amber Identity */}
-      <header className="rounded-[18px] surface-flat p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      {/* Open Editorial Directory Masthead — Warm Amber Identity */}
+      <header className="pt-2 pb-8 border-b border-[#141821]/[0.12] dark:border-white/[0.11] grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
         <div className="lg:col-span-8 flex flex-col justify-between gap-4">
-          <div className="space-y-2">
-            <p className="uv-spec-label text-[#B45309] dark:text-[#FBBF24]">
-              Discover Directory · Verified {KNOWLEDGE_VERIFIED_DATE}
-            </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06] text-balance">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-semibold text-[#B45309] dark:text-[#F59E0B]">
+                Discover Directory
+              </span>
+              <span aria-hidden="true" className="text-[#586071]/50 dark:text-white/25">
+                /
+              </span>
+              <span className="font-mono text-[11px] tabular-nums text-[#586071] dark:text-[#8D97A7]">
+                Verified {KNOWLEDGE_VERIFIED_DATE}
+              </span>
+            </div>
+            <h1 className="font-display text-[clamp(2rem,4vw,3.1rem)] font-bold tracking-[-0.032em] text-[#141821] dark:text-[#F2F4F7] leading-[1.06] text-balance">
               Independent Digital Product Directory
             </h1>
-            <p className="text-sm sm:text-[15px] text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-[62ch]">
+            <p className="text-[15.5px] text-[#4C5565] dark:text-[#9AA5B6] leading-[1.65] max-w-[62ch]">
               {DISCOVER_TOOLS.length} real software tools across {DISCOVER_CATEGORIES.length} categories with official links, honest limitations, and transparent pricing.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium text-[#525D70] dark:text-[#94A3B8]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium text-[#586071] dark:text-[#939CAD]">
             <span className="tabular-nums">{shortlist.length} shortlisted locally</span>
             <span aria-hidden="true">·</span>
             <button
               type="button"
               onClick={() => setShortlistOnly((prev) => !prev)}
-              className="text-[#B45309] dark:text-[#FBBF24] font-semibold uv-hairline-link cursor-pointer"
+              className="text-[#B45309] dark:text-[#F59E0B] font-semibold uv-hairline-link cursor-pointer"
             >
               {shortlistOnly ? 'Show all entries' : 'View shortlist'}
             </button>
@@ -337,14 +344,14 @@ export default function DiscoverPage() {
               <>
                 <span aria-hidden="true">·</span>
                 <div className="inline-flex items-center gap-1.5" role="group" aria-label="Export shortlist">
-                  <Download className="w-3.5 h-3.5 text-[#B45309] dark:text-[#FBBF24]" aria-hidden="true" />
+                  <Download className="w-3.5 h-3.5 text-[#B45309] dark:text-[#F59E0B]" aria-hidden="true" />
                   <span className="sr-only">Export shortlist:</span>
                   {(['md', 'json', 'csv'] as const).map((fmt) => (
                     <button
                       key={fmt}
                       type="button"
                       onClick={() => exportShortlist(fmt)}
-                      className="px-2 py-0.5 rounded-full border border-[#0B1120]/12 dark:border-white/14 bg-white/50 dark:bg-white/[0.04] text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#0B1120] dark:text-[#F1F5F9] hover:border-[#B45309]/45 dark:hover:border-[#FBBF24]/45 cursor-pointer transition-colors"
+                      className="px-2 py-0.5 rounded-[5px] border border-[#141821]/14 dark:border-white/14 bg-white dark:bg-[#121620] text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#141821] dark:text-[#F2F4F7] hover:border-[#B45309]/50 dark:hover:border-[#F59E0B]/50 cursor-pointer transition-colors"
                     >
                       {fmt}
                     </button>
@@ -364,14 +371,19 @@ export default function DiscoverPage() {
           </div>
         </div>
 
-        <div className="hidden lg:block lg:col-span-4 rounded-[14px] overflow-hidden border border-[#0B1120]/10 dark:border-white/10">
-          <EditorialVisual
-            src={EDITORIAL_MEDIA.discoverEditorial}
-            alt="Precision steel, matte ceramic, and smoked glass modular blocks on pale limestone"
-            aspectClass="h-full min-h-[146px]"
-            priority
-          />
-        </div>
+        <figure className="hidden lg:block lg:col-span-4 space-y-1.5">
+          <div className="rounded-[8px] overflow-hidden border border-[#141821]/10 dark:border-white/10">
+            <EditorialVisual
+              src={EDITORIAL_MEDIA.discoverEditorial}
+              alt="Precision steel, matte ceramic, and smoked glass modular blocks on pale limestone"
+              aspectClass="aspect-[16/10]"
+              priority
+            />
+          </div>
+          <figcaption className="text-right font-serif italic text-[11px] text-[#586071] dark:text-[#8D97A7]">
+            Curated software index
+          </figcaption>
+        </figure>
       </header>
 
       {/* Compact Search, Filters & View Toggle */}

@@ -4,8 +4,6 @@ import { Link } from 'react-router';
 import { EDITORIAL_MEDIA } from '../../assets/editorial';
 import { MetaLine } from '../../components/knowledge/KnowledgeShared';
 import { EditorialVisual } from '../../components/ui/EditorialVisual';
-import { SlidingFilterPills } from '../../components/ui/SlidingFilterPills';
-import { SpotlightCard } from '../../components/ui/SpotlightCard';
 import { EXPLAINER_ARTICLES, EXPLAINER_TOPICS } from '../../data/knowledge';
 import type { ExplainerTopic } from '../../types/knowledge';
 
@@ -21,94 +19,129 @@ export default function ExplainersIndexPage() {
   );
 
   return (
-    <div className="w-full space-y-8 pb-12">
-      {/* Mineral Indigo Monograph Split Masthead */}
-      <header className="rounded-[18px] surface-flat p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-        <div className="lg:col-span-7 flex flex-col justify-center space-y-3">
-          <p className="uv-spec-label text-[#3730A3] dark:text-[#A5B4FC]">
-            Explainers &amp; Research · {EXPLAINER_ARTICLES.length} Evergreen Essays
-          </p>
-          <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.9rem] font-medium tracking-[-0.025em] text-[#0B1120] dark:text-[#F4F6FA] leading-[1.06] text-balance">
+    <div className="w-full space-y-10 pb-14">
+      {/* Calm Monograph Split Masthead */}
+      <header className="pt-2 pb-10 border-b border-[#141821]/[0.12] dark:border-white/[0.11] grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        <div className="lg:col-span-7 space-y-3.5">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-semibold text-[#3730A3] dark:text-[#A5B4FC]">
+              Explainers &amp; Research
+            </span>
+            <span aria-hidden="true" className="text-[#586071]/50 dark:text-white/25">
+              /
+            </span>
+            <span className="font-mono text-[11px] tabular-nums text-[#586071] dark:text-[#8D97A7]">
+              {EXPLAINER_ARTICLES.length} evergreen monographs
+            </span>
+          </div>
+          <h1 className="font-serif text-[clamp(2.2rem,4.4vw,3.35rem)] font-medium tracking-[-0.025em] text-[#141821] dark:text-[#F2F4F7] leading-[1.05] text-balance">
             Foundational concepts, explained clearly.
           </h1>
-          <p className="text-sm sm:text-[15px] text-[#4B5565] dark:text-[#98A3B5] leading-relaxed max-w-[60ch]">
+          <p className="text-[15.5px] text-[#4C5565] dark:text-[#9AA5B6] leading-[1.68] max-w-[60ch]">
             Calm, structured reference monographs covering browser privacy, AI literacy, open standards, media formats, and software licences — complete with margin glossaries and primary citations.
           </p>
         </div>
 
-        <div className="hidden lg:block lg:col-span-5 rounded-[12px] overflow-hidden border border-[#0F172A]/[0.08] dark:border-white/[0.08]">
-          <EditorialVisual
-            src={EDITORIAL_MEDIA.explainersMonograph}
-            alt="Layered translucent vellum sheets suspended over green-slate stone in soft gallery lighting"
-            aspectClass="h-full min-h-[200px]"
-            priority
-          />
-        </div>
+        <figure className="hidden lg:block lg:col-span-5 space-y-2">
+          <div className="rounded-[8px] overflow-hidden border border-[#141821]/10 dark:border-white/10">
+            <EditorialVisual
+              src={EDITORIAL_MEDIA.explainersMonograph}
+              alt="Layered translucent vellum sheets suspended in soft gallery lighting"
+              aspectClass="aspect-[4/3]"
+              priority
+            />
+          </div>
+          <figcaption className="text-right font-serif italic text-xs text-[#586071] dark:text-[#8D97A7]">
+            Archival reference series
+          </figcaption>
+        </figure>
       </header>
 
-      <nav aria-label="Filter explainer topics">
-        <SlidingFilterPills
-          layoutId="explainer-topic-pill"
-          ariaLabel="Filter explainer topics"
-          value={topic}
-          onChange={setTopic}
-          options={[
-            { value: 'all', label: 'All topics', count: EXPLAINER_ARTICLES.length },
-            ...EXPLAINER_TOPICS.map((t) => ({
-              value: t,
-              label: t,
-              count: EXPLAINER_ARTICLES.filter((e) => e.topic === t).length,
-            })),
-          ]}
-        />
+      {/* Underline Topic Rail */}
+      <nav
+        aria-label="Filter explainer topics"
+        className="flex items-center gap-5 border-b border-[#141821]/[0.1] dark:border-white/[0.1] overflow-x-auto no-scrollbar"
+      >
+        {[
+          { value: 'all' as const, label: 'All topics', count: EXPLAINER_ARTICLES.length },
+          ...EXPLAINER_TOPICS.map((t) => ({
+            value: t,
+            label: t,
+            count: EXPLAINER_ARTICLES.filter((e) => e.topic === t).length,
+          })),
+        ].map((opt) => {
+          const active = topic === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setTopic(opt.value)}
+              aria-pressed={active}
+              className={`relative pb-3 inline-flex items-center gap-1.5 text-xs sm:text-sm whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                active
+                  ? 'text-[#3730A3] dark:text-[#A5B4FC] font-semibold'
+                  : 'text-[#586071] dark:text-[#939CAD] hover:text-[#141821] dark:hover:text-white font-medium'
+              }`}
+            >
+              <span>{opt.label}</span>
+              <span className="font-mono text-[10.5px] tabular-nums opacity-70">
+                {opt.count}
+              </span>
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 bottom-0 h-[2px] bg-[#3730A3] dark:bg-[#A5B4FC]"
+                />
+              )}
+            </button>
+          );
+        })}
       </nav>
 
-      {/* Structured 2-Column Spotlight Monograph Archive */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      {/* Accession-Numbered Monograph Archive */}
+      <div className="divide-y divide-[#141821]/[0.1] dark:divide-white/[0.1] border-b border-[#141821]/[0.1] dark:border-white/[0.1]">
         {filtered.map((exp, idx) => (
-          <SpotlightCard
+          <article
             key={exp.id}
-            spotColor="rgba(165, 180, 252, 0.16)"
-            interactive
-            className="p-5 sm:p-6 group"
+            className="group py-7 grid grid-cols-1 lg:grid-cols-12 gap-4 items-baseline hover:bg-[#141821]/[0.015] dark:hover:bg-white/[0.02] -mx-3 px-3 rounded-[8px] transition-colors"
           >
-            <article className="h-full flex flex-col justify-between gap-5">
-              <div className="space-y-3">
-                <div className="flex items-baseline justify-between gap-2">
-                  <MetaLine
-                    items={[exp.topic, `${exp.readingMinutes} min read`, `Updated ${exp.updatedAt}`]}
-                    className="text-[#3730A3] dark:text-[#A5B4FC]"
-                  />
-                  <span className="font-mono text-xs tabular-nums text-[#525D70] dark:text-[#94A3B8]">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-                </div>
-                <h2 className="font-serif text-xl sm:text-2xl font-medium tracking-[-0.015em] text-[#0B1120] dark:text-[#F4F6FA] leading-snug">
-                  <Link
-                    to={`/explainers/${exp.slug}`}
-                    className="hover:text-[#3730A3] dark:hover:text-[#A5B4FC] transition-colors"
-                  >
-                    {exp.title}
-                  </Link>
-                </h2>
-                <p className="text-sm text-[#46536B] dark:text-[#94A3B8] leading-relaxed max-w-[62ch]">
-                  {exp.subtitle}
-                </p>
-              </div>
-              <div className="pt-3 border-t border-[#0B1120]/8 dark:border-white/8 flex items-center justify-between text-xs">
-                <span className="text-[#525D70] dark:text-[#94A3B8] tabular-nums">
-                  {exp.glossary.length} glossary terms · {exp.sources.length} sources
-                </span>
+            <div className="lg:col-span-2 flex items-baseline gap-3">
+              <span className="font-mono text-xs font-medium tabular-nums text-[#3730A3] dark:text-[#A5B4FC]">
+                EX-{String(idx + 1).padStart(2, '0')}
+              </span>
+            </div>
+
+            <div className="lg:col-span-7 space-y-2">
+              <MetaLine
+                items={[exp.topic, `${exp.readingMinutes} min read`, `Updated ${exp.updatedAt}`]}
+                className="text-[#3730A3] dark:text-[#A5B4FC]"
+              />
+              <h2 className="font-serif text-2xl sm:text-[1.65rem] font-medium tracking-[-0.018em] text-[#141821] dark:text-[#F2F4F7] leading-snug">
                 <Link
                   to={`/explainers/${exp.slug}`}
-                  className="inline-flex items-center gap-1 font-semibold text-[#3730A3] dark:text-[#A5B4FC] uv-hairline-link"
+                  className="group-hover:text-[#3730A3] dark:group-hover:text-[#A5B4FC] transition-colors"
                 >
-                  <span>Read essay</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  {exp.title}
                 </Link>
-              </div>
-            </article>
-          </SpotlightCard>
+              </h2>
+              <p className="text-sm sm:text-[15px] text-[#4C5565] dark:text-[#9AA5B6] leading-relaxed max-w-[64ch]">
+                {exp.subtitle}
+              </p>
+            </div>
+
+            <div className="lg:col-span-3 flex flex-col lg:items-end justify-between gap-2 text-xs">
+              <span className="font-mono text-[#586071] dark:text-[#8D97A7] tabular-nums">
+                {exp.glossary.length} terms · {exp.sources.length} sources
+              </span>
+              <Link
+                to={`/explainers/${exp.slug}`}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#3730A3] dark:text-[#A5B4FC] uv-hairline-link"
+              >
+                <span>Read monograph</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+              </Link>
+            </div>
+          </article>
         ))}
       </div>
     </div>

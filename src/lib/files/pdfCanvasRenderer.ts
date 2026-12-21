@@ -39,7 +39,10 @@ export async function loadPdfVisualDocument(
 
   // Always hand PDF.js an independent copy so the original ArrayBuffer stays untouched
   const dataCopy = new Uint8Array(buffer.slice(0));
-  const loadingTask = pdfjs.getDocument({ data: dataCopy });
+  const loadingTask = pdfjs.getDocument({
+    data: dataCopy,
+    enableXfa: false,
+  });
   const pdfDoc = await loadingTask.promise;
 
   // Track active render tasks per canvas so rapid zoom/page flips cancel cleanly

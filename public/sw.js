@@ -1,6 +1,13 @@
 /* UVORA Offline App-Shell Service Worker */
-const CACHE_VERSION = 'uvora-shell-v1';
-const CORE_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
+const CACHE_VERSION = 'uvora-shell-v2';
+const CORE_ASSETS = [
+  '/',
+  '/theme-init.js',
+  '/manifest.webmanifest',
+  '/icon.svg',
+  '/pwa-192x192.png',
+  '/apple-touch-icon.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

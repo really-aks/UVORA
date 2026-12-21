@@ -41,6 +41,7 @@ interface EmptyStateProps {
   actionLabel?: string;
   onAction?: () => void;
   variant?: 'search' | 'files' | 'bookmark' | 'missing';
+  headingLevel?: 'h1' | 'h2' | 'h3';
 }
 
 export function EmptyState({
@@ -49,7 +50,9 @@ export function EmptyState({
   actionLabel,
   onAction,
   variant = 'bookmark',
+  headingLevel = 'h2',
 }: EmptyStateProps) {
+  const Heading = headingLevel;
   return (
     <div
       role="status"
@@ -58,9 +61,9 @@ export function EmptyState({
       <div className="mb-4 text-[#0F172A] dark:text-[#CBD5E1]">
         <EmptyIllustration variant={variant} className="w-16 h-16" />
       </div>
-      <h3 className="font-display text-lg font-bold text-[#0B1120] dark:text-white mb-1.5">
+      <Heading className="font-display text-lg font-bold text-[#0B1120] dark:text-white mb-1.5">
         {title}
-      </h3>
+      </Heading>
       <p className="text-sm text-[#4B5565] dark:text-[#98A3B5] max-w-md leading-relaxed mb-5">
         {description}
       </p>

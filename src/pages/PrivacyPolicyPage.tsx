@@ -48,6 +48,16 @@ const STORAGE_KEYS = [
       'Stores optional step-completion checkmarks inside How-To guides locally in this browser.',
   },
   {
+    key: 'uvora_studio_prefs_v1',
+    purpose:
+      'Stores your pinned File & Document Studio tools and recently opened tools locally in this browser.',
+  },
+  {
+    key: 'uvora_reading_list_v1',
+    purpose:
+      'Stores saved articles and reading-list bookmarks across How-To guides, Tech briefings, and Explainers locally in this browser.',
+  },
+  {
     key: 'uvora_chunk_reload_guard_v1 (sessionStorage)',
     purpose:
       'Prevents reload loops during lazy-loaded route recovery after a new deployment; cleared automatically when the tab closes.',
@@ -71,9 +81,10 @@ export default function PrivacyPolicyPage() {
       </header>
 
       <div className="rounded-[10px] border border-[#B45309]/30 dark:border-[#FBBF24]/30 border-t-2 border-t-[#B45309] dark:border-t-[#FBBF24] bg-white dark:bg-[#11151E] px-4 py-3.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-        <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Informational notice:</strong> This
-        policy reflects UVORA’s actual client-side implementation. Review with qualified legal
-        counsel before operating under regulated jurisdictions.
+        <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Informational draft notice:</strong>{' '}
+        This policy documents UVORA’s actual client-side implementation as of V1.0. Operator entity
+        details, governing jurisdiction, and a verified privacy contact channel must be supplied and
+        reviewed with qualified legal counsel before operating under regulated jurisdictions.
       </div>
 
       <div className="space-y-8 text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
@@ -95,17 +106,21 @@ export default function PrivacyPolicyPage() {
           </h2>
           <p>
             UVORA V1.0 has no user accounts, no cloud file storage, no advertising scripts, and no
-            third-party behavioral analytics trackers.
+            third-party behavioral analytics trackers. However, browser-local processing does not
+            mean absolute network anonymity: loading the website itself sends standard HTTP request
+            metadata (such as IP address, browser user agent, and requested page path) to the static
+            hosting provider (Cloudflare Pages).
           </p>
         </section>
 
         <section className="space-y-2">
           <h2 className="font-display text-xl font-bold text-[#0F141E] dark:text-[#F4F6F9]">
-            3. External Font Stylesheets
+            3. External Font Stylesheets &amp; Offline Caching
           </h2>
           <p>
             To load typography (<code className="font-mono text-xs">Bricolage Grotesque</code>,{' '}
-            <code className="font-mono text-xs">Plus Jakarta Sans</code>, and{' '}
+            <code className="font-mono text-xs">Plus Jakarta Sans</code>,{' '}
+            <code className="font-mono text-xs">Newsreader</code>, and{' '}
             <code className="font-mono text-xs">JetBrains Mono</code>),{' '}
             <code className="font-mono text-xs">index.html</code> currently requests stylesheet and
             font assets from Google Fonts (<code className="font-mono text-xs">fonts.googleapis.com</code>{' '}
@@ -113,6 +128,11 @@ export default function PrivacyPolicyPage() {
             asset request, your browser sends standard HTTP metadata (such as IP address and user
             agent) to Google’s font CDN. No file contents or user inputs are ever shared in those
             requests.
+          </p>
+          <p>
+            A same-origin service worker caches core application shell files to help previously
+            visited screens reopen more reliably, but UVORA does not claim guaranteed full offline
+            operation on first visit or for uncached routes and external links.
           </p>
         </section>
 
@@ -122,7 +142,9 @@ export default function PrivacyPolicyPage() {
           </h2>
           <p>
             UVORA writes only to the following namespaced{' '}
-            <code className="font-mono text-xs">localStorage</code> keys in your browser:
+            <code className="font-mono text-xs">localStorage</code> and{' '}
+            <code className="font-mono text-xs">sessionStorage</code> keys in your browser (zero
+            IndexedDB databases are created):
           </p>
           <div className="divide-y divide-slate-200 dark:divide-white/10 border-t border-b border-slate-200 dark:border-white/10">
             {STORAGE_KEYS.map((item) => (

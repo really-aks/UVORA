@@ -1,0 +1,250 @@
+/**
+ * Pre-launch security, privacy, route-frame, CSP, and PWA regression checks.
+ * Executed as part of `npm test`.
+ */
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseCsvText, serializeCsvTable } from '../src/lib/files/csvEngine';
+import { jsonToCsvText } from '../src/lib/tools/jsonTools';
+
+const ROOT = process.cwd();
+let passed = 0;
+
+function check(condition: boolean, message: string): void {
+  assert.ok(condition, message);
+  passed += 1;
+}
+
+function readText(relPath: string): string {
+  return fs.readFileSync(path.resolve(ROOT, relPath), 'utf8');
+}
+
+function readPngDimensions(relPath: string): { width: number; height: number } {
+  const buf = fs.readFileSync(path.resolve(ROOT, relPath));
+  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.ok(buf.length >= 24 && buf.subarray(0, 8).equals(sig), `${relPath} must have a valid PNG signature`);
+  assert.equal(buf.subarray(12, 16).toString('ascii'), 'IHDR', `${relPath} must begin with IHDR chunk`);
+  return {
+    width: buf.readUInt32BE(16),
+    height: buf.readUInt32BE(20),
+  };
+}
+
+// 1. P0: No internal or third-party AI Studio files remain in public/assets/aistudio
+const aistudioDir = path.resolve(ROOT, 'public/assets/aistudio');
+check(
+  !fs.existsSync(aistudioDir) || fs.readdirSync(aistudioDir).length === 0,
+  'P0: public/assets/aistudio must be empty or removed'
+);
+
+// 2. P1: PDF.js v6 hardening — enableXfa: false in BOTH document-loading paths & password support preserved
+// Note: pdfjs-dist v6.5.438 removed `isEvalSupported` from DocumentInitParameters and removed dynamic eval upstream.
+const pdfDocEngine = readText('src/lib/files/engines/pdfDocumentEngine.ts');
+check(
+  /pdfjs\.getDocument\(\{[\s\S]*?enableXfa:\s*false[\s\S]*?\}\)/.test(pdfDocEngine),
+  'P1 PDF Security: pdfDocumentEngine.ts explicitly passes enableXfa: false to pdfjs.getDocument'
+);
+check(
+  /password:\s*options\.password/.test(pdfDocEngine),
+  'P1 PDF Security: pdfDocumentEngine.ts preserves password-protected document loading'
+);
+
+const pdfCanvasRenderer = readText('src/lib/files/pdfCanvasRenderer.ts');
+check(
+  /pdfjs\.getDocument\(\{[\s\S]*?enableXfa:\s*false[\s\S]*?\}\)/.test(pdfCanvasRenderer),
+  'P1 PDF Security: pdfCanvasRenderer.ts explicitly passes enableXfa: false to pdfjs.getDocument'
+);
+const pdfWorkerPath = path.resolve(ROOT, 'node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs');
+if (fs.existsSync(pdfWorkerPath)) {
+  const pdfWorkerSrc = fs.readFileSync(pdfWorkerPath, 'utf8');
+  check(
+    !pdfWorkerSrc.includes('new Function(') && !pdfWorkerSrc.includes('isEvalSupported'),
+    'P1 PDF Security: installed pdfjs-dist v6 worker contains no dynamic new Function() eval or legacy isEvalSupported toggle'
+  );
+}
+
+// 3. P1: Centralized formula-safe CSV export enabled by default
+const dangerousTable = {
+  headers: ['Name', 'Formula', 'Note'],
+  rows: [
+    ['Alice', '=SUM(1,2)', 'Plain text'],
+    ['Bob', '+cmd|"/c calc"!A0', 'Comma, here'],
+    ['Carol', '-1+2', 'Quote "here"'],
+    ['Dan', '@IMPORTXML("x")', 'Line\nBreak'],
+    ['Eve', '\t=1+1', 'Leading tab'],
+    ['Frank', '\r=2+2', 'Leading CR'],
+  ],
+};
+
+const safeCsv = serializeCsvTable(dangerousTable);
+check(safeCsv.includes("'=SUM(1,2)"), 'P1 CSV Security: neutralizes = prefix by default');
+check(safeCsv.includes("'+cmd|"), 'P1 CSV Security: neutralizes + prefix by default');
+check(safeCsv.includes("'-1+2"), 'P1 CSV Security: neutralizes - prefix by default');
+check(safeCsv.includes("'@IMPORTXML"), 'P1 CSV Security: neutralizes @ prefix by default');
+check(safeCsv.includes("'\t=1+1"), 'P1 CSV Security: neutralizes leading tab prefix by default');
+check(safeCsv.includes("'\r=2+2"), 'P1 CSV Security: neutralizes leading CR prefix by default');
+check(safeCsv.includes('"Comma, here"'), 'P1 CSV Formatting: preserves quoting for embedded commas');
+check(safeCsv.includes('"Quote ""here"""'), 'P1 CSV Formatting: preserves RFC-4180 escaped quotes');
+check(safeCsv.includes('"Line\nBreak"'), 'P1 CSV Formatting: preserves embedded newlines');
+
+const reparsedSafe = parseCsvText(safeCsv);
+check(
+  reparsedSafe.headers.join(',') === 'Name,Formula,Note' &&
+    reparsedSafe.rows.length === dangerousTable.rows.length &&
+    reparsedSafe.rows[0][1] === "'=SUM(1,2)",
+  'P1 CSV Roundtrip: neutralized CSV re-parses cleanly with expected row count'
+);
+
+const rawCsv = serializeCsvTable(dangerousTable, { protectFormulas: false });
+check(
+  rawCsv.includes(',"=SUM(1,2)",') && !rawCsv.includes("'=SUM(1,2)"),
+  'P1 CSV API: explicit protectFormulas: false opt-out preserves RFC-4180 quoting without neutralization'
+);
+
+const jsonCsvRes = jsonToCsvText([
+  { name: 'Alice', expr: '=CMD()|"/c calc"', plus: '+1', minus: '-2', at: '@x' },
+]);
+check(
+  jsonCsvRes.ok &&
+    jsonCsvRes.csv.includes("'=CMD()") &&
+    jsonCsvRes.csv.includes("'+1") &&
+    jsonCsvRes.csv.includes("'-2") &&
+    jsonCsvRes.csv.includes("'@x"),
+  'P1 CSV Security: jsonToCsvText neutralizes dangerous formula prefixes by default'
+);
+
+const discoverPageSrc = readText('src/pages/DiscoverPage.tsx');
+check(
+  discoverPageSrc.includes('serializeSpreadsheetTable') &&
+    !discoverPageSrc.includes('function csvCell'),
+  'P1 CSV Security: DiscoverPage shortlist CSV export delegates to serializeSpreadsheetTable'
+);
+
+// 4. P1: Privacy policy discloses all active localStorage & sessionStorage keys + Newsreader font
+const privacySrc = readText('src/pages/PrivacyPolicyPage.tsx');
+const expectedStorageKeys = [
+  'uvora_settings_v1',
+  'uvora_theme_v1',
+  'uvora_library_v1',
+  'uvora_recent_searches_v1',
+  'uvora_notes_v1',
+  'uvora_focus_v1',
+  'uvora_flashcards_v1',
+  'uvora_discover_shortlist_v1',
+  'uvora_howto_progress_v1',
+  'uvora_studio_prefs_v1',
+  'uvora_reading_list_v1',
+  'uvora_chunk_reload_guard_v1',
+];
+for (const key of expectedStorageKeys) {
+  check(privacySrc.includes(key), `P1 Privacy: PrivacyPolicyPage.tsx discloses storage key "${key}"`);
+}
+check(privacySrc.includes('Newsreader'), 'P1 Privacy: PrivacyPolicyPage.tsx discloses Newsreader font');
+
+// 5. P1: All 6 dedicated File Studio pages use canonical FileToolPageFrame & zero legacy /spaces/tools back-links
+const dedicatedPages = [
+  'src/pages/spaces/PdfViewerPage.tsx',
+  'src/pages/spaces/PdfOrganizerPage.tsx',
+  'src/pages/spaces/PdfMarkupPage.tsx',
+  'src/pages/spaces/PdfConvertPage.tsx',
+  'src/pages/spaces/ZipArchiveStudioPage.tsx',
+  'src/pages/spaces/FileInspectorHashPage.tsx',
+];
+for (const rel of dedicatedPages) {
+  const src = readText(rel);
+  check(src.includes('<FileToolPageFrame'), `P1 Architecture: ${rel} uses canonical FileToolPageFrame`);
+  check(!src.includes('to="/spaces/tools"'), `P1 Architecture: ${rel} has no legacy /spaces/tools back-link`);
+}
+
+// 6. P1: Dynamic tool count + Footer mobile safe-area inset
+const desktopHeaderSrc = readText('src/components/navigation/DesktopHeader.tsx');
+const footerSrc = readText('src/components/layout/Footer.tsx');
+check(!desktopHeaderSrc.includes('All 17 tools'), 'P1 Navigation: DesktopHeader uses dynamic tool count');
+check(!footerSrc.includes('All 17 tools'), 'P1 Navigation: Footer uses dynamic tool count');
+check(
+  footerSrc.includes('env(safe-area-inset-bottom'),
+  'P1 Mobile Safe Area: Footer accounts for env(safe-area-inset-bottom)'
+);
+
+// 7. P1: Security headers (CSP + X-Frame-Options) and zero inline executable scripts in index.html
+const headersSrc = readText('public/_headers');
+check(headersSrc.includes('Content-Security-Policy:'), 'P1 Headers: CSP header is configured');
+check(headersSrc.includes("script-src 'self'"), 'P1 Headers: script-src allows only self without unsafe-inline');
+check(headersSrc.includes("frame-ancestors 'self'"), 'P1 Headers: frame-ancestors protects against clickjacking');
+check(headersSrc.includes('X-Frame-Options: SAMEORIGIN'), 'P1 Headers: X-Frame-Options header is configured');
+
+const indexHtml = readText('index.html');
+const inlineScripts = [...indexHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter((m) => {
+  const attrs = m[1] ?? '';
+  const body = (m[2] ?? '').trim();
+  return body.length > 0 && !/type\s*=\s*["']application\/ld\+json["']/i.test(attrs);
+});
+check(inlineScripts.length === 0, 'P1 CSP: index.html has zero inline executable <script> tags');
+check(indexHtml.includes('<script src="/theme-init.js"></script>'), 'P1 CSP: index.html loads external /theme-init.js');
+check(fs.existsSync(path.resolve(ROOT, 'public/theme-init.js')), 'P1 CSP: public/theme-init.js exists');
+
+// 8. P2: Valid PWA PNG icons & manifest
+const expectedIcons: Array<{ path: string; width: number; height: number }> = [
+  { path: 'public/apple-touch-icon.png', width: 180, height: 180 },
+  { path: 'public/pwa-192x192.png', width: 192, height: 192 },
+  { path: 'public/pwa-512x512.png', width: 512, height: 512 },
+  { path: 'public/pwa-maskable-512x512.png', width: 512, height: 512 },
+];
+for (const icon of expectedIcons) {
+  const dims = readPngDimensions(icon.path);
+  check(
+    dims.width === icon.width && dims.height === icon.height,
+    `P2 PWA: ${icon.path} has exact dimensions ${icon.width}x${icon.height}`
+  );
+}
+
+const manifest = JSON.parse(readText('public/manifest.webmanifest')) as {
+  icons: Array<{ src: string; sizes: string; type: string; purpose: string }>;
+};
+check(
+  manifest.icons.some((i) => i.src === '/pwa-192x192.png' && i.purpose === 'any') &&
+    manifest.icons.some((i) => i.src === '/pwa-512x512.png' && i.purpose === 'any') &&
+    manifest.icons.some((i) => i.src === '/pwa-maskable-512x512.png' && i.purpose === 'maskable'),
+  'P2 PWA: manifest.webmanifest defines separate any and maskable PNG icons'
+);
+
+// 9. P1/P2: Canonical /spaces/tools redirect & zero legacy directory links
+const routesSrc = readText('src/app/routes.tsx');
+check(
+  routesSrc.includes('path="spaces/tools" element={<Navigate to="/files/tools" replace />}') &&
+    routesSrc.includes('path="explore" element={<Navigate to="/explainers" replace />}'),
+  'P1 Canonical Routes: /spaces/tools redirects to /files/tools and /explore redirects to /explainers'
+);
+for (const rel of [
+  'src/pages/LibraryPage.tsx',
+  'src/pages/WhatsNewPage.tsx',
+  'src/pages/spaces/EntryDetailPage.tsx',
+]) {
+  const s = readText(rel);
+  check(
+    !s.includes("'/spaces/tools'") && !s.includes('"/spaces/tools"'),
+    `P1 Canonical Links: ${rel} points to canonical /files/tools instead of legacy /spaces/tools`
+  );
+}
+
+// 10. P2: Service worker safety & canonical production SEO configuration
+const swSrc = readText('public/sw.js');
+check(
+  swSrc.includes("url.origin !== self.location.origin") &&
+    swSrc.includes("uvora-shell-v2") &&
+    swSrc.includes("'/theme-init.js'"),
+  'P2 PWA: sw.js stays same-origin only, uses uvora-shell-v2, and precaches /theme-init.js'
+);
+const robotsSrc = readText('public/robots.txt');
+const sitemapSrc = readText('public/sitemap.xml');
+check(
+  robotsSrc.includes('https://uvora.pages.dev/sitemap.xml') &&
+    sitemapSrc.includes('<loc>https://uvora.pages.dev/</loc>') &&
+    sitemapSrc.includes('<loc>https://uvora.pages.dev/files/tools</loc>') &&
+    !sitemapSrc.includes('<loc>https://uvora.pages.dev/spaces/tools</loc>'),
+  'P2 Production SEO: robots.txt and sitemap.xml use canonical https://uvora.pages.dev/ without legacy /spaces/tools directory'
+);
+
+console.log(`Security & release regression checks passed: ${passed} assertions verified.`);

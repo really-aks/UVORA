@@ -237,7 +237,7 @@ export default function FeedbackPage() {
                 list="uvora-route-suggestions"
                 value={routePath}
                 onChange={(e) => setRoutePath(e.target.value)}
-                placeholder="/spaces/tools"
+                placeholder="/files/tools"
                 className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm font-mono text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
               />
               <datalist id="uvora-route-suggestions">

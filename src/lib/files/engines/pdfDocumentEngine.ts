@@ -5,7 +5,7 @@
  * Security, Privacy & Memory Guarantees:
  * - Validates actual `%PDF-` magic bytes & device-tier size caps before full buffer reads.
  * - Configures local Vite-bundled `pdf.worker.min.mjs` (zero external CDN requests).
- * - Disables embedded PDF JavaScript (`isEvalSupported: false`, no script/link execution).
+ * - Disables XFA dynamic forms (`enableXfa: false`); `pdfjs-dist` v6 removed `isEvalSupported` and dynamic `new Function` evaluation upstream, reinforced by CSP `script-src 'self'`.
  * - Enforces device-aware DPR & max canvas edge ceilings (`limits.maxCanvasEdgePx`) to prevent mobile GPU OOM.
  * - Cancels stale render tasks per canvas (`WeakMap`) and tears down PDF.js workers cleanly on `destroy()`.
  * - Never logs private document text or sends data over the network.
@@ -632,6 +632,7 @@ export async function loadPdfDocumentSession(
     data: rawBytes,
     password: options.password,
     useSystemFonts: true,
+    enableXfa: false,
   });
 
   const onAbortDuringLoad = () => {

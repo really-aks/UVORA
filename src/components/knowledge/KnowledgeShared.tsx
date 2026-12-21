@@ -216,10 +216,10 @@ export const SourceProvenanceList: React.FC<{
   if (!sources || sources.length === 0) return null;
   return (
     <section aria-label={heading} className="space-y-3">
-      <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">
+      <h2 className="font-display text-sm font-semibold tracking-[-0.01em] text-[#141821] dark:text-[#F2F4F7]">
         {heading}
       </h2>
-      <ul className="divide-y divide-slate-200 dark:divide-white/10 border-t border-b border-slate-200 dark:border-white/10">
+      <ul className="divide-y divide-[#141821]/10 dark:divide-white/10 border-t border-b border-[#141821]/10 dark:border-white/10">
         {sources.map((src) => (
           <li
             key={src.url}
@@ -229,12 +229,12 @@ export const SourceProvenanceList: React.FC<{
               href={src.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-900 dark:text-[#F4F6F9] hover:underline underline-offset-4"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#141821] dark:text-[#F2F4F7] hover:underline underline-offset-4"
             >
               <span>{src.label}</span>
-              <ExternalLink className="w-3.5 h-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+              <ExternalLink className="w-3.5 h-3.5 shrink-0 text-[#5C6474]" aria-hidden="true" />
             </a>
-            <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
+            <span className="text-xs font-mono tabular-nums text-[#5C6474] dark:text-[#8D97A7] shrink-0">
               {SOURCE_TYPE_LABEL[src.sourceType]} · Checked {src.checkedAt}
             </span>
           </li>
@@ -255,10 +255,10 @@ export const RelatedLinksBlock: React.FC<{
   if (links.length === 0) return null;
   return (
     <section aria-label={heading} className="space-y-2.5">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">
+      <h3 className="font-display text-sm font-semibold tracking-[-0.01em] text-[#141821] dark:text-[#F2F4F7]">
         {heading}
       </h3>
-      <ul className="divide-y divide-slate-200 dark:divide-white/10 border-t border-slate-200 dark:border-white/10">
+      <ul className="divide-y divide-[#141821]/10 dark:divide-white/10 border-t border-[#141821]/10 dark:border-white/10">
         {links.map((item) => (
           <li key={item.to}>
             <Link

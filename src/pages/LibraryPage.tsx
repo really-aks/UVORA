@@ -1034,9 +1034,9 @@ export default function LibraryPage() {
           {savedTools.length === 0 ? (
             <EmptyState
               title="No saved tools yet"
-              description="Bookmark your frequently used UVORA utilities from the Tools Space to keep them one tap away."
-              actionLabel="Open Tools Space"
-              onAction={() => navigate('/spaces/tools')}
+              description="Bookmark your frequently used UVORA tools from File & Document Studio to keep them one tap away."
+              actionLabel="Browse Studio Tools"
+              onAction={() => navigate('/files/tools')}
             />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

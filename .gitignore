@@ -15,3 +15,16 @@ coverage/
 *.tmp
 *.bak
 debug.keystore
+
+# Editor and OS temporary files
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Internal archived build directives (preserved on disk, excluded from Git baseline)
+docs/archive/uvora-ai-studio-directives/
+

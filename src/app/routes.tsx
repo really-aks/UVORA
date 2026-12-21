@@ -1,11 +1,12 @@
 import { Suspense, lazy } from 'react';
-import { Route, Routes } from 'react-router';
-import DiscoverPage from '../pages/DiscoverPage';
+import { Navigate, Route, Routes } from 'react-router';
 import HomePage from '../pages/HomePage';
-import LibraryPage from '../pages/LibraryPage';
-import MorePage from '../pages/MorePage';
-import SpacesPage from '../pages/SpacesPage';
 import { AppShell } from './layouts/AppShell';
+
+const DiscoverPage = lazy(() => import('../pages/DiscoverPage'));
+const LibraryPage = lazy(() => import('../pages/LibraryPage'));
+const MorePage = lazy(() => import('../pages/MorePage'));
+const SpacesPage = lazy(() => import('../pages/SpacesPage'));
 
 const FileStudioPage = lazy(() => import('../pages/files/FileStudioPage'));
 const FileStudioToolPage = lazy(() =>
@@ -15,7 +16,6 @@ const FileStudioToolPage = lazy(() =>
 // Primary navigation tabs (Home, Discover, Spaces, Library, More) load eagerly
 // for instantaneous local switching with zero skeleton flash.
 // Secondary detail, studio, and settings pages stay lazily code-split.
-const ToolsPage = lazy(() => import('../pages/spaces/ToolsPage'));
 const EducationPage = lazy(() => import('../pages/spaces/EducationPage'));
 const TechnologyPage = lazy(() => import('../pages/spaces/TechnologyPage'));
 const ExplorePage = lazy(() => import('../pages/spaces/ExplorePage'));
@@ -97,7 +97,14 @@ export function AppRoutes() {
           }
         />
 
-        <Route path="discover" element={<DiscoverPage />} />
+        <Route
+          path="discover"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <DiscoverPage />
+            </Suspense>
+          }
+        />
         <Route
           path="discover/:slug"
           element={
@@ -154,24 +161,17 @@ export function AppRoutes() {
             </Suspense>
           }
         />
+        <Route path="explore" element={<Navigate to="/explainers" replace />} />
         <Route
-          path="explore"
+          path="spaces"
           element={
             <Suspense fallback={<RouteFallback />}>
-              <ExplainersIndexPage />
+              <SpacesPage />
             </Suspense>
           }
         />
-        <Route path="spaces" element={<SpacesPage />} />
 
-        <Route
-          path="spaces/tools"
-          element={
-            <Suspense fallback={<RouteFallback />}>
-              <ToolsPage />
-            </Suspense>
-          }
-        />
+        <Route path="spaces/tools" element={<Navigate to="/files/tools" replace />} />
         <Route
           path="spaces/education"
           element={
@@ -357,7 +357,14 @@ export function AppRoutes() {
           }
         />
 
-        <Route path="library" element={<LibraryPage />} />
+        <Route
+          path="library"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <LibraryPage />
+            </Suspense>
+          }
+        />
         <Route
           path="library/collections/:collectionId"
           element={
@@ -367,7 +374,14 @@ export function AppRoutes() {
           }
         />
 
-        <Route path="more" element={<MorePage />} />
+        <Route
+          path="more"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <MorePage />
+            </Suspense>
+          }
+        />
         <Route
           path="settings"
           element={

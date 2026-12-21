@@ -4,7 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { normalizePathname } from '../../app/routing/navState';
 import { DISCOVER_CATEGORIES, DISCOVER_COLLECTIONS } from '../../data/knowledge';
-import { FILE_STUDIO_CATEGORIES, MULTI_FILE_WORKFLOWS } from '../../lib/files/core';
+import {
+  ACTIVE_FILE_STUDIO_PRODUCTS,
+  FILE_STUDIO_CATEGORIES,
+  MULTI_FILE_WORKFLOWS,
+} from '../../lib/files/core';
 import type { ThemeMode } from '../../theme/tokens';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { UvoraEmblem } from '../ui/UvoraBrand';
@@ -165,18 +169,18 @@ export function DesktopHeader({
       onMouseLeave={scheduleClose}
       className={`hidden lg:block sticky top-0 z-40 w-full transition-[background-color,border-color,backdrop-filter] duration-200 border-b ${
         scrolled || openMenu
-          ? 'bg-[#F6F7F9]/88 dark:bg-[#06080D]/86 backdrop-blur-xl backdrop-saturate-150 border-[#0F172A]/[0.09] dark:border-white/[0.09]'
-          : 'bg-[#F6F7F9]/60 dark:bg-[#06080D]/50 backdrop-blur-md border-transparent'
+          ? 'bg-[#F7F6F2]/92 dark:bg-[#0B0D12]/90 backdrop-blur-lg border-[#141821]/[0.11] dark:border-white/[0.11]'
+          : 'bg-[#F7F6F2]/75 dark:bg-[#0B0D12]/72 backdrop-blur-md border-[#141821]/[0.06] dark:border-white/[0.06]'
       }`}
     >
       <div className="relative w-full max-w-[1280px] mx-auto h-[60px] px-6 flex items-center justify-between gap-4">
         {/* Zone 1: Brand wordmark only — single clean line */}
         <Link
           to="/"
-          className="inline-flex items-center gap-2.5 pr-5 border-r border-[#0B1120]/10 dark:border-white/10 whitespace-nowrap shrink-0 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
+          className="inline-flex items-center gap-2.5 min-h-[44px] pr-5 border-r border-[#141821]/10 dark:border-white/10 whitespace-nowrap shrink-0 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
         >
           <UvoraEmblem size={22} />
-          <span className="font-display text-[16px] font-bold tracking-[-0.025em] text-[#0B1120] dark:text-[#F4F6FA] whitespace-nowrap">
+          <span className="font-display text-[16px] font-bold tracking-[-0.025em] text-[#141821] dark:text-[#F2F4F7] whitespace-nowrap">
             UVORA
           </span>
         </Link>
@@ -209,7 +213,7 @@ export function DesktopHeader({
                   className={`relative h-[60px] px-3.5 inline-flex items-center gap-1 text-[13.5px] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--uvora-accent-ring)] ${
                     isActive
                       ? `font-semibold ${item.accentText}`
-                      : 'font-medium text-[#374151] dark:text-[#C7D0DE] hover:text-[#0B1120] dark:hover:text-white'
+                      : 'font-medium text-[#3F4756] dark:text-[#C5CDD9] hover:text-[#141821] dark:hover:text-white'
                   }`}
                 >
                   <span className="relative z-10">{item.label}</span>
@@ -240,12 +244,12 @@ export function DesktopHeader({
         </nav>
 
         {/* Zone 3: Utility cluster separated by hairline divider — Search + Theme + Settings */}
-        <div className="flex items-center gap-1.5 pl-4 border-l border-[#0B1120]/10 dark:border-white/10 shrink-0">
+        <div className="flex items-center gap-1.5 pl-4 border-l border-[#141821]/10 dark:border-white/10 shrink-0">
           <button
             type="button"
             onClick={onOpenSearch}
             aria-label="Open universal search"
-            className="h-9 px-3 rounded-[10px] bg-white dark:bg-[#0D1119] hover:bg-[#F8FAFC] dark:hover:bg-[#141A26] border border-[#0B1120]/10 dark:border-white/10 inline-flex items-center gap-2 text-xs font-medium text-[#334155] dark:text-[#CBD5E1] hover:text-[#0B1120] dark:hover:text-white whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
+            className="h-9 px-3 rounded-[8px] bg-white dark:bg-[#121620] hover:bg-[#F1EFEA] dark:hover:bg-[#191E2B] border border-[#141821]/12 dark:border-white/12 inline-flex items-center gap-2 text-xs font-medium text-[#3F4756] dark:text-[#CFD6E2] hover:text-[#141821] dark:hover:text-white whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)]"
           >
             <Search className="w-3.5 h-3.5 opacity-75 shrink-0" aria-hidden="true" />
             <span>Search</span>
@@ -256,17 +260,17 @@ export function DesktopHeader({
             theme={theme}
             onToggle={onToggleTheme}
             variant="icon"
-            className="!min-h-[36px] !min-w-[36px] !h-9 !w-9 rounded-[10px] !bg-white dark:!bg-[#0D1119] hover:!bg-[#F8FAFC] dark:hover:!bg-[#141A26] !border-[#0B1120]/10 dark:!border-white/10"
+            className="!min-h-[36px] !min-w-[36px] !h-9 !w-9 rounded-[8px] !bg-white dark:!bg-[#121620] hover:!bg-[#F1EFEA] dark:hover:!bg-[#191E2B] !border-[#141821]/12 dark:!border-white/12"
           />
 
           <Link
             to="/settings"
             aria-label="Settings"
             title="Settings"
-            className={`h-9 w-9 rounded-[10px] inline-flex items-center justify-center border transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)] ${
+            className={`h-9 w-9 rounded-[8px] inline-flex items-center justify-center border transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uvora-accent-ring)] ${
               normalizePathname(pathname).startsWith('/settings')
                 ? 'bg-[var(--uvora-accent-soft)] border-[var(--uvora-accent)]/40 text-[var(--uvora-accent)]'
-                : 'bg-white dark:bg-[#0D1119] border-[#0B1120]/10 dark:border-white/10 text-[#334155] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#141A26] hover:text-[#0B1120] dark:hover:text-white'
+                : 'bg-white dark:bg-[#121620] border-[#141821]/12 dark:border-white/12 text-[#3F4756] dark:text-[#CFD6E2] hover:bg-[#F1EFEA] dark:hover:bg-[#191E2B] hover:text-[#141821] dark:hover:text-white'
             }`}
           >
             <Settings className="w-4 h-4" aria-hidden="true" />
@@ -285,7 +289,7 @@ export function DesktopHeader({
               ? 'File Studio quick navigation'
               : 'Discover quick navigation'
           }
-          className="uv-panel absolute inset-x-0 top-full border-b border-[#0F172A]/10 dark:border-white/10 bg-white/95 dark:bg-[#0B0F17]/95 backdrop-blur-2xl shadow-[0_24px_56px_-24px_rgba(15,23,42,0.22)] dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.85)]"
+          className="uv-panel absolute inset-x-0 top-full border-b border-[#141821]/12 dark:border-white/12 bg-[#FFFFFF]/98 dark:bg-[#0E1118]/98 backdrop-blur-xl shadow-[0_20px_48px_-24px_rgba(20,24,33,0.18)] dark:shadow-[0_28px_64px_-24px_rgba(0,0,0,0.85)]"
         >
           <div className="w-full max-w-[1280px] mx-auto px-6 py-6">
             {openMenu === 'files' ? (
@@ -314,7 +318,7 @@ export function DesktopHeader({
                       onClick={() => setOpenMenu(null)}
                       className="text-[#394150] dark:text-[#CBD2DE] hover:underline underline-offset-4"
                     >
-                      All 17 tools
+                      All {ACTIVE_FILE_STUDIO_PRODUCTS.length} tools
                     </Link>
                   </div>
                 </div>

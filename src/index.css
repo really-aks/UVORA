@@ -43,37 +43,37 @@
   color-scheme: light;
   font-family: var(--font-sans);
 
-  /* Archival Alabaster Light Canvas & Crisp Ink */
-  --uvora-canvas: #f6f7f9;
+  /* Archival Paper Light Canvas & Crisp Ink */
+  --uvora-canvas: #f7f6f2;
   --uvora-surface-solid: #ffffff;
   --uvora-surface-solid-opaque: #ffffff;
-  --uvora-surface-subtle: #f1f3f7;
-  --uvora-surface-elevated: rgba(255, 255, 255, 0.88);
-  --uvora-ink: #0b1120;
-  --uvora-ink-secondary: #222c3f;
-  --uvora-ink-muted: #4b5565;
-  --uvora-surface-border: rgba(15, 23, 42, 0.09);
-  --uvora-surface-border-outer: rgba(15, 23, 42, 0.09);
-  --uvora-surface-border-strong: rgba(15, 23, 42, 0.18);
-  --uvora-surface-border-hover: rgba(109, 40, 217, 0.36);
+  --uvora-surface-subtle: #efede7;
+  --uvora-surface-elevated: rgba(255, 255, 255, 0.92);
+  --uvora-ink: #141821;
+  --uvora-ink-secondary: #2d3442;
+  --uvora-ink-muted: #586071;
+  --uvora-surface-border: rgba(20, 24, 33, 0.11);
+  --uvora-surface-border-outer: rgba(20, 24, 33, 0.11);
+  --uvora-surface-border-strong: rgba(20, 24, 33, 0.22);
+  --uvora-surface-border-hover: rgba(15, 118, 110, 0.42);
   --uvora-surface-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 8px 24px -16px rgba(15, 23, 42, 0.1);
+    0 1px 2px rgba(20, 24, 33, 0.04),
+    0 6px 18px -14px rgba(20, 24, 33, 0.08);
 
-  /* Brand & Settings-ready Semantic Foundations (Light — Electric Violet) */
-  --uvora-accent: #6d28d9;
-  --uvora-accent-hover: #5b21b6;
-  --uvora-accent-soft: rgba(109, 40, 217, 0.12);
-  --uvora-accent-ring: #6d28d9;
+  /* Brand & Settings-ready Semantic Foundations (Light — Technical Teal default) */
+  --uvora-accent: #0f766e;
+  --uvora-accent-hover: #115e59;
+  --uvora-accent-soft: rgba(15, 118, 110, 0.1);
+  --uvora-accent-ring: #0f766e;
   --uvora-density-pad: 1.25rem;
   --uvora-text-scale: 1;
 
-  /* Section-specific Accent Tokens (Light) */
-  --uv-section-home: #6d28d9;
+  /* Division-specific Accent Tokens (Light — WCAG AA verified) */
+  --uv-section-home: #0f766e;
   --uv-section-studio: #0f766e;
   --uv-section-discover: #b45309;
   --uv-section-howto: #15803d;
-  --uv-section-tech: #c23b2b;
+  --uv-section-tech: #b91c1c;
   --uv-section-explainers: #3730a3;
 
   /* Ultra-Transparent Apple Liquid Glass Tiers (Light) */
@@ -164,36 +164,36 @@
 .dark {
   color-scheme: dark;
 
-  /* Anodized Obsidian Dark Canvas & Crisp Ink */
-  --uvora-canvas: #06080d;
-  --uvora-surface-solid: #0d1119;
-  --uvora-surface-solid-opaque: #0d1119;
-  --uvora-surface-subtle: #090c12;
-  --uvora-surface-elevated: rgba(16, 21, 32, 0.88);
-  --uvora-ink: #f4f6fa;
-  --uvora-ink-secondary: #d5dceb;
-  --uvora-ink-muted: #98a3b5;
-  --uvora-surface-border: rgba(255, 255, 255, 0.09);
-  --uvora-surface-border-outer: rgba(255, 255, 255, 0.09);
-  --uvora-surface-border-strong: rgba(255, 255, 255, 0.18);
-  --uvora-surface-border-hover: rgba(167, 139, 250, 0.42);
+  /* Carbon Slate Dark Canvas & Crisp Ivory Ink */
+  --uvora-canvas: #0b0d12;
+  --uvora-surface-solid: #121620;
+  --uvora-surface-solid-opaque: #121620;
+  --uvora-surface-subtle: #0e1119;
+  --uvora-surface-elevated: rgba(18, 22, 32, 0.9);
+  --uvora-ink: #f2f4f7;
+  --uvora-ink-secondary: #cfd6e2;
+  --uvora-ink-muted: #939cad;
+  --uvora-surface-border: rgba(255, 255, 255, 0.1);
+  --uvora-surface-border-outer: rgba(255, 255, 255, 0.1);
+  --uvora-surface-border-strong: rgba(255, 255, 255, 0.2);
+  --uvora-surface-border-hover: rgba(45, 212, 191, 0.42);
   --uvora-surface-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.5),
-    0 14px 36px -22px rgba(0, 0, 0, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 12px 28px -20px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
 
-  /* Brand & Settings-ready Semantic Foundations (Dark — Electric Violet) */
-  --uvora-accent: #a78bfa;
-  --uvora-accent-hover: #c4b5fd;
-  --uvora-accent-soft: rgba(167, 139, 250, 0.18);
-  --uvora-accent-ring: #a78bfa;
+  /* Brand & Settings-ready Semantic Foundations (Dark — Luminous Teal default) */
+  --uvora-accent: #2dd4bf;
+  --uvora-accent-hover: #5eead4;
+  --uvora-accent-soft: rgba(45, 212, 191, 0.14);
+  --uvora-accent-ring: #2dd4bf;
 
-  /* Section-specific Accent Tokens (Dark) */
-  --uv-section-home: #a78bfa;
+  /* Division-specific Accent Tokens (Dark — WCAG AA verified) */
+  --uv-section-home: #2dd4bf;
   --uv-section-studio: #2dd4bf;
-  --uv-section-discover: #fbbf24;
+  --uv-section-discover: #f59e0b;
   --uv-section-howto: #4ade80;
-  --uv-section-tech: #fb8072;
+  --uv-section-tech: #f87171;
   --uv-section-explainers: #a5b4fc;
 
   /* Ultra-Transparent Apple Liquid Glass Tiers (Dark) */
@@ -402,8 +402,8 @@ html {
     inset -3px -3px 10px rgba(167, 139, 250, 0.24),
     0 16px 32px -10px var(--uv-droplet-shadow),
     0 2px 4px rgba(255, 255, 255, 0.42);
-  backdrop-filter: blur(5px) saturate(165%);
   -webkit-backdrop-filter: blur(5px) saturate(165%);
+  backdrop-filter: blur(5px) saturate(165%);
   opacity: 0.84;
   will-change: transform, border-radius;
 }
@@ -739,32 +739,32 @@ html {
   background: var(--glass-crystal-bg);
   border: 1px solid var(--glass-crystal-border);
   box-shadow: var(--glass-crystal-shadow);
-  backdrop-filter: blur(24px) saturate(210%);
   -webkit-backdrop-filter: blur(24px) saturate(210%);
+  backdrop-filter: blur(24px) saturate(210%);
 }
 
 .glass-frosted {
   background: var(--glass-frosted-bg);
   border: 1px solid var(--glass-frosted-border);
   box-shadow: var(--glass-frosted-shadow);
-  backdrop-filter: blur(20px) saturate(195%);
   -webkit-backdrop-filter: blur(20px) saturate(195%);
+  backdrop-filter: blur(20px) saturate(195%);
 }
 
 .glass-tinted {
   background: var(--glass-tinted-bg);
   border: 1px solid var(--glass-tinted-border);
   box-shadow: var(--glass-tinted-shadow);
-  backdrop-filter: blur(18px) saturate(190%);
   -webkit-backdrop-filter: blur(18px) saturate(190%);
+  backdrop-filter: blur(18px) saturate(190%);
 }
 
 .glass-deep {
   background: var(--glass-deep-bg);
   border: 1px solid var(--glass-deep-border);
   box-shadow: var(--glass-deep-shadow);
-  backdrop-filter: blur(28px) saturate(220%);
   -webkit-backdrop-filter: blur(28px) saturate(220%);
+  backdrop-filter: blur(28px) saturate(220%);
   isolation: isolate;
   transform: translate3d(0, 0, 0);
 }
@@ -773,8 +773,8 @@ html {
   background: var(--glass-ambient-bg);
   border: 1px solid var(--glass-ambient-border);
   box-shadow: var(--glass-ambient-shadow);
-  backdrop-filter: blur(14px) saturate(165%);
   -webkit-backdrop-filter: blur(14px) saturate(165%);
+  backdrop-filter: blur(14px) saturate(165%);
 }
 
 .glass-lens {
@@ -791,8 +791,8 @@ html {
   );
   border: 1px solid var(--glass-deep-border);
   box-shadow: var(--glass-deep-shadow);
-  backdrop-filter: blur(36px) saturate(225%);
   -webkit-backdrop-filter: blur(36px) saturate(225%);
+  backdrop-filter: blur(36px) saturate(225%);
 }
 
 .dark .glass-menu {
@@ -811,17 +811,17 @@ html {
 .glass-dock-circle {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.32) 0%,
-    rgba(244, 248, 255, 0.18) 100%
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(244, 246, 252, 0.72) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(20, 24, 33, 0.14);
   box-shadow:
     0 12px 34px -10px rgba(15, 23, 42, 0.18),
     0 2px 8px -2px rgba(15, 23, 42, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.94),
     inset 0 -1px 0 rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(22px) saturate(210%);
-  -webkit-backdrop-filter: blur(22px) saturate(210%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
   isolation: isolate;
   transform: translate3d(0, 0, 0);
   backface-visibility: hidden;
@@ -833,15 +833,15 @@ html {
 .dark .glass-dock-circle {
   background: linear-gradient(
     180deg,
-    rgba(30, 38, 56, 0.34) 0%,
-    rgba(12, 16, 26, 0.22) 100%
+    rgba(20, 25, 36, 0.86) 0%,
+    rgba(11, 14, 21, 0.78) 100%
   );
-  border-color: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.2);
   box-shadow:
-    0 16px 40px -12px rgba(0, 0, 0, 0.72),
-    0 2px 8px -2px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    0 16px 40px -12px rgba(0, 0, 0, 0.76),
+    0 2px 8px -2px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .dock-morph-transition {
@@ -1008,8 +1008,8 @@ html {
   box-shadow:
     0 12px 32px -20px rgba(15, 28, 60, 0.22),
     inset 0 -1px 0 rgba(15, 28, 60, 0.05);
-  backdrop-filter: blur(24px) saturate(210%);
   -webkit-backdrop-filter: blur(24px) saturate(210%);
+  backdrop-filter: blur(24px) saturate(210%);
 }
 
 .dark .liquid-nav-bar {
@@ -1028,8 +1028,8 @@ html {
 .glass-pill-button {
   position: relative;
   overflow: hidden;
-  backdrop-filter: blur(18px) saturate(195%);
   -webkit-backdrop-filter: blur(18px) saturate(195%);
+  backdrop-filter: blur(18px) saturate(195%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     0 6px 18px -10px rgba(15, 28, 60, 0.22);
@@ -1178,8 +1178,8 @@ main textarea:not(.bg-transparent) {
 :root[data-glass="reduced"] .surface-inset,
 :root[data-glass="reduced"] .surface-subtle,
 :root[data-glass="reduced"] .liquid-nav-bar {
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   background: var(--uvora-surface-solid-opaque) !important;
   border-color: var(--uvora-surface-border-outer) !important;
 }
@@ -1263,8 +1263,8 @@ main textarea:not(.bg-transparent) {
     rgba(15, 118, 110, 0.86) 100%
   );
   color: #ffffff;
-  backdrop-filter: blur(18px) saturate(190%);
   -webkit-backdrop-filter: blur(18px) saturate(190%);
+  backdrop-filter: blur(18px) saturate(190%);
   box-shadow:
     0 12px 28px -10px rgba(109, 40, 217, 0.55),
     inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
@@ -1403,8 +1403,8 @@ main textarea:not(.bg-transparent) {
     0 20px 52px -24px rgba(15, 28, 60, 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.96),
     inset 0 -1px 0 rgba(15, 23, 42, 0.04);
-  backdrop-filter: blur(22px) saturate(165%);
   -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
 }
 
 .dark .glass-lit {
@@ -1456,8 +1456,7 @@ main textarea:not(.bg-transparent) {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1690,8 +1689,8 @@ main textarea:not(.bg-transparent) {
     background: #ffffff !important;
     color: #111827 !important;
     box-shadow: none !important;
-    backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
     border-color: #d1d5db !important;
   }
 
