@@ -502,7 +502,7 @@ export default function FeedbackPage() {
             </div>
 
             {copyStatus === 'failed' && (
-              <p className="text-xs text-[#92400E] dark:text-[#FBBF24]">
+              <p role="alert" className="text-xs text-[#92400E] dark:text-[#FBBF24]">
                 Clipboard access was blocked. Copy from the preview panel or use Download .txt.
               </p>
             )}

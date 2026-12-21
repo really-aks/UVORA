@@ -106,6 +106,7 @@ const FAQ_ITEMS: FaqItem[] = [
 const SHORTCUTS = [
   { keys: '⌘ K / Ctrl K', action: 'Open quick search from any page' },
   { keys: 'Enter / Space', action: 'Activate focused file dropzone or button' },
+  { keys: '← / → / Home / End', action: 'Move between tabs in interactive tablists' },
   { keys: 'Tab / Shift + Tab', action: 'Move focus across interactive controls' },
   { keys: 'Esc', action: 'Close search modal or dialog overlays' },
 ];
@@ -281,7 +282,7 @@ export default function HelpPage() {
               Report an issue or question
             </p>
             <p className="text-xs text-[#4B5565] dark:text-[#98A3B5] mt-0.5">
-              Prepare a local support message draft.
+              Send an enquiry or download a local draft.
             </p>
           </div>
           <Link

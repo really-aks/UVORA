@@ -413,4 +413,29 @@ check(
   'P53-07: CsvTsvViewerView delete-row button provides >=44x44px touch target on mobile'
 );
 
+// Phase 5.4.1: Feedback clipboard-failure alert, deselectable browser context, and Turnstile default safety
+const feedbackCopyFailBlock = feedbackSrc.slice(feedbackSrc.indexOf("copyStatus === 'failed'"));
+check(
+  feedbackCopyFailBlock.includes('<p role="alert"') &&
+    feedbackCopyFailBlock.includes('Copy from the preview panel or use Download .txt'),
+  'P541-01: FeedbackPage clipboard-failure fallback announces via role="alert" without duplicate live-region nesting'
+);
+check(
+  feedbackSrc.indexOf("copyStatus === 'failed'") > feedbackSrc.indexOf('aria-live="polite"') + 2000,
+  'P541-01b: FeedbackPage clipboard-failure alert sits outside the aria-live="polite" submission status region'
+);
+check(
+  feedbackSrc.includes('const [includeBrowserContext, setIncludeBrowserContext] = useState(true);') &&
+    feedbackSrc.includes('checked={includeBrowserContext}') &&
+    feedbackSrc.includes('setIncludeBrowserContext(e.target.checked)') &&
+    feedbackSrc.includes("includeBrowserContext ? collectSafeBrowserContext() : ''"),
+  'P541-02: FeedbackPage preserves pre-selected deselectable browser-context checkbox and omits context when unchecked'
+);
+check(
+  /^\s*TURNSTILE_SECRET_KEY=\s*$/m.test(envExample) &&
+    envExample.includes('LEAVE BLANK') &&
+    envExample.includes('HTTP 403'),
+  'P541-03: .env.example keeps TURNSTILE_SECRET_KEY blank and warns against enabling without frontend widget'
+);
+
 console.log(`Security & release regression checks passed: ${passed} assertions verified.`);

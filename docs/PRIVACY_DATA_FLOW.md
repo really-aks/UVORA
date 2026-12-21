@@ -1,0 +1,84 @@
+# UVORA — Privacy & Data Flow Inventory (Phase 5.4)
+
+> Verified directly against source code (`src/`, `functions/`, `public/`, `index.html`) as of **December 21, 2026**. Local file processing does **not** mean zero network activity: standard HTTP hosting metadata, Google Fonts requests, Cloudflare Web Analytics, and explicit Contact/Feedback submissions are all documented below.
+
+---
+
+## 1. End-to-End Data-Flow Inventory
+
+| Data Collected / Processed | Purpose | Storage Location | Third-Party Recipient | Retention | User Control |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Uploaded files in File & Document Studio** (PDF, DOCX, XLSX, ODS, CSV, TSV, TXT, MD, HTML, XML, JSON, images, ZIP, arbitrary files for hashing/compare) | Inspection, reading, editing, conversion, markup, comparison, archive creation | Browser RAM only (never uploaded by any studio tool) | **None** | Cleared on tab close, refresh, or explicit Clear | Never leaves device; original file on disk never overwritten; exports download locally |
+| **Optional saved text file snapshots** (only when explicitly saved via legacy workspace flows) | Reopen small saved text notes/snapshots | Browser `localStorage` (`uvora_library_v1`, bounded by `MAX_SAVED_FILE_SNAPSHOTS`) | **None** | Until user deletes or clears site data | View/remove in Library or clear in **Settings → Privacy & Storage** |
+| **Preferences, bookmarks, shortlist, How-To progress, reading list, pinned tools, optional recent searches, legacy Notes / Focus / Flashcards** | UI settings, saved state, convenience features | Browser `localStorage` (11 keys listed in Section 2) | **None** | Persistent in browser until cleared | Toggle recent searches / clear individual or all `uvora_*` keys in **Settings** or browser settings |
+| **Lazy-chunk reload guard flag** | Prevent infinite reload loop after a new deploy | Browser `sessionStorage` (`uvora_chunk_reload_guard_v1`) | **None** | Current tab session only | Automatic on tab close |
+| **App-shell cache (`uvora-shell-v2`)** | Faster repeat visits & shell fallback | Browser Cache Storage via `public/sw.js` | **None** (same-origin static assets only; `/api/` & cross-origin skipped) | Until cache version changes or browser clears site data | Clear site data / unregister service worker in browser DevTools |
+| **Standard HTTP request metadata** (IP address, user agent, requested URL, timestamp, referrer) | Serving pages/assets, TLS termination, DDoS/network routing | Cloudflare edge logs (managed by host) | **Cloudflare Pages** (hosting/CDN) | Per Cloudflare's platform retention | Standard web hosting requirement; VPN/privacy browser applies |
+| **Aggregate web analytics** (page path, referrer, browser/OS family, country, Core Web Vitals) | Aggregate traffic & performance measurement | Cloudflare Web Analytics (no cookies, no `localStorage`) | **Cloudflare Web Analytics** (`static.cloudflareinsights.com` / `cloudflareinsights.com/cdn-cgi/rum`) | Per Cloudflare Web Analytics retention | Content blocker / privacy browser settings; UVORA does not inject a second manual beacon |
+| **Webfont requests** (`Bricolage Grotesque`, `Plus Jakarta Sans`, `Newsreader`, `JetBrains Mono`) | Loading display, body, serif, and monospace fonts | Browser HTTP cache (no cookies set by UVORA) | **Google Fonts** (`fonts.googleapis.com`, `fonts.gstatic.com`) — receives standard HTTP metadata (IP, user agent) | Per Google Fonts / browser cache | No file content or user input is sent; Unicode PDF font (`NotoSans-Regular.ttf`) is served **same-origin** |
+| **Contact Us submission** (optional name, required reply email, category, optional subject, message, originating route path, honeypot check, client idempotency key) | Responding to enquiries, support, copyright, or privacy requests | Not stored in any UVORA database; forwarded in plain text when email provider is configured (in-memory idempotency key `5` min per isolate) | **Cloudflare Pages Functions** → **Resend** (or Brevo if switched) → **operator inbox** (intended: Gmail) | **Not yet finalized** — governed by operator mailbox practices and email provider logs | Explicit form submission only; if unconfigured (`503`), draft remains local for Copy/Download |
+| **Feedback / Bug Report submission** (category, summary, details, optional reproduction steps, optional reply email, route path, client timestamp, **pre-selected / opt-out** browser context: `<Browser> · <OS> · <width>×<height>` where Browser is `Edge`/`Firefox`/`Chrome/Chromium`/`Safari`/`Browser`, OS is `Android`/`iOS`/`Windows`/`macOS`/`Linux`/`Unknown OS`, and viewport is CSS pixels from `window.innerWidth × window.innerHeight`) | Triaging bugs, UX feedback, and feature ideas | Same as Contact Us (no UVORA database) | **Cloudflare Pages Functions** → **Resend** (or Brevo) → **operator inbox** | **Not yet finalized** — governed by operator mailbox practices and provider logs | Explicit form submission; user may **uncheck** browser context before submitting (sends `""` / preview shows `"Omitted"`). **Legal review pending:** confirm whether to retain pre-selected opt-out or change default to unchecked opt-in. |
+| **Abuse-protection IP hash** (first 12 bytes of SHA-256 hex digest of `cf-connecting-ip` / `x-forwarded-for`) | Per-isolate rate limiting (`5` requests / `10` min) on `/api/contact` & `/api/feedback` | Temporary Worker isolate RAM (`rateBuckets` `Map`) | **None** (not logged or persisted) | `10`-minute rolling window or isolate recycle | Only triggered when submitting Contact or Feedback forms |
+| **Runtime error diagnostics** (`code`, `name`, `message`, `route`, `source`, `timestamp`) | Troubleshooting UI crashes / stale chunk loads | Visitor's local browser DevTools console only | **None** (no remote Sentry/telemetry configured) | Current console buffer | Local only; never transmitted externally |
+| **Custom in-app analytics events** | Defined taxonomy in `src/lib/analytics/uvoraAnalytics.ts` | **Disabled by default** (`activeTransport = null`) | **None** | N/A | Zero network traffic emitted |
+
+---
+
+## 2. Exact Browser Storage Keys Audit
+
+Confirmed via repo-wide search across `src/`, `public/`, and `functions/`:
+- **Cookies set by UVORA:** `0` (`document.cookie` is never referenced).
+- **IndexedDB databases created by UVORA:** `0` (`indexedDB` is never referenced).
+- **`localStorage` keys (`11`):**
+  1. `uvora_settings_v1` — theme, accent, density, text size, accessibility toggles, dock mode, search preferences
+  2. `uvora_theme_v1` — initial light/dark flash-prevention key (`public/theme-init.js`)
+  3. `uvora_library_v1` — bookmarks, custom collections, reading history, and optional user-saved text file snapshots
+  4. `uvora_recent_searches_v1` — optional recent search terms (toggleable in Settings)
+  5. `uvora_notes_v1` — legacy Quick Notes content
+  6. `uvora_focus_v1` — legacy Focus Timer tasks/preferences
+  7. `uvora_flashcards_v1` — legacy Education flashcards
+  8. `uvora_discover_shortlist_v1` — bookmarked Discover directory items
+  9. `uvora_howto_progress_v1` — How-To guide step checkmarks
+  10. `uvora_studio_prefs_v1` — pinned and recently opened File Studio tools
+  11. `uvora_reading_list_v1` — saved How-To, Tech, and Explainer reading list items
+- **`sessionStorage` keys (`1`):**
+  1. `uvora_chunk_reload_guard_v1` — one-shot reload guard for lazy-loaded route recovery
+
+All `12` keys match `src/pages/PrivacyPolicyPage.tsx` (verified by `scripts/verify-security-regressions.ts`).
+
+---
+
+## 3. Service Worker (`public/sw.js`) Behaviour
+
+- Cache name: `uvora-shell-v2` (deletes older `uvora-shell-*` caches on activation).
+- Pre-cached shell: `/`, `/theme-init.js`, `/manifest.webmanifest`, `/icon.svg`, `/pwa-192x192.png`, `/apple-touch-icon.png`.
+- Handles **only** same-origin HTTP(S) `GET` requests.
+- Explicitly **skips** `/api/*` and all cross-origin requests.
+- Navigation: network-first, falling back to cached shell on offline failure.
+- Static assets (`.js`, `.mjs`, `.css`, images, fonts, `.webmanifest`, `/assets/*`, `/fonts/*`): stale-while-revalidate.
+- Does **not** cache uploaded user files (files never become network requests).
+
+---
+
+## 4. Network Endpoints Invoked by Application Code
+
+Verified via repo-wide search (`fetch(`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, `EventSource`):
+- Client-side `fetch()`:
+  1. `src/lib/files/engines/pdfUnicodeFont.ts` — same-origin `/fonts/NotoSans-Regular.ttf` (`credentials: 'same-origin'`)
+  2. `src/lib/contact/submissionClient.ts` — same-origin `POST /api/contact` and `POST /api/feedback` (only on explicit submit)
+  3. `src/features/tools/QrCodeStudioTool.tsx` — in-memory `data:` PNG URL conversion (no network request)
+  4. `public/sw.js` — same-origin GET caching
+- Server-side `fetch()` (Cloudflare Pages Functions):
+  1. `https://api.resend.com/emails` (when `EMAIL_PROVIDER=resend` and all secrets are set)
+  2. `https://api.brevo.com/v3/smtp/email` (when `EMAIL_PROVIDER=brevo` and all secrets are set)
+  3. `https://challenges.cloudflare.com/turnstile/v0/siteverify` (only when `TURNSTILE_SECRET_KEY` is set)
+- Passive third-party browser requests:
+  - `fonts.googleapis.com` / `fonts.gstatic.com` (from `index.html` stylesheet link)
+  - `static.cloudflareinsights.com/beacon.min.js` + `POST cloudflareinsights.com/cdn-cgi/rum` (injected automatically by Cloudflare Pages when Web Analytics is enabled)
+
+---
+
+## 5. Confirmed Disclosure Fixes Applied in Phase 5.4
+
+- `src/pages/PrivacyPolicyPage.tsx`: updated Section 2 heading to avoid tension with Section 6 Cloudflare Web Analytics; disclosed optional text file snapshots under `uvora_library_v1`; corrected Feedback browser context wording from *"opt-in"* to *"pre-selected (opt-out)"* to match `FeedbackPage.tsx:57` (`useState(true)`); clarified same-origin `NotoSans-Regular.ttf`, `uvora-shell-v2` cache scope, in-memory SHA-256 IP hashing for rate limiting, and local console-only error diagnostics.
+- `src/pages/HelpPage.tsx`: added tablist arrow-key shortcuts and updated Contact card wording.

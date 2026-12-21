@@ -15,7 +15,7 @@ const STORAGE_KEYS = [
   {
     key: 'uvora_library_v1',
     purpose:
-      'Stores locally saved bookmarks, custom collections, and reading history from legacy workspace routes.',
+      'Stores locally saved bookmarks, custom collections, reading history, and optional user-saved text file snapshots (binary files remain RAM-only) from workspace routes.',
   },
   {
     key: 'uvora_recent_searches_v1',
@@ -102,12 +102,13 @@ export default function PrivacyPolicyPage() {
 
         <section className="space-y-2">
           <h2 className="font-display text-xl font-bold text-[#0F141E] dark:text-[#F4F6F9]">
-            2. No Accounts, Advertising, or Analytics Trackers
+            2. No Accounts, Advertising, or Cross-Site Tracking
           </h2>
           <p>
             UVORA V1.0 has no user accounts, no cloud file storage, no advertising scripts, and no
-            third-party behavioral analytics trackers. However, browser-local processing does not
-            mean absolute network anonymity: loading the website itself sends standard HTTP request
+            third-party behavioral or cross-site analytics trackers. (See Section 6 for aggregate,
+            cookie-free Cloudflare Web Analytics.) However, browser-local processing does not mean
+            absolute network anonymity: loading the website itself sends standard HTTP request
             metadata (such as IP address, browser user agent, and requested page path) to the static
             hosting provider (Cloudflare Pages).
           </p>
@@ -130,9 +131,13 @@ export default function PrivacyPolicyPage() {
             requests.
           </p>
           <p>
-            A same-origin service worker caches core application shell files to help previously
-            visited screens reopen more reliably, but UVORA does not claim guaranteed full offline
-            operation on first visit or for uncached routes and external links.
+            Unicode PDF exports fetch an open-licensed font (<code className="font-mono text-xs">NotoSans-Regular.ttf</code>)
+            same-origin from UVORA’s host rather than from a third party. A same-origin service
+            worker (<code className="font-mono text-xs">uvora-shell-v2</code>) caches core app-shell
+            files and visited static assets to help screens reopen reliably; it skips{' '}
+            <code className="font-mono text-xs">/api/</code> and cross-origin requests. UVORA does
+            not claim guaranteed full offline operation on first visit or for uncached routes and
+            external links.
           </p>
         </section>
 
@@ -178,9 +183,12 @@ export default function PrivacyPolicyPage() {
               <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Information collected:</strong>{' '}
               Optional name, reply email (required on Contact Us; optional on Feedback), enquiry or
               feedback category, optional subject/summary, message text, optional reproduction steps,
-              originating page/tool route, submission timestamp, and opt-in concise browser context
-              (browser family, OS family, and viewport size). Uploaded file contents, filenames,
-              document metadata, and passwords are never collected automatically.
+              originating page/tool route, submission timestamp, and pre-selected (opt-out) concise
+              browser context on Feedback (browser family, OS family, and viewport size — uncheck
+              before submitting to omit). For abuse protection, request IPs are SHA-256 hashed in
+              temporary serverless memory for per-isolate rate limiting and are not logged or stored
+              in a database. Uploaded file contents, filenames, document metadata, and passwords are
+              never collected automatically.
             </li>
             <li>
               <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Purpose:</strong> Responding to
@@ -229,7 +237,9 @@ export default function PrivacyPolicyPage() {
           </p>
           <p>
             UVORA never transmits file contents, filenames, document metadata, passwords, email
-            addresses, raw search queries, or form message text to analytics.
+            addresses, raw search queries, or form message text to analytics. Application error
+            boundaries write sanitized diagnostic codes only to your browser’s local console; no
+            remote error-reporting service is configured.
           </p>
         </section>
 
