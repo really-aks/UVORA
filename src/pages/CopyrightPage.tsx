@@ -90,14 +90,16 @@ export default function CopyrightPage() {
           the nature of your claim, and the preferred correction or official replacement link.
         </p>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Note: UVORA V1 does not publish a placeholder legal email address or automated remote
-          submission endpoint yet.
+          Note: UVORA intentionally omits placeholder legal email addresses until the operator
+          publishes a verified contact channel. Use the Contact Us form (category: “Copyright or
+          content concern”) — if server delivery is not yet configured on this host, you can copy or
+          download your structured notice locally.
         </p>
         <Link
           to="/contact?from=/copyright"
           className="inline-flex min-h-[40px] items-center px-4 rounded-[8px] bg-[#0F141E] dark:bg-[#F4F6F9] text-white dark:text-[#090B10] text-xs font-semibold hover:opacity-90 transition-opacity"
         >
-          Open Contact &amp; Takedown Builder
+          Open Contact &amp; Takedown Form
         </Link>
       </section>
     </article>

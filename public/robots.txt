@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /search
+Disallow: /library
+Disallow: /settings
 
 Sitemap: https://uvora.pages.dev/sitemap.xml

@@ -32,6 +32,7 @@ const CollectionDetailPage = lazy(() => import('../pages/CollectionDetailPage'))
 const SearchPage = lazy(() => import('../pages/SearchPage'));
 const SettingsPage = lazy(() => import('../pages/SettingsPage'));
 const HelpPage = lazy(() => import('../pages/HelpPage'));
+const ContactPage = lazy(() => import('../pages/ContactPage'));
 const FeedbackPage = lazy(() => import('../pages/FeedbackPage'));
 const WhatsNewPage = lazy(() => import('../pages/WhatsNewPage'));
 const AboutPage = lazy(() => import('../pages/AboutPage'));
@@ -411,7 +412,7 @@ export function AppRoutes() {
           path="contact"
           element={
             <Suspense fallback={<RouteFallback />}>
-              <FeedbackPage />
+              <ContactPage />
             </Suspense>
           }
         />

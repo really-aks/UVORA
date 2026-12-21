@@ -162,7 +162,80 @@ export default function PrivacyPolicyPage() {
 
         <section className="space-y-2 border-t border-slate-200 dark:border-white/10 pt-6">
           <h2 className="font-display text-xl font-bold text-[#0F141E] dark:text-[#F4F6F9]">
-            5. Clearing Your Data
+            5. Contact Us &amp; Feedback Form Submissions
+          </h2>
+          <p>
+            Unlike File &amp; Document Studio (which runs strictly in local browser memory), using
+            the <Link to="/contact" className="underline underline-offset-4">Contact Us</Link> or{' '}
+            <Link to="/feedback" className="underline underline-offset-4">Feedback</Link> forms
+            submits the details you choose to enter to UVORA’s serverless API endpoints (
+            <code className="font-mono text-xs">/api/contact</code> and{' '}
+            <code className="font-mono text-xs">/api/feedback</code>) hosted on Cloudflare Pages
+            Functions:
+          </p>
+          <ul className="list-disc pl-5 space-y-1.5 text-sm">
+            <li>
+              <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Information collected:</strong>{' '}
+              Optional name, reply email (required on Contact Us; optional on Feedback), enquiry or
+              feedback category, optional subject/summary, message text, optional reproduction steps,
+              originating page/tool route, submission timestamp, and opt-in concise browser context
+              (browser family, OS family, and viewport size). Uploaded file contents, filenames,
+              document metadata, and passwords are never collected automatically.
+            </li>
+            <li>
+              <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Purpose:</strong> Responding to
+              your enquiry, troubleshooting reported bugs, evaluating product feedback, and handling
+              editorial, copyright, or privacy requests.
+            </li>
+            <li>
+              <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Processors &amp; delivery:</strong>{' '}
+              When configured by the site operator, submissions are forwarded as plain-text email
+              through an operator-selected transactional email provider (supported adapters: Resend
+              or Brevo) to the operator’s Gmail inbox. Optional bot verification may use Cloudflare
+              Turnstile if enabled. If no email provider is configured on the host, the endpoint
+              rejects delivery with HTTP 503 and keeps your draft locally.
+            </li>
+            <li>
+              <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Retention period:</strong>{' '}
+              Not yet finalized by the site operator. Messages forwarded to the operator’s inbox
+              follow the operator’s mailbox retention practices and the selected email provider’s
+              logs; no UVORA database stores submissions.
+            </li>
+            <li>
+              <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Privacy requests:</strong>{' '}
+              You may submit a privacy request using the{' '}
+              <Link to="/contact?from=/privacy" className="underline underline-offset-4">
+                Contact Us form
+              </Link>{' '}
+              (select “Privacy request”). A verified public privacy email address and legal operator
+              identity will be published here once finalized by the operator.
+            </li>
+          </ul>
+        </section>
+
+        <section className="space-y-2 border-t border-slate-200 dark:border-white/10 pt-6">
+          <h2 className="font-display text-xl font-bold text-[#0F141E] dark:text-[#F4F6F9]">
+            6. Privacy-First Analytics
+          </h2>
+          <p>
+            Custom in-app event telemetry remains <strong className="text-[#0F141E] dark:text-[#F4F6F9]">disabled by default</strong> in
+            UVORA V1.0. For aggregate traffic and performance metrics (page views and Core Web
+            Vitals), UVORA’s Content Security Policy permits Cloudflare Pages’ automatic{' '}
+            <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Cloudflare Web Analytics</strong>{' '}
+            integration when enabled on the deployed host. Cloudflare Web Analytics operates without
+            cookies, <code className="font-mono text-xs">localStorage</code>, or cross-site
+            fingerprinting, and its presence on any live deployment depends on the host
+            configuration and the visitor’s browser privacy settings.
+          </p>
+          <p>
+            UVORA never transmits file contents, filenames, document metadata, passwords, email
+            addresses, raw search queries, or form message text to analytics.
+          </p>
+        </section>
+
+        <section className="space-y-2 border-t border-slate-200 dark:border-white/10 pt-6">
+          <h2 className="font-display text-xl font-bold text-[#0F141E] dark:text-[#F4F6F9]">
+            7. Clearing Your Data
           </h2>
           <p>
             You can inspect byte usage and clear saved local data at any time from Settings or via

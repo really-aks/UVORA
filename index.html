@@ -6,20 +6,35 @@
     <title>UVORA — File Studio &amp; Knowledge Ecosystem</title>
     <meta
       name="description"
-      content="Browser-local File &amp; Document Studio paired with an independent Knowledge &amp; Discovery ecosystem: verified product directory (Discover), practical How-To guides, curated Tech briefings, and evergreen Explainers."
+      content="Browser-local File &amp; Document Studio paired with a source-verified Discover directory, practical How-To guides, Tech briefings, and evergreen Explainers."
     />
+    <meta name="robots" content="index, follow" />
     <meta property="og:title" content="UVORA — File Studio &amp; Knowledge Ecosystem" />
     <meta
       property="og:description"
-      content="Browser-local File &amp; Document Studio paired with an independent Knowledge &amp; Discovery ecosystem: verified product directory (Discover), practical How-To guides, curated Tech briefings, and evergreen Explainers."
+      content="Browser-local File &amp; Document Studio paired with a source-verified Discover directory, practical How-To guides, Tech briefings, and evergreen Explainers."
     />
     <meta property="og:site_name" content="UVORA" />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://uvora.pages.dev/" />
+    <meta property="og:image" content="https://uvora.pages.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="UVORA — One place. Endless possibilities. Browser-local File &amp; Document Studio, Discover, How-To, Tech, and Explainers."
+    />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="UVORA — File Studio &amp; Knowledge Ecosystem" />
     <meta
       name="twitter:description"
-      content="Browser-local File &amp; Document Studio paired with an independent Knowledge &amp; Discovery ecosystem."
+      content="Browser-local File &amp; Document Studio paired with a source-verified Discover directory, practical How-To guides, Tech briefings, and evergreen Explainers."
+    />
+    <meta name="twitter:image" content="https://uvora.pages.dev/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="UVORA — One place. Endless possibilities. Browser-local File &amp; Document Studio, Discover, How-To, Tech, and Explainers."
     />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
@@ -34,19 +49,44 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "UVORA",
-        "alternateName": "UVORA — File Studio & Knowledge Ecosystem",
-        "url": "https://uvora.pages.dev/",
-        "applicationCategory": "UtilitiesApplication",
-        "operatingSystem": "Any (Modern Web Browser)",
-        "browserRequirements": "Requires JavaScript",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        },
-        "description": "Local-first File & Document Studio paired with an independent product directory (Discover), practical How-To guides, curated Tech briefings, and evergreen Explainers."
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://uvora.pages.dev/#organization",
+            "name": "UVORA",
+            "url": "https://uvora.pages.dev/",
+            "logo": "https://uvora.pages.dev/pwa-512x512.png",
+            "description": "Browser-local File & Document Studio paired with a source-verified Discover directory, practical How-To guides, Tech briefings, and evergreen Explainers."
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://uvora.pages.dev/#website",
+            "name": "UVORA",
+            "url": "https://uvora.pages.dev/",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://uvora.pages.dev/#organization" },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://uvora.pages.dev/search?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "WebApplication",
+            "name": "UVORA",
+            "alternateName": "UVORA — File Studio & Knowledge Ecosystem",
+            "url": "https://uvora.pages.dev/",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Any (Modern Web Browser)",
+            "browserRequirements": "Requires JavaScript",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "description": "Local-first File & Document Studio paired with an independent product directory (Discover), practical How-To guides, curated Tech briefings, and evergreen Explainers."
+          }
+        ]
       }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

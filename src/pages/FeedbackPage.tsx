@@ -1,28 +1,26 @@
 import {
+  AlertCircle,
   Check,
+  CheckCircle2,
   Copy,
   Download,
   Info,
+  Loader2,
   RotateCcw,
+  Send,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
-import { useSettings } from '../app/providers/SettingsContext';
+import { type FormEvent, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { Button } from '../components/ui/Button';
 import { copyTextSafely } from '../lib/clipboard';
-
-type DraftMode = 'feedback' | 'problem';
-
-const CATEGORIES = [
-  'Navigation & Layout',
-  'File Studio Tools',
-  'Discover Directory Listing',
-  'Editorial Correction',
-  'Copyright / Takedown Request',
-  'Search & Filtering',
-  'Accessibility & Theme',
-  'Other',
-] as const;
+import {
+  FEEDBACK_CATEGORY_OPTIONS,
+  type FeedbackCategory,
+  type SubmissionOutcome,
+  collectSafeBrowserContext,
+  createIdempotencyKey,
+  submitFeedbackReport,
+} from '../lib/contact/submissionClient';
 
 const ROUTE_SUGGESTIONS = [
   '/',
@@ -32,8 +30,6 @@ const ROUTE_SUGGESTIONS = [
   '/how-to',
   '/tech',
   '/explainers',
-  '/editorial-policy',
-  '/copyright',
   '/spaces/tools/pdf-viewer',
   '/spaces/tools/pdf-organizer',
   '/spaces/tools/pdf-markup',
@@ -43,90 +39,128 @@ const ROUTE_SUGGESTIONS = [
   '/spaces/tools/document-reader',
   '/spaces/tools/image-converter',
   '/spaces/tools/zip-archive-studio',
+  '/spaces/tools/file-inspector-hash',
   '/help',
   '/settings',
 ];
 
 export default function FeedbackPage() {
   const [searchParams] = useSearchParams();
-  const { settings, resolvedTheme } = useSettings();
-
   const initialRoute = searchParams.get('from') ?? '/';
 
-  const [mode, setMode] = useState<DraftMode>('feedback');
-  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('Navigation & Layout');
+  const [category, setCategory] = useState<FeedbackCategory>('bug_report');
   const [routePath, setRoutePath] = useState(initialRoute);
   const [summary, setSummary] = useState('');
   const [details, setDetails] = useState('');
   const [steps, setSteps] = useState('');
-  const [includeEnv, setIncludeEnv] = useState(false);
+  const [replyEmail, setReplyEmail] = useState('');
+  const [includeBrowserContext, setIncludeBrowserContext] = useState(true);
+  const [honeypot, setHoneypot] = useState('');
 
+  const [submitting, setSubmitting] = useState(false);
+  const [outcome, setOutcome] = useState<SubmissionOutcome | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [downloadDone, setDownloadDone] = useState(false);
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const idempotencyRef = useRef<string>(createIdempotencyKey('f'));
 
-  const isValid = summary.trim().length >= 3 && details.trim().length >= 10;
+  const browserContext = useMemo(
+    () => (includeBrowserContext ? collectSafeBrowserContext() : ''),
+    [includeBrowserContext]
+  );
+
+  const categoryLabel =
+    FEEDBACK_CATEGORY_OPTIONS.find((c) => c.value === category)?.label || 'General feedback';
 
   const formattedDraft = useMemo(() => {
     const lines: string[] = [
-      mode === 'problem' ? '=== UVORA PROBLEM REPORT DRAFT ===' : '=== UVORA FEEDBACK DRAFT ===',
-      `Type: ${mode === 'problem' ? 'Problem Report' : 'Feature / UX Feedback'}`,
-      `Category: ${category}`,
-      `Page / Route: ${routePath.trim() || 'Not specified'}`,
+      '=== UVORA FEEDBACK REPORT ===',
+      `Category: ${categoryLabel}`,
+      `Page / Tool Route: ${routePath.trim() || '/'}`,
       `Summary: ${summary.trim() || '(Not provided yet)'}`,
+      `Browser Context: ${browserContext || 'Omitted'}`,
+      `Reply Email: ${replyEmail.trim() || 'Not provided'}`,
       '',
       'Details:',
       details.trim() || '(Not provided yet)',
     ];
-
-    if (mode === 'problem' && steps.trim()) {
+    if (category === 'bug_report' && steps.trim()) {
       lines.push('', 'Steps to Reproduce:', steps.trim());
     }
-
-    if (includeEnv && typeof window !== 'undefined') {
-      lines.push(
-        '',
-        'Opt-in Environment Context (no private user data included):',
-        `- Viewport: ${window.innerWidth}x${window.innerHeight}px`,
-        `- Active Theme: ${resolvedTheme} (setting: ${settings.themePreference})`,
-        `- Dock Mode: ${settings.dockMode}`,
-        `- Density / Text Scale: ${settings.density} / ${settings.textScale}`
-      );
-    }
-
-    lines.push('', 'Generated locally in UVORA (no automatic remote transmission).');
+    lines.push(
+      '',
+      'Privacy note: No uploaded file contents, filenames, document data, or passwords are collected.'
+    );
     return lines.join('\n');
-  }, [mode, category, routePath, summary, details, steps, includeEnv, resolvedTheme, settings]);
+  }, [categoryLabel, category, routePath, summary, browserContext, replyEmail, details, steps]);
 
-  const validateBeforeAction = (): boolean => {
+  const validateLocal = (): boolean => {
+    const next: Record<string, string> = {};
     if (summary.trim().length < 3) {
-      setValidationError('Please enter a short summary (at least 3 characters).');
-      return false;
+      next.summary = 'Please enter a short summary (at least 3 characters).';
     }
     if (details.trim().length < 10) {
-      setValidationError('Please include at least 10 characters of detail so the draft is useful.');
-      return false;
+      next.message = 'Please include at least 10 characters of detail.';
     }
-    setValidationError(null);
-    return true;
+    if (replyEmail.trim() && !/^[^\s@<>()[\]\\,;:"']{1,64}@[A-Za-z0-9.-]{1,189}\.[A-Za-z]{2,24}$/.test(replyEmail.trim())) {
+      next.replyEmail = 'Reply email looks invalid. Leave it blank or fix the address.';
+    }
+    setFieldErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (submitting) return;
+    setOutcome(null);
+
+    if (!validateLocal()) {
+      setOutcome({
+        status: 'validation_error',
+        message: 'Please correct the highlighted fields before submitting.',
+        fields: {},
+      });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const result = await submitFeedbackReport({
+        category,
+        summary: summary.trim(),
+        message: details.trim(),
+        steps: category === 'bug_report' ? steps.trim() : '',
+        replyEmail: replyEmail.trim(),
+        routePath: routePath.trim().startsWith('/') ? routePath.trim() : '/',
+        browserContext,
+        submittedAt: new Date().toISOString(),
+        website: honeypot,
+        idempotencyKey: idempotencyRef.current,
+      });
+      setOutcome(result);
+      if (result.status === 'validation_error') {
+        setFieldErrors(result.fields);
+      } else if (result.status === 'accepted') {
+        idempotencyRef.current = createIdempotencyKey('f');
+        setFieldErrors({});
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleCopyDraft = async () => {
-    if (!validateBeforeAction()) return;
     const result = await copyTextSafely(formattedDraft);
     setCopyStatus(result.ok ? 'copied' : 'failed');
-    if (result.ok) {
-      window.setTimeout(() => setCopyStatus('idle'), 2400);
-    }
+    if (result.ok) window.setTimeout(() => setCopyStatus('idle'), 2400);
   };
 
   const handleDownloadDraft = () => {
-    if (!validateBeforeAction()) return;
     const blob = new Blob([formattedDraft], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = mode === 'problem' ? 'uvora-problem-report.txt' : 'uvora-feedback-draft.txt';
+    link.download = 'uvora-feedback-report.txt';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -139,271 +173,348 @@ export default function FeedbackPage() {
     setSummary('');
     setDetails('');
     setSteps('');
-    setIncludeEnv(false);
-    setValidationError(null);
+    setReplyEmail('');
+    setFieldErrors({});
+    setOutcome(null);
     setCopyStatus('idle');
     setDownloadDone(false);
+    idempotencyRef.current = createIdempotencyKey('f');
   };
 
   return (
     <div className="w-full max-w-4xl space-y-8 pb-14 uv-enter">
       <header className="rounded-[18px] surface-flat p-5 sm:p-8 space-y-2">
         <p className="uv-spec-label text-[#6D28D9] dark:text-[#A78BFA]">
-          Contact &amp; Support
+          Feedback &amp; Issue Reports
         </p>
         <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#0B1120] dark:text-white leading-[1.06]">
-          Contact &amp; Support Message Builder
+          Feedback &amp; Bug Report
         </h1>
         <p className="text-sm sm:text-base text-[#46536B] dark:text-[#94A3B8] max-w-2xl">
-          Draft a support message, bug report, or feedback note locally, then copy or download it as
-          a plain-text file.
+          Share a bug report, feature suggestion, tool improvement, or UX note via{' '}
+          <code className="font-mono text-xs">/api/feedback</code>, or copy/download the report locally as plain text. For general enquiries, copyright, or privacy requests, use{' '}
+          <Link to="/contact" className="underline underline-offset-4 hover:text-[#0B1120] dark:hover:text-white">
+            Contact Us
+          </Link>
+          .
         </p>
       </header>
 
-      {/* Honest Local-Only Notice */}
-      <div className="rounded-[18px] border border-[#B45309]/30 dark:border-[#FBBF24]/30 bg-[#B45309]/[0.05] dark:bg-[#FBBF24]/[0.06] px-4 py-3.5 flex items-start gap-2.5 text-xs text-[#334155] dark:text-[#CBD5E1] leading-relaxed">
-        <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#B45309] dark:text-[#FBBF24]" aria-hidden="true" />
-        <p>
-          <span className="font-semibold text-[#0B1120] dark:text-white">
-            No remote submission endpoint is configured in V1.0.
-          </span>{' '}
-          Nothing typed here is sent over the network, and no support email address is fabricated.
-          Never paste passwords, private keys, or sensitive personal file contents into a report
-          draft.
-        </p>
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-7 rounded-[16px] surface-flat p-5 sm:p-6 space-y-5">
-          <div role="radiogroup" aria-label="Draft type" className="grid grid-cols-2 gap-2">
-            {(
-              [
-                { id: 'feedback', label: 'General Feedback' },
-                { id: 'problem', label: 'Report a Problem' },
-              ] as const
-            ).map((opt) => {
-              const active = mode === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => setMode(opt.id)}
-                  className={`min-h-[42px] px-4 rounded-full text-xs sm:text-sm font-semibold cursor-pointer transition-all active:scale-[0.98] ${
-                    active
-                      ? 'bg-[#6D28D9] dark:bg-[#A78BFA] text-white dark:text-[#05070C] shadow-sm'
-                      : 'bg-white/40 dark:bg-white/[0.04] border border-[#0B1120]/10 dark:border-white/10 text-[#334155] dark:text-[#CBD5E1] hover:border-[#0B1120]/25 dark:hover:border-white/25'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+        <section className="lg:col-span-7 rounded-[16px] surface-flat p-5 sm:p-6">
+          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+            {/* Honeypot */}
+            <div className="sr-only" aria-hidden="true">
+              <label htmlFor="uvora-fb-website">Website</label>
+              <input
+                id="uvora-fb-website"
+                name="website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+              />
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="uvora-fb-category"
-                className="text-xs font-semibold text-slate-700 dark:text-slate-200"
-              >
-                Category
-              </label>
-              <select
-                id="uvora-fb-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as (typeof CATEGORIES)[number])}
-                className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
-              >
-                {CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat} className="bg-white dark:bg-[#11151E]">
-                    {cat}
-                  </option>
-                ))}
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="uvora-fb-category"
+                  className="text-xs font-semibold text-slate-700 dark:text-slate-200"
+                >
+                  Feedback Category <span className="text-[#C23B2B] dark:text-[#FB8072]">*</span>
+                </label>
+                <select
+                  id="uvora-fb-category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value as FeedbackCategory)}
+                  className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
+                >
+                  {FEEDBACK_CATEGORY_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#11151E]">
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="uvora-fb-route"
+                  className="text-xs font-semibold text-slate-700 dark:text-slate-200"
+                >
+                  Page or Tool Route
+                </label>
+                <input
+                  id="uvora-fb-route"
+                  type="text"
+                  list="uvora-route-suggestions"
+                  value={routePath}
+                  onChange={(e) => setRoutePath(e.target.value)}
+                  placeholder="/files/tools"
+                  className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm font-mono text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
+                />
+                <datalist id="uvora-route-suggestions">
+                  {ROUTE_SUGGESTIONS.map((r) => (
+                    <option key={r} value={r} />
+                  ))}
+                </datalist>
+              </div>
             </div>
 
             <div className="space-y-1.5">
               <label
-                htmlFor="uvora-fb-route"
+                htmlFor="uvora-fb-summary"
                 className="text-xs font-semibold text-slate-700 dark:text-slate-200"
               >
-                Page / Route
+                Short Summary <span className="text-[#C23B2B] dark:text-[#FB8072]">*</span>
               </label>
               <input
-                id="uvora-fb-route"
+                id="uvora-fb-summary"
                 type="text"
-                list="uvora-route-suggestions"
-                value={routePath}
-                onChange={(e) => setRoutePath(e.target.value)}
-                placeholder="/files/tools"
-                className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm font-mono text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
+                maxLength={140}
+                aria-invalid={Boolean(fieldErrors.summary)}
+                value={summary}
+                onChange={(e) => {
+                  setSummary(e.target.value);
+                  if (fieldErrors.summary) setFieldErrors((p) => ({ ...p, summary: '' }));
+                }}
+                placeholder={
+                  category === 'bug_report'
+                    ? 'e.g. PDF Organizer button disabled after reordering'
+                    : 'e.g. Add keyboard shortcut to switch tools'
+                }
+                className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
               />
-              <datalist id="uvora-route-suggestions">
-                {ROUTE_SUGGESTIONS.map((r) => (
-                  <option key={r} value={r} />
-                ))}
-              </datalist>
+              {fieldErrors.summary && (
+                <p className="text-xs text-[#C23B2B] dark:text-[#FB8072]" role="alert">
+                  {fieldErrors.summary}
+                </p>
+              )}
             </div>
-          </div>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="uvora-fb-summary"
-              className="text-xs font-semibold text-slate-700 dark:text-slate-200"
-            >
-              Short Summary <span className="text-[#C23B2B] dark:text-[#FB8072]">*</span>
-            </label>
-            <input
-              id="uvora-fb-summary"
-              type="text"
-              maxLength={140}
-              value={summary}
-              onChange={(e) => {
-                setSummary(e.target.value);
-                if (validationError) setValidationError(null);
-              }}
-              placeholder={
-                mode === 'problem'
-                  ? 'e.g. Unit converter resets when changing category'
-                  : 'e.g. Add keyboard shortcut to open Tools directly'
-              }
-              className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="uvora-fb-details"
-              className="text-xs font-semibold text-slate-700 dark:text-slate-200"
-            >
-              {mode === 'problem' ? 'What happened vs. what you expected' : 'Details & Suggestions'}{' '}
-              <span className="text-[#C23B2B] dark:text-[#FB8072]">*</span>
-            </label>
-            <textarea
-              id="uvora-fb-details"
-              rows={4}
-              maxLength={2000}
-              value={details}
-              onChange={(e) => {
-                setDetails(e.target.value);
-                if (validationError) setValidationError(null);
-              }}
-              placeholder="Describe the suggestion or issue clearly…"
-              className="w-full p-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
-            />
-          </div>
-
-          {mode === 'problem' && (
             <div className="space-y-1.5">
-              <label
-                htmlFor="uvora-fb-steps"
-                className="text-xs font-semibold text-slate-700 dark:text-slate-200"
-              >
-                Steps to Reproduce (optional)
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="uvora-fb-details"
+                  className="text-xs font-semibold text-slate-700 dark:text-slate-200"
+                >
+                  {category === 'bug_report' ? 'What happened vs. what you expected' : 'Details'}{' '}
+                  <span className="text-[#C23B2B] dark:text-[#FB8072]">*</span>
+                </label>
+                <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                  {details.length} / 4000
+                </span>
+              </div>
               <textarea
-                id="uvora-fb-steps"
-                rows={3}
-                maxLength={1200}
-                value={steps}
-                onChange={(e) => setSteps(e.target.value)}
-                placeholder={'1. Open ...\n2. Tap ...\n3. Observe ...'}
+                id="uvora-fb-details"
+                rows={4}
+                maxLength={4000}
+                aria-invalid={Boolean(fieldErrors.message)}
+                value={details}
+                onChange={(e) => {
+                  setDetails(e.target.value);
+                  if (fieldErrors.message) setFieldErrors((p) => ({ ...p, message: '' }));
+                }}
+                placeholder="Describe the issue or suggestion without pasting file contents, passwords, or private data."
                 className="w-full p-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
               />
+              {fieldErrors.message && (
+                <p className="text-xs text-[#C23B2B] dark:text-[#FB8072]" role="alert">
+                  {fieldErrors.message}
+                </p>
+              )}
             </div>
-          )}
 
-          <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={includeEnv}
-              onChange={(e) => setIncludeEnv(e.target.checked)}
-              className="mt-0.5 rounded border-slate-400"
-            />
-            <span>
-              Include non-personal display context in the draft (viewport size, theme, dock mode, and layout density). Disabled by default.
-            </span>
-          </label>
+            {category === 'bug_report' && (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="uvora-fb-steps"
+                  className="text-xs font-semibold text-slate-700 dark:text-slate-200"
+                >
+                  Steps to Reproduce <span className="font-normal text-slate-500">(optional)</span>
+                </label>
+                <textarea
+                  id="uvora-fb-steps"
+                  rows={3}
+                  maxLength={2000}
+                  value={steps}
+                  onChange={(e) => setSteps(e.target.value)}
+                  placeholder={'1. Open ...\n2. Select ...\n3. Observe ...'}
+                  className="w-full p-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
+                />
+              </div>
+            )}
 
-          {validationError && (
-            <p
-              role="alert"
-              className="rounded-[8px] p-3 border border-[#C23B2B]/35 bg-[#C23B2B]/10 text-xs font-medium text-[#C23B2B] dark:text-[#FB8072]"
-            >
-              {validationError}
-            </p>
-          )}
-
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <Button
-              variant="primary"
-              size="md"
-              onClick={handleCopyDraft}
-              aria-label="Copy formatted draft to clipboard"
-            >
-              {copyStatus === 'copied' ? (
-                <>
-                  <Check className="w-4 h-4" aria-hidden="true" />
-                  <span>Draft Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-4 h-4" aria-hidden="true" />
-                  <span>Copy Draft</span>
-                </>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="uvora-fb-email"
+                className="text-xs font-semibold text-slate-700 dark:text-slate-200"
+              >
+                Reply Email <span className="font-normal text-slate-500">(optional — only if you want a follow-up)</span>
+              </label>
+              <input
+                id="uvora-fb-email"
+                type="email"
+                maxLength={254}
+                autoComplete="email"
+                aria-invalid={Boolean(fieldErrors.replyEmail)}
+                value={replyEmail}
+                onChange={(e) => {
+                  setReplyEmail(e.target.value);
+                  if (fieldErrors.replyEmail) setFieldErrors((p) => ({ ...p, replyEmail: '' }));
+                }}
+                placeholder="you@domain.com"
+                className="w-full min-h-[44px] px-3.5 rounded-[8px] bg-[#F6F7F9] dark:bg-[#090B10] border border-slate-300 dark:border-white/15 text-sm text-[#0F141E] dark:text-[#F4F6F9] focus:outline-none focus:ring-2 focus:ring-[#6D28D9] dark:focus:ring-[#A78BFA]"
+              />
+              {fieldErrors.replyEmail && (
+                <p className="text-xs text-[#C23B2B] dark:text-[#FB8072]" role="alert">
+                  {fieldErrors.replyEmail}
+                </p>
               )}
-            </Button>
+            </div>
 
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={handleDownloadDraft}
-              aria-label="Download formatted draft as text file"
-            >
-              {downloadDone ? (
-                <>
-                  <Check className="w-4 h-4" aria-hidden="true" />
-                  <span>Downloaded .txt</span>
-                </>
-              ) : (
-                <>
-                  <Download className="w-4 h-4" aria-hidden="true" />
-                  <span>Download .txt</span>
-                </>
+            <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={includeBrowserContext}
+                onChange={(e) => setIncludeBrowserContext(e.target.checked)}
+                className="mt-0.5 rounded border-slate-400"
+              />
+              <span>
+                Include minimal browser context ({collectSafeBrowserContext()}). Never includes filenames, file contents, passwords, or browsing history.
+              </span>
+            </label>
+
+            {/* Truthful Status Region */}
+            <div aria-live="polite" className="space-y-2">
+              {!outcome && !submitting && (
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Status: Ready to submit.
+                </p>
               )}
-            </Button>
+              {submitting && (
+                <div className="rounded-[10px] border border-slate-300 dark:border-white/15 bg-white/60 dark:bg-white/[0.04] px-4 py-3 flex items-center gap-2.5 text-xs font-medium text-slate-700 dark:text-slate-200">
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                  <span>Submitting securely to /api/feedback…</span>
+                </div>
+              )}
+              {outcome?.status === 'accepted' && (
+                <div
+                  role="status"
+                  className="rounded-[10px] border border-[#0F766E]/35 dark:border-[#2DD4BF]/35 bg-[#0F766E]/[0.07] dark:bg-[#2DD4BF]/[0.08] p-4 space-y-1 text-xs text-[#0B3D38] dark:text-[#CCFBF1]"
+                >
+                  <p className="font-semibold flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      Accepted by delivery service{outcome.provider ? ` (${outcome.provider})` : ''}
+                      {outcome.duplicate ? ' — duplicate prevented' : ''}
+                    </span>
+                  </p>
+                  <p>
+                    Reference ID: <code className="font-mono">{outcome.requestId}</code>.{' '}
+                    {outcome.note}
+                  </p>
+                </div>
+              )}
+              {outcome?.status === 'unconfigured' && (
+                <div
+                  role="status"
+                  className="rounded-[10px] border border-[#B45309]/35 dark:border-[#FBBF24]/35 bg-[#B45309]/[0.06] dark:bg-[#FBBF24]/[0.07] p-4 space-y-1.5 text-xs text-[#78350F] dark:text-[#FDE68A]"
+                >
+                  <p className="font-semibold flex items-center gap-2">
+                    <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Delivery service awaiting operator configuration</span>
+                  </p>
+                  <p>{outcome.message}</p>
+                </div>
+              )}
+              {(outcome?.status === 'validation_error' ||
+                outcome?.status === 'rate_limited' ||
+                outcome?.status === 'failed') && (
+                <div
+                  role="alert"
+                  className="rounded-[10px] border border-[#C23B2B]/35 bg-[#C23B2B]/10 p-4 space-y-1 text-xs text-[#7F1D1D] dark:text-[#FECACA]"
+                >
+                  <p className="font-semibold flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      {outcome.status === 'rate_limited'
+                        ? 'Rate limited'
+                        : outcome.status === 'validation_error'
+                          ? 'Validation error'
+                          : 'Submission failed'}
+                    </span>
+                  </p>
+                  <p>{outcome.message}</p>
+                </div>
+              )}
+            </div>
 
-            <Button variant="ghost" size="md" onClick={handleReset}>
-              <RotateCcw className="w-4 h-4" aria-hidden="true" />
-              <span>Reset</span>
-            </Button>
-          </div>
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <Button type="submit" variant="primary" size="md" disabled={submitting}>
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    <span>Sending…</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4" aria-hidden="true" />
+                    <span>Submit Feedback</span>
+                  </>
+                )}
+              </Button>
+              <Button type="button" variant="secondary" size="md" onClick={handleCopyDraft}>
+                {copyStatus === 'copied' ? (
+                  <>
+                    <Check className="w-4 h-4" aria-hidden="true" />
+                    <span>Draft Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4" aria-hidden="true" />
+                    <span>Copy Draft</span>
+                  </>
+                )}
+              </Button>
+              <Button type="button" variant="secondary" size="md" onClick={handleDownloadDraft}>
+                {downloadDone ? (
+                  <>
+                    <Check className="w-4 h-4" aria-hidden="true" />
+                    <span>Downloaded .txt</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4" aria-hidden="true" />
+                    <span>Download .txt</span>
+                  </>
+                )}
+              </Button>
+              <Button type="button" variant="ghost" size="md" onClick={handleReset}>
+                <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                <span>Reset</span>
+              </Button>
+            </div>
 
-          {copyStatus === 'failed' && (
-            <div className="rounded-[8px] p-3.5 border border-[#B45309]/35 bg-[#B45309]/10">
-              <p className="text-xs font-medium text-[#92400E] dark:text-[#FBBF24]">
-                Clipboard access was blocked by your browser. Select and copy the draft manually, or use Download .txt.
+            {copyStatus === 'failed' && (
+              <p className="text-xs text-[#92400E] dark:text-[#FBBF24]">
+                Clipboard access was blocked. Copy from the preview panel or use Download .txt.
               </p>
-            </div>
-          )}
+            )}
+          </form>
         </section>
 
         <aside className="lg:col-span-5 space-y-3 lg:sticky lg:top-20 lg:self-start">
           <div className="rounded-[16px] surface-flat p-5 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="uv-spec-label text-[#525D70] dark:text-[#94A3B8]">
-                Live Plain-Text Preview
-              </h2>
-              <span className="text-[11px] font-mono text-[#525D70] dark:text-[#94A3B8]">
-                {isValid ? 'Ready' : 'Draft'}
-              </span>
-            </div>
+            <h2 className="uv-spec-label text-[#525D70] dark:text-[#94A3B8]">
+              Plain-Text Report Preview
+            </h2>
             <textarea
               readOnly
               aria-label="Formatted feedback draft preview"
-              rows={16}
+              rows={15}
               value={formattedDraft}
               onFocus={(e) => e.currentTarget.select()}
               className="w-full p-3.5 rounded-[12px] bg-white/55 dark:bg-[#05070C]/60 border border-[#0B1120]/10 dark:border-white/10 font-mono text-xs text-[#0B1120] dark:text-[#E2E8F0] leading-relaxed"

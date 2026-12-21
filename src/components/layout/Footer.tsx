@@ -101,7 +101,10 @@ export function Footer() {
                 Help Centre
               </Link>
               <Link to="/contact" className={linkClass}>
-                Contact &amp; Feedback
+                Contact Us
+              </Link>
+              <Link to="/feedback" className={linkClass}>
+                Feedback &amp; Bugs
               </Link>
               <Link to="/editorial-policy" className={linkClass}>
                 Editorial Policy

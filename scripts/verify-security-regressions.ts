@@ -171,9 +171,65 @@ check(
 // 7. P1: Security headers (CSP + X-Frame-Options) and zero inline executable scripts in index.html
 const headersSrc = readText('public/_headers');
 check(headersSrc.includes('Content-Security-Policy:'), 'P1 Headers: CSP header is configured');
-check(headersSrc.includes("script-src 'self'"), 'P1 Headers: script-src allows only self without unsafe-inline');
-check(headersSrc.includes("frame-ancestors 'self'"), 'P1 Headers: frame-ancestors protects against clickjacking');
+const cspMatch = headersSrc.match(/^\s*Content-Security-Policy:\s*(.+)$/m);
+const cspDirectives = new Map<string, string[]>();
+if (cspMatch) {
+  for (const part of cspMatch[1].split(';')) {
+    const tokens = part.trim().split(/\s+/).filter(Boolean);
+    if (tokens.length > 0) {
+      cspDirectives.set(tokens[0], tokens.slice(1));
+    }
+  }
+}
+const scriptSrc = cspDirectives.get('script-src') ?? [];
+const connectSrc = cspDirectives.get('connect-src') ?? [];
+check(
+  scriptSrc.length === 2 &&
+    scriptSrc.includes("'self'") &&
+    scriptSrc.includes('https://static.cloudflareinsights.com'),
+  'P1 Headers: script-src allows only self and https://static.cloudflareinsights.com'
+);
+check(
+  !scriptSrc.includes("'unsafe-inline'") &&
+    !scriptSrc.includes("'unsafe-eval'") &&
+    !scriptSrc.some((t) => t.includes('*')),
+  'P1 Headers: script-src excludes unsafe-inline, unsafe-eval, and wildcards'
+);
+check(
+  connectSrc.length === 4 &&
+    connectSrc.includes("'self'") &&
+    connectSrc.includes('blob:') &&
+    connectSrc.includes('data:') &&
+    connectSrc.includes('https://cloudflareinsights.com'),
+  'P1 Headers: connect-src allows only self, blob:, data:, and https://cloudflareinsights.com'
+);
+check(!connectSrc.some((t) => t.includes('*')), 'P1 Headers: connect-src excludes wildcards');
+check(
+  (cspDirectives.get('default-src') ?? []).join(' ') === "'self'" &&
+    (cspDirectives.get('style-src') ?? []).join(' ') === "'self' 'unsafe-inline' https://fonts.googleapis.com" &&
+    (cspDirectives.get('font-src') ?? []).join(' ') === "'self' data: https://fonts.gstatic.com" &&
+    (cspDirectives.get('img-src') ?? []).join(' ') === "'self' data: blob:" &&
+    (cspDirectives.get('worker-src') ?? []).join(' ') === "'self' blob:" &&
+    (cspDirectives.get('object-src') ?? []).join(' ') === "'none'" &&
+    (cspDirectives.get('base-uri') ?? []).join(' ') === "'self'" &&
+    (cspDirectives.get('form-action') ?? []).join(' ') === "'self'" &&
+    (cspDirectives.get('frame-ancestors') ?? []).join(' ') === "'self'",
+  'P1 Headers: all existing CSP restrictions remain intact'
+);
 check(headersSrc.includes('X-Frame-Options: SAMEORIGIN'), 'P1 Headers: X-Frame-Options header is configured');
+check(headersSrc.includes('X-Content-Type-Options: nosniff'), 'P1 Headers: X-Content-Type-Options header is configured');
+check(
+  headersSrc.includes('Referrer-Policy: strict-origin-when-cross-origin'),
+  'P1 Headers: Referrer-Policy header is configured'
+);
+check(
+  headersSrc.includes('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()'),
+  'P1 Headers: Permissions-Policy header is configured'
+);
+check(
+  headersSrc.includes('Strict-Transport-Security: max-age=31536000; includeSubDomains'),
+  'P1 Headers: HSTS header is configured'
+);
 
 const indexHtml = readText('index.html');
 const inlineScripts = [...indexHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter((m) => {
@@ -184,6 +240,31 @@ const inlineScripts = [...indexHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/scri
 check(inlineScripts.length === 0, 'P1 CSP: index.html has zero inline executable <script> tags');
 check(indexHtml.includes('<script src="/theme-init.js"></script>'), 'P1 CSP: index.html loads external /theme-init.js');
 check(fs.existsSync(path.resolve(ROOT, 'public/theme-init.js')), 'P1 CSP: public/theme-init.js exists');
+
+// Guard against duplicate manual Cloudflare Web Analytics beacon and unused token placeholders
+const mainTsx = readText('src/main.tsx');
+const appTsx = readText('src/App.tsx');
+const envExample = readText('.env.example');
+const analyticsSrc = readText('src/lib/analytics/uvoraAnalytics.ts');
+for (const [label, src] of [
+  ['index.html', indexHtml],
+  ['src/main.tsx', mainTsx],
+  ['src/App.tsx', appTsx],
+] as const) {
+  check(
+    !src.includes('cloudflareinsights') && !src.includes('beacon.min.js') && !src.includes('data-cf-beacon'),
+    `P1 Analytics: ${label} does not hardcode a duplicate Cloudflare Web Analytics beacon`
+  );
+}
+check(
+  !envExample.includes('VITE_CF_WEB_ANALYTICS_TOKEN'),
+  'P1 Analytics: .env.example removes unused VITE_CF_WEB_ANALYTICS_TOKEN'
+);
+check(
+  !analyticsSrc.includes('getCloudflareAnalyticsToken') &&
+    !analyticsSrc.includes('VITE_CF_WEB_ANALYTICS_TOKEN'),
+  'P1 Analytics: uvoraAnalytics.ts removes unused token helper and reference'
+);
 
 // 8. P2: Valid PWA PNG icons & manifest
 const expectedIcons: Array<{ path: string; width: number; height: number }> = [
