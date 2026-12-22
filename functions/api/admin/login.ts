@@ -57,9 +57,6 @@ export async function handleAdminLoginRequest(context: AdminLoginContext): Promi
   }
 
   const password = bodyObj.password;
-  if (password.length === 0 || password.length > 512) {
-    return adminError(401, 'INVALID_CREDENTIALS', 'Invalid administrator password.');
-  }
 
   try {
     const attemptKey = await deriveLoginAttemptKey(request, env.ADMIN_SESSION_SECRET);
@@ -71,6 +68,10 @@ export async function handleAdminLoginRequest(context: AdminLoginContext): Promi
         `Too many failed attempts. Please wait ${throttle.retryAfterSec} seconds before trying again.`,
         { 'Retry-After': String(throttle.retryAfterSec) }
       );
+    }
+
+    if (password.length === 0 || password.length > 512) {
+      return adminError(401, 'INVALID_CREDENTIALS', 'Invalid administrator password.');
     }
 
     const valid = await verifyAdminPassword(password, env.ADMIN_PASSWORD_HASH, env.ADMIN_LOGIN_PEPPER);

@@ -444,24 +444,21 @@ export async function addSubmissionNote(
   noteText: string,
   nowIso = new Date().toISOString()
 ): Promise<SubmissionNote | null> {
-  const exists = await db
-    .prepare('SELECT id FROM submissions WHERE id = ?')
-    .bind(submissionId)
-    .first<{ id: string }>();
-  if (!exists) return null;
-
   const id = `uvn_${crypto.randomUUID()}`;
-  await db.batch([
+  const results = await db.batch([
     db
       .prepare(
         `INSERT INTO submission_notes (id, submission_id, note, created_at)
-         VALUES (?, ?, ?, ?)`
+         SELECT ?, ?, ?, ?
+         WHERE EXISTS (SELECT 1 FROM submissions WHERE id = ?)`
       )
-      .bind(id, submissionId, noteText, nowIso),
+      .bind(id, submissionId, noteText, nowIso, submissionId),
     db
-      .prepare('UPDATE submissions SET updated_at = ? WHERE id = ?')
-      .bind(nowIso, submissionId),
+      .prepare('UPDATE submissions SET updated_at = ? WHERE id = ? AND EXISTS (SELECT 1 FROM submission_notes WHERE id = ?)')
+      .bind(nowIso, submissionId, id),
   ]);
+
+  if ((results[0]?.meta?.changes ?? 0) === 0) return null;
 
   return {
     id,

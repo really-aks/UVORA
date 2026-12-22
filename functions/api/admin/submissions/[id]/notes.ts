@@ -59,7 +59,12 @@ export async function handleAdminNoteCreateRequest(
     return adminError(422, 'VALIDATION_ERROR', 'Invalid note payload.');
   }
 
-  const rawNote = (parsed.body as Record<string, unknown>).note;
+  const noteBody = parsed.body as Record<string, unknown>;
+  const noteKeys = Object.keys(noteBody);
+  if (noteKeys.length !== 1 || noteKeys[0] !== 'note') {
+    return adminError(422, 'VALIDATION_ERROR', 'Invalid note payload.');
+  }
+  const rawNote = noteBody.note;
   if (typeof rawNote !== 'string') {
     return adminError(422, 'VALIDATION_ERROR', 'Note text is required.');
   }

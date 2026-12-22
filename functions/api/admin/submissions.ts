@@ -64,8 +64,12 @@ export async function handleAdminSubmissionsListRequest(
 
   let limit = DEFAULT_PAGE_LIMIT;
   if (rawLimit !== null && rawLimit.trim() !== '') {
-    const parsed = Number.parseInt(rawLimit, 10);
-    if (!Number.isFinite(parsed) || parsed < 1) {
+    const trimmedLimit = rawLimit.trim();
+    if (!/^[1-9]\d*$/.test(trimmedLimit)) {
+      return adminError(400, 'INVALID_FILTER', 'Invalid pagination limit.');
+    }
+    const parsed = Number.parseInt(trimmedLimit, 10);
+    if (!Number.isSafeInteger(parsed) || parsed < 1) {
       return adminError(400, 'INVALID_FILTER', 'Invalid pagination limit.');
     }
     limit = Math.min(parsed, MAX_PAGE_LIMIT);

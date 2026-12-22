@@ -30,9 +30,12 @@ import {
   checkD1LoginThrottle,
   deriveLoginAttemptKey,
   escapeSqlLikePattern,
+  readAdminJson,
   recordD1LoginFailure,
   sha256Hex,
+  verifyAdminMutationOrigin,
 } from '../functions/lib/adminSecurity';
+import { resolveRouteMetadata } from '../src/lib/seo/routeMetadata';
 import {
   ADMIN_SESSION_COOKIE_NAME,
   ADMIN_SESSION_TTL_MS,
@@ -824,6 +827,114 @@ async function run(): Promise<void> {
 
     const sitemap = readFileSync(resolve('public/sitemap.xml'), 'utf8');
     assert.ok(!sitemap.includes('/admin'), 'sitemap.xml must exclude /admin');
+  });
+
+  // 13. Hardening regression checks (API headers, streaming body cap, Content-Type, strict params/keys, canonical privacy)
+  await checkAsync('Hardened headers, streaming body cap, strict media type, params, keys, origin norm & canonical privacy', async () => {
+    const { token } = await createAdminSession(db);
+    const cookie = `${ADMIN_SESSION_COOKIE_NAME}=${token}`;
+
+    // Strict defense-in-depth headers on admin JSON responses
+    const listRes = await handleAdminSubmissionsListRequest({
+      request: makeAdminRequest('/api/admin/submissions', { method: 'GET', cookie }),
+      env: baseEnv,
+    });
+    assert.equal(listRes.status, 200);
+    assert.equal(listRes.headers.get('cross-origin-resource-policy'), 'same-origin');
+    assert.equal(listRes.headers.get('x-frame-options'), 'DENY');
+    assert.equal(listRes.headers.get('content-security-policy'), "default-src 'none'; frame-ancestors 'none'");
+
+    // Malformed pagination limit must return 400
+    for (const badLimit of ['10abc', '1.5', '0', '-5']) {
+      const badRes = await handleAdminSubmissionsListRequest({
+        request: makeAdminRequest(`/api/admin/submissions?limit=${encodeURIComponent(badLimit)}`, {
+          method: 'GET',
+          cookie,
+        }),
+        env: baseEnv,
+      });
+      assert.equal(badRes.status, 400, `limit=${badLimit} must return 400`);
+    }
+
+    // Spoofed Content-Type must be rejected with 415
+    const spoofedCtReq = new Request('https://uvora.example/api/admin/login', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://uvora.example',
+        [ADMIN_CSRF_HEADER]: ADMIN_CSRF_VALUE,
+        'Content-Type': 'text/plain; note=application/json',
+      },
+      body: JSON.stringify({ password: 'test' }),
+    });
+    const spoofedCt = await readAdminJson(spoofedCtReq, 2048);
+    assert.equal(spoofedCt.ok, false);
+    if (!spoofedCt.ok) assert.equal(spoofedCt.status, 415);
+
+    // Oversized streaming body without Content-Length (and spoofed Content-Length) cancels immediately with 413
+    let chunksPulled = 0;
+    const largeStream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        chunksPulled += 1;
+        controller.enqueue(new Uint8Array(1024).fill(97));
+        if (chunksPulled >= 20) controller.close();
+      },
+    });
+    const streamReq = new Request('https://uvora.example/api/admin/login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': '10',
+      },
+      body: largeStream,
+      duplex: 'half',
+    } as RequestInit);
+    const streamRes = await readAdminJson(streamReq, 2048);
+    assert.equal(streamRes.ok, false);
+    if (!streamRes.ok) assert.equal(streamRes.status, 413);
+    assert.ok(chunksPulled <= 5, `expected early stream abort, pulled ${chunksPulled} chunks`);
+
+    // ALLOWED_ORIGINS trailing slash normalization
+    const normReq = new Request('https://uvora.example/api/admin/logout', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://admin-alt.example',
+        [ADMIN_CSRF_HEADER]: ADMIN_CSRF_VALUE,
+      },
+    });
+    const normCheck = verifyAdminMutationOrigin(normReq, {
+      ...baseEnv,
+      ALLOWED_ORIGINS: 'https://admin-alt.example/',
+    });
+    assert.equal(normCheck.ok, true);
+
+    // Extra unexpected keys rejected on PATCH /status and POST /notes
+    const existingSubId = 'uvc_11111111-1111-4111-8111-111111111111';
+    const extraStatusRes = await handleAdminStatusUpdateRequest({
+      request: makeAdminRequest(`/api/admin/submissions/${existingSubId}/status`, {
+        method: 'PATCH',
+        cookie,
+        body: { status: 'resolved', unexpected: true },
+      }),
+      env: baseEnv,
+      params: { id: existingSubId },
+    });
+    assert.equal(extraStatusRes.status, 422);
+
+    const extraNoteRes = await handleAdminNoteCreateRequest({
+      request: makeAdminRequest(`/api/admin/submissions/${existingSubId}/notes`, {
+        method: 'POST',
+        cookie,
+        body: { note: 'hello', extra: 'nope' },
+      }),
+      env: baseEnv,
+      params: { id: existingSubId },
+    });
+    assert.equal(extraNoteRes.status, 422);
+
+    // Private submission IDs must NOT appear in canonical metadata
+    const detailMeta = resolveRouteMetadata(`/admin/submissions/${existingSubId}`, '', []);
+    assert.equal(detailMeta.canonicalPath, '/admin');
+    assert.equal(detailMeta.robots, 'noindex, nofollow');
   });
 
   sqlite.close();

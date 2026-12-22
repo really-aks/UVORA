@@ -28,6 +28,9 @@ export function buildAdminJsonHeaders(extra: Record<string, string> = {}): Recor
     'Cache-Control': 'no-store, private',
     Pragma: 'no-cache',
     'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
     'X-Robots-Tag': 'noindex, nofollow',
     'Referrer-Policy': 'same-origin',
     ...extra,
@@ -138,8 +141,16 @@ export function verifyAdminMutationOrigin(
 
   const allowedOrigins = (env.ALLOWED_ORIGINS || '')
     .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+    .map((s) => {
+      const trimmed = s.trim();
+      if (!trimmed) return null;
+      try {
+        return new URL(trimmed).origin;
+      } catch {
+        return null;
+      }
+    })
+    .filter((s): s is string => Boolean(s));
 
   if (suppliedOrigin !== reqOrigin && !allowedOrigins.includes(suppliedOrigin)) {
     return { ok: false, code: 'ORIGIN_DENIED', message: 'Cross-origin request denied.' };
@@ -164,8 +175,8 @@ export async function readAdminJson(
   | { ok: true; body: unknown }
   | { ok: false; status: number; code: string; message: string }
 > {
-  const ct = (request.headers.get('content-type') || '').toLowerCase();
-  if (!ct.includes('application/json')) {
+  const mediaType = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (mediaType !== 'application/json') {
     return {
       ok: false,
       status: 415,
@@ -187,14 +198,48 @@ export async function readAdminJson(
     }
   }
 
-  const rawText = await request.text();
-  if (new TextEncoder().encode(rawText).byteLength > maxBytes) {
-    return {
-      ok: false,
-      status: 413,
-      code: 'PAYLOAD_TOO_LARGE',
-      message: 'Request body exceeds the allowed size limit.',
-    };
+  let rawText: string;
+  if (request.body) {
+    const reader = request.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+        totalBytes += value.byteLength;
+        if (totalBytes > maxBytes) {
+          await reader.cancel().catch(() => undefined);
+          return {
+            ok: false,
+            status: 413,
+            code: 'PAYLOAD_TOO_LARGE',
+            message: 'Request body exceeds the allowed size limit.',
+          };
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const merged = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      merged.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    rawText = new TextDecoder().decode(merged);
+  } else {
+    rawText = await request.text();
+    if (new TextEncoder().encode(rawText).byteLength > maxBytes) {
+      return {
+        ok: false,
+        status: 413,
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Request body exceeds the allowed size limit.',
+      };
+    }
   }
 
   try {

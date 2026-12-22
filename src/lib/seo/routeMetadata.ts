@@ -147,7 +147,7 @@ export function resolveRouteMetadata(
     return {
       title: 'UVORA Admin',
       description: 'Private administration area for UVORA.',
-      canonicalPath: normalized,
+      canonicalPath: '/admin',
       ogType: 'website',
       ...baseImage,
       robots: 'noindex, nofollow',

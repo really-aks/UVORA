@@ -92,7 +92,7 @@ export type ValidationResult<T> =
   | { ok: false; code: 'VALIDATION_ERROR' | 'SPAM_DETECTED'; message: string; fields?: Record<string, string> };
 
 const EMAIL_RE = /^[^\s@<>()[\]\\,;:"']{1,64}@[A-Za-z0-9.-]{1,189}\.[A-Za-z]{2,24}$/;
-const SAFE_ROUTE_RE = /^\/[a-zA-Z0-9/_-]{0,120}$/;
+const SAFE_ROUTE_RE = /^\/(?!\/)[a-zA-Z0-9/_-]{0,120}$/;
 
 /** Strip ASCII control chars except newline/tab where allowed, and collapse CR/LF for headers. */
 export function sanitizeSingleLine(input: unknown, maxLen: number): string {
@@ -131,8 +131,8 @@ export function validateContactPayload(raw: unknown): ValidationResult<Validated
   }
   const obj = raw as Record<string, unknown>;
 
-  // Honeypot check: real browsers leave this hidden field empty.
-  if (typeof obj.website === 'string' && obj.website.trim().length > 0) {
+  // Honeypot check: real browsers leave this hidden field empty (or omit it).
+  if (obj.website !== undefined && obj.website !== null && (typeof obj.website !== 'string' || obj.website.trim().length > 0)) {
     return { ok: false, code: 'SPAM_DETECTED', message: 'Submission rejected by spam protection.' };
   }
 
@@ -189,7 +189,7 @@ export function validateFeedbackPayload(raw: unknown): ValidationResult<Validate
   }
   const obj = raw as Record<string, unknown>;
 
-  if (typeof obj.website === 'string' && obj.website.trim().length > 0) {
+  if (obj.website !== undefined && obj.website !== null && (typeof obj.website !== 'string' || obj.website.trim().length > 0)) {
     return { ok: false, code: 'SPAM_DETECTED', message: 'Submission rejected by spam protection.' };
   }
 
@@ -279,8 +279,16 @@ export function checkAllowedOrigin(request: Request, env: SubmissionEnv): {
 
   const configured = (env.ALLOWED_ORIGINS || '')
     .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+    .map((s) => {
+      const trimmed = s.trim();
+      if (!trimmed) return null;
+      try {
+        return new URL(trimmed).origin;
+      } catch {
+        return null;
+      }
+    })
+    .filter((s): s is string => Boolean(s));
   if (configured.includes(originUrl.origin)) {
     return { allowed: true, allowOriginHeader: originUrl.origin };
   }
@@ -486,8 +494,8 @@ export async function readBoundedJson(request: Request): Promise<
   | { ok: true; body: unknown }
   | { ok: false; status: number; code: 'INVALID_CONTENT_TYPE' | 'PAYLOAD_TOO_LARGE' | 'INVALID_JSON'; message: string }
 > {
-  const ct = (request.headers.get('content-type') || '').toLowerCase();
-  if (!ct.includes('application/json')) {
+  const mediaType = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (mediaType !== 'application/json') {
     return {
       ok: false,
       status: 415,
@@ -509,14 +517,48 @@ export async function readBoundedJson(request: Request): Promise<
     }
   }
 
-  const rawText = await request.text();
-  if (new TextEncoder().encode(rawText).byteLength > MAX_REQUEST_BYTES) {
-    return {
-      ok: false,
-      status: 413,
-      code: 'PAYLOAD_TOO_LARGE',
-      message: 'Submission exceeds the 16 KB size limit.',
-    };
+  let rawText: string;
+  if (request.body) {
+    const reader = request.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_REQUEST_BYTES) {
+          await reader.cancel().catch(() => undefined);
+          return {
+            ok: false,
+            status: 413,
+            code: 'PAYLOAD_TOO_LARGE',
+            message: 'Submission exceeds the 16 KB size limit.',
+          };
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const merged = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      merged.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    rawText = new TextDecoder().decode(merged);
+  } else {
+    rawText = await request.text();
+    if (new TextEncoder().encode(rawText).byteLength > MAX_REQUEST_BYTES) {
+      return {
+        ok: false,
+        status: 413,
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Submission exceeds the 16 KB size limit.',
+      };
+    }
   }
 
   try {

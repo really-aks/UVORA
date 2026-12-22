@@ -58,7 +58,12 @@ export async function handleAdminStatusUpdateRequest(
     return adminError(422, 'VALIDATION_ERROR', 'Invalid status payload.');
   }
 
-  const rawStatus = (parsed.body as Record<string, unknown>).status;
+  const statusBody = parsed.body as Record<string, unknown>;
+  const statusKeys = Object.keys(statusBody);
+  if (statusKeys.length !== 1 || statusKeys[0] !== 'status') {
+    return adminError(422, 'VALIDATION_ERROR', 'Invalid status payload.');
+  }
+  const rawStatus = statusBody.status;
   if (typeof rawStatus !== 'string' || !SUBMISSION_STATUSES.includes(rawStatus as SubmissionStatus)) {
     return adminError(
       422,

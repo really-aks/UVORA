@@ -254,7 +254,6 @@ export async function handleContactRequest(
           code: 'EMAIL_NOT_CONFIGURED',
           message:
             'Server email delivery is not configured yet. Your message has been kept below so you can copy or download it.',
-          missingKeys: delivery.missingKeys,
           requestId,
         }),
         { status: 503, headers }

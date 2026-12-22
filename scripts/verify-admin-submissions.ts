@@ -951,6 +951,137 @@ async function run(): Promise<void> {
     assert.equal(nowBoundBody.duplicate, undefined);
   });
 
+  await checkAsync('Public 503 omits env var names, routePath rejects //, honeypot rejects non-strings, and atomic note rejects missing IDs', async () => {
+    // 1. Unconfigured 503 must not disclose server environment variable names
+    const uncfgContact = await handleContactRequest({
+      request: makePublicPost(
+        '/api/contact',
+        {
+          category: 'general',
+          name: 'Test',
+          email: 't@example.invalid',
+          subject: 'No secrets',
+          message: 'Testing unconfigured 503 response body cleanliness.',
+          routePath: '/contact',
+          idempotencyKey: 'c_uncfg_1',
+          website: '',
+        },
+        '192.0.2.70'
+      ),
+      env: {},
+    });
+    assert.equal(uncfgContact.status, 503);
+    const uncfgText = await uncfgContact.text();
+    for (const key of ['EMAIL_PROVIDER', 'RESEND_API_KEY', 'BREVO_API_KEY', 'CONTACT_FROM_EMAIL', 'CONTACT_RECIPIENT_EMAIL', 'missingKeys']) {
+      assert.ok(!uncfgText.includes(key), `contact 503 leaked ${key}`);
+    }
+
+    const uncfgFeedback = await handleFeedbackRequest({
+      request: makePublicPost(
+        '/api/feedback',
+        {
+          category: 'bug_report',
+          summary: 'No secrets',
+          message: 'Testing feedback unconfigured 503 cleanliness.',
+          routePath: '/feedback',
+          idempotencyKey: 'f_uncfg_1',
+          website: '',
+        },
+        '192.0.2.71'
+      ),
+      env: {},
+    });
+    assert.equal(uncfgFeedback.status, 503);
+    const uncfgFbText = await uncfgFeedback.text();
+    assert.ok(!uncfgFbText.includes('missingKeys'));
+
+    // 2. Non-string honeypot rejected as spam (400)
+    const spamRes = await handleContactRequest({
+      request: makePublicPost(
+        '/api/contact',
+        {
+          category: 'general',
+          name: 'Bot',
+          email: 'bot@example.invalid',
+          subject: 'Spam',
+          message: 'Testing non-string honeypot rejection path.',
+          routePath: '/contact',
+          idempotencyKey: 'c_spam_1',
+          website: ['http://spam.invalid'],
+        },
+        '192.0.2.72'
+      ),
+      env: { UVORA_DB: db },
+    });
+    assert.equal(spamRes.status, 400);
+
+    // 3. Protocol-relative routePath '//evil.com' sanitized to '/'
+    const protoRelRes = await handleContactRequest({
+      request: makePublicPost(
+        '/api/contact',
+        {
+          category: 'general',
+          name: 'Visitor',
+          email: 'visitor@example.invalid',
+          subject: 'Route check',
+          message: 'Checking protocol-relative routePath sanitization.',
+          routePath: '//evil.example/phish',
+          idempotencyKey: 'c_proto_rel_1',
+          website: '',
+        },
+        '192.0.2.73'
+      ),
+      env: { UVORA_DB: db },
+    });
+    assert.equal(protoRelRes.status, 200);
+    const protoRelBody = (await protoRelRes.json()) as { requestId: string };
+    const storedRow = sqlite
+      .prepare('SELECT source_path FROM submissions WHERE id = ?')
+      .get(protoRelBody.requestId) as { source_path: string };
+    assert.equal(storedRow.source_path, '/');
+
+    // 4. Streaming oversized payload rejected with 413 without buffering full payload
+    let pulled = 0;
+    const bigStream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1;
+        controller.enqueue(new Uint8Array(4096).fill(120));
+        if (pulled >= 20) controller.close();
+      },
+    });
+    const bigReq = new Request('https://uvora.example/api/contact', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://uvora.example',
+        'Content-Type': 'application/json',
+        'cf-connecting-ip': '192.0.2.74',
+      },
+      body: bigStream,
+      duplex: 'half',
+    } as RequestInit);
+    const bigRes = await handleContactRequest({ request: bigReq, env: { UVORA_DB: db } });
+    assert.equal(bigRes.status, 413);
+    assert.ok(pulled <= 6, `expected early cancel, pulled ${pulled} chunks`);
+
+    // 5. Atomic note creation returns 404 for nonexistent valid submission ID
+    const missingId = 'uvc_99999999-9999-4999-8999-999999999999';
+    const noteRes = await handleAdminNoteCreateRequest({
+      request: new Request(`https://uvora.example/api/admin/submissions/${missingId}/notes`, {
+        method: 'POST',
+        headers: {
+          Origin: 'https://uvora.example',
+          [ADMIN_CSRF_HEADER]: ADMIN_CSRF_VALUE,
+          'Content-Type': 'application/json',
+          Cookie: cookie,
+        },
+        body: JSON.stringify({ note: 'Should not insert for missing submission.' }),
+      }),
+      env: adminEnv,
+      params: { id: missingId },
+    });
+    assert.equal(noteRes.status, 404);
+  });
+
   sqlite.close();
   console.log(`PASS verify-admin-submissions: ${passed} submission & dashboard workflow checks passed (real node:sqlite + 0001_admin_v1.sql).`);
 }
