@@ -3,7 +3,11 @@ import {
   getContentDerivedSuggestions,
   runUnifiedSearch,
 } from '../lib/search/searchEngine';
-import { RECENT_SEARCHES_KEY } from '../lib/storage/settingsStorage';
+import {
+  RECENT_SEARCHES_KEY,
+  notifyRecentSearchesCleared,
+  subscribeRecentSearches,
+} from '../lib/storage/settingsStorage';
 import type {
   AsyncViewState,
   AvailabilityStatus,
@@ -40,12 +44,14 @@ export function loadRecentSearches(): string[] {
 }
 
 export function clearStoredRecentSearches(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.removeItem(RECENT_SEARCHES_KEY);
-  } catch {
-    // Ignore storage errors.
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem(RECENT_SEARCHES_KEY);
+    } catch {
+      // Ignore storage errors.
+    }
   }
+  notifyRecentSearchesCleared();
 }
 
 export interface UseUniversalSearchOptions {
@@ -81,6 +87,12 @@ export function useUniversalSearch(
   );
   const [isSearching, setIsSearching] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>(() => loadRecentSearches());
+
+  useEffect(() => {
+    return subscribeRecentSearches((next) => {
+      setRecentSearches(next);
+    });
+  }, []);
 
   useEffect(() => {
     const trimmed = query.trim();

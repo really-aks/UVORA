@@ -1,7 +1,5 @@
 import type { DiscoverCategory, EditorialAuthor } from '../../types/knowledge';
 
-export const KNOWLEDGE_VERIFIED_DATE = '2026-12-19';
-
 export const EDITORIAL_AUTHORS: Record<string, EditorialAuthor> = {
   'uvora-editorial': {
     id: 'uvora-editorial',

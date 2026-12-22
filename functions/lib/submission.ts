@@ -285,18 +285,85 @@ export function checkAllowedOrigin(request: Request, env: SubmissionEnv): {
   return { allowed: false, allowOriginHeader: null };
 }
 
-/** SHA-256 hex digest using Web Crypto (safe for opaque rate-limit keys without storing raw IPs). */
-export async function hashClientIdentifier(raw: string): Promise<string> {
+const IPV4_RE = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
+const IPV6_CANDIDATE_RE = /^[0-9a-fA-F:.]+$/;
+
+function isValidIpLiteral(value: string): boolean {
+  if (!value || value.length > 45) return false;
+  if (IPV4_RE.test(value)) return true;
+  if (!value.includes(':') || !IPV6_CANDIDATE_RE.test(value)) return false;
+  // Reject triple colons or more than one `::` compression marker.
+  if (value.includes(':::')) return false;
+  const doubleColonParts = value.split('::');
+  if (doubleColonParts.length > 2) return false;
+  // Validate embedded IPv4 tail if present (e.g. ::ffff:192.0.2.1).
+  if (value.includes('.')) {
+    const lastColon = value.lastIndexOf(':');
+    const tail = value.slice(lastColon + 1);
+    if (!IPV4_RE.test(tail)) return false;
+    const prefix = value.slice(0, lastColon);
+    const groups = prefix.split(':').filter(Boolean);
+    if (doubleColonParts.length === 1 && groups.length !== 6) return false;
+    if (doubleColonParts.length === 2 && groups.length > 6) return false;
+    return groups.every((g) => /^[0-9a-fA-F]{1,4}$/.test(g));
+  }
+  const groups = value.split(':').filter(Boolean);
+  if (doubleColonParts.length === 1 && groups.length !== 8) return false;
+  if (doubleColonParts.length === 2 && groups.length >= 8) return false;
+  return groups.every((g) => /^[0-9a-fA-F]{1,4}$/.test(g));
+}
+
+/**
+ * Extracts the client IP exclusively from Cloudflare's validated `cf-connecting-ip` header.
+ * Never blindly trusts client-supplied `x-forwarded-for`. Returns `'unknown'` if absent or invalid.
+ */
+export function getTrustedClientIp(request: Request): string {
+  const cfIp = (request.headers.get('cf-connecting-ip') || '').trim();
+  if (isValidIpLiteral(cfIp)) {
+    return cfIp.toLowerCase();
+  }
+  return 'unknown';
+}
+
+let ephemeralHmacKeyPromise: Promise<CryptoKey> | null = null;
+
+async function getEphemeralHmacKey(): Promise<CryptoKey> {
+  if (!ephemeralHmacKeyPromise) {
+    const secretBytes = new Uint8Array(32);
+    crypto.getRandomValues(secretBytes);
+    ephemeralHmacKeyPromise = crypto.subtle.importKey(
+      'raw',
+      secretBytes,
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign']
+    );
+  }
+  return ephemeralHmacKeyPromise;
+}
+
+/**
+ * Keyed HMAC-SHA-256 digest using a non-extractable ephemeral per-isolate random key in RAM.
+ * Prevents offline dictionary reversal of rate-limit buckets against IPv4 space without storing
+ * or logging raw IP addresses. Key rotates whenever a fresh Cloudflare isolate starts.
+ */
+export async function hashClientIdentifier(raw: string, keyOverride?: CryptoKey): Promise<string> {
+  const key = keyOverride ?? (await getEphemeralHmacKey());
   const bytes = new TextEncoder().encode(raw);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest))
-    .slice(0, 12)
+  const signature = await crypto.subtle.sign('HMAC', key, bytes);
+  return Array.from(new Uint8Array(signature))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
 }
 
+// Per-isolate in-memory guards. These do NOT share state across distributed Cloudflare edge
+// isolates and are NOT a substitute for Cloudflare edge WAF / rate-limiting rules.
 const rateBuckets = new Map<string, number[]>();
 const idempotencyCache = new Map<string, { expiresAt: number; requestId: string }>();
+
+export function resetClientHashKeyForTests(): void {
+  ephemeralHmacKeyPromise = null;
+}
 
 export function resetInMemoryGuardsForTests(): void {
   rateBuckets.clear();

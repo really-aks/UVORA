@@ -26,11 +26,15 @@ import {
   DISCOVER_CATEGORIES,
   DISCOVER_COLLECTIONS,
   DISCOVER_TOOLS,
-  KNOWLEDGE_VERIFIED_DATE,
   PRICING_MODEL_LABELS,
   getDiscoverCategory,
   getDiscoverToolBySlug,
 } from '../data/knowledge';
+import {
+  readDiscoverShortlist,
+  subscribeDiscoverShortlist,
+  writeDiscoverShortlist,
+} from '../lib/storage/settingsStorage';
 import type {
   AccountRequirement,
   DiscoverCategoryId,
@@ -39,7 +43,6 @@ import type {
   ProductPlatform,
 } from '../types/knowledge';
 
-const SHORTLIST_STORAGE_KEY = 'uvora_discover_shortlist_v1';
 const MAX_COMPARE = 3;
 
 type DiscoverSort = 'curated' | 'alpha' | 'verified';
@@ -55,19 +58,6 @@ const ALL_PLATFORMS: ProductPlatform[] = [
   'CLI',
   'API',
 ];
-
-function readShortlist(): string[] {
-  try {
-    const raw = window.localStorage.getItem(SHORTLIST_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.filter((item): item is string => typeof item === 'string')
-      : [];
-  } catch {
-    return [];
-  }
-}
 
 function getFreshnessInfo(isoDate: string): { label: string; fresh: boolean } {
   const parsed = Date.parse(isoDate);
@@ -109,7 +99,7 @@ export default function DiscoverPage() {
   const [sortBy, setSortBy] = useState<DiscoverSort>('curated');
   const [viewMode, setViewMode] = useState<DiscoverViewMode>('list');
   const [shortlist, setShortlist] = useState<string[]>(() =>
-    typeof window !== 'undefined' ? readShortlist() : []
+    typeof window !== 'undefined' ? readDiscoverShortlist() : []
   );
   const [compareSlugs, setCompareSlugs] = useState<string[]>(initialCompareSlugs);
   const [compareOpen, setCompareOpen] = useState<boolean>(initialCompareSlugs.length > 0);
@@ -143,17 +133,15 @@ export default function DiscoverPage() {
   }, [statusNote]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(SHORTLIST_STORAGE_KEY, JSON.stringify(shortlist));
-    } catch {
-      // Storage disabled or full
-    }
-  }, [shortlist]);
+    return subscribeDiscoverShortlist(setShortlist);
+  }, []);
 
   const toggleShortlist = (slug: string) => {
-    setShortlist((prev) =>
-      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]
-    );
+    setShortlist((prev) => {
+      const next = prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug];
+      writeDiscoverShortlist(next);
+      return next;
+    });
   };
 
   const toggleCompare = (slug: string) => {
@@ -319,7 +307,13 @@ export default function DiscoverPage() {
                 /
               </span>
               <span className="font-mono text-[11px] tabular-nums text-[#586071] dark:text-[#8D97A7]">
-                Verified {KNOWLEDGE_VERIFIED_DATE}
+                {(() => {
+                  const dates = Array.from(new Set(DISCOVER_TOOLS.map((t) => t.lastVerifiedAt))).sort();
+                  if (dates.length === 0) return 'Unverified';
+                  return dates.length === 1
+                    ? `Verified ${dates[0]}`
+                    : `Verified ${dates[0]}–${dates[dates.length - 1]}`;
+                })()}
               </span>
             </div>
             <h1 className="font-display text-[clamp(2rem,4vw,3.1rem)] font-bold tracking-[-0.032em] text-[#141821] dark:text-[#F2F4F7] leading-[1.06] text-balance">

@@ -23,41 +23,31 @@ import {
   getDiscoverToolBySlug,
 } from '../../data/knowledge';
 
-const SHORTLIST_STORAGE_KEY = 'uvora_discover_shortlist_v1';
-
-function readShortlist(): string[] {
-  try {
-    const raw = window.localStorage.getItem(SHORTLIST_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.filter((item): item is string => typeof item === 'string')
-      : [];
-  } catch {
-    return [];
-  }
-}
+import {
+  readDiscoverShortlist,
+  subscribeDiscoverShortlist,
+  writeDiscoverShortlist,
+} from '../../lib/storage/settingsStorage';
 
 export default function DiscoverToolDetailPage() {
   const { slug = '' } = useParams();
   const tool = getDiscoverToolBySlug(slug);
 
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(() => readDiscoverShortlist().includes(slug));
 
   useEffect(() => {
-    setSaved(readShortlist().includes(slug));
+    setSaved(readDiscoverShortlist().includes(slug));
+    return subscribeDiscoverShortlist((slugs) => {
+      setSaved(slugs.includes(slug));
+    });
   }, [slug]);
 
   const toggleSave = () => {
-    const current = readShortlist();
+    const current = readDiscoverShortlist();
     const next = current.includes(slug)
       ? current.filter((s) => s !== slug)
       : [...current, slug];
-    try {
-      window.localStorage.setItem(SHORTLIST_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Storage unavailable
-    }
+    writeDiscoverShortlist(next);
     setSaved(next.includes(slug));
   };
 

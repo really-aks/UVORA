@@ -11,6 +11,7 @@ import {
   checkAllowedOrigin,
   checkRateLimit,
   formatFeedbackPlainText,
+  getTrustedClientIp,
   hashClientIdentifier,
   lookupIdempotencyKey,
   readBoundedJson,
@@ -84,6 +85,22 @@ export async function handleFeedbackRequest(
     );
   }
 
+  // Enforce rate limiting BEFORE idempotency lookup so floods carrying previously seen keys
+  // still receive 429. Note: rate buckets are per-isolate RAM and supplement (not replace) edge WAF rules.
+  const rawIp = getTrustedClientIp(request);
+  const clientKey = `feedback:${await hashClientIdentifier(rawIp)}`;
+  const rate = checkRateLimit(clientKey);
+  if (!rate.allowed) {
+    return new Response(
+      JSON.stringify({
+        ok: false,
+        code: 'RATE_LIMITED',
+        message: `Too many requests. Please wait ${rate.retryAfterSec} seconds before trying again.`,
+      }),
+      { status: 429, headers: { ...headers, 'Retry-After': String(rate.retryAfterSec) } }
+    );
+  }
+
   const duplicateHit = lookupIdempotencyKey(validated.data.idempotencyKey);
   if (duplicateHit) {
     return new Response(
@@ -95,20 +112,6 @@ export async function handleFeedbackRequest(
         note: 'This feedback report was already accepted by the delivery service. Please avoid resending.',
       }),
       { status: 200, headers }
-    );
-  }
-
-  const rawIp = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || 'unknown';
-  const clientKey = `feedback:${await hashClientIdentifier(rawIp)}`;
-  const rate = checkRateLimit(clientKey);
-  if (!rate.allowed) {
-    return new Response(
-      JSON.stringify({
-        ok: false,
-        code: 'RATE_LIMITED',
-        message: `Too many requests. Please wait ${rate.retryAfterSec} seconds before trying again.`,
-      }),
-      { status: 429, headers: { ...headers, 'Retry-After': String(rate.retryAfterSec) } }
     );
   }
 

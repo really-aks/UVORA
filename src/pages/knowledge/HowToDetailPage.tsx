@@ -18,29 +18,26 @@ import {
   getHowToGuideBySlug,
 } from '../../data/knowledge';
 
-const PROGRESS_STORAGE_KEY = 'uvora_howto_progress_v1';
-
-type ProgressMap = Record<string, string[]>;
-
-function readProgress(): ProgressMap {
-  try {
-    const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as ProgressMap) : {};
-  } catch {
-    return {};
-  }
-}
+import {
+  readHowToProgress,
+  subscribeHowToProgress,
+  writeHowToProgress,
+} from '../../lib/storage/settingsStorage';
 
 export default function HowToDetailPage() {
   const { slug = '' } = useParams();
   const guide = getHowToGuideBySlug(slug);
-  const [completedSteps, setCompletedSteps] = useState<string[]>([]);
+  const [completedSteps, setCompletedSteps] = useState<string[]>(() => {
+    const map = readHowToProgress();
+    return Array.isArray(map[slug]) ? map[slug] : [];
+  });
 
   useEffect(() => {
-    const map = readProgress();
+    const map = readHowToProgress();
     setCompletedSteps(Array.isArray(map[slug]) ? map[slug] : []);
+    return subscribeHowToProgress((nextMap) => {
+      setCompletedSteps(Array.isArray(nextMap[slug]) ? nextMap[slug] : []);
+    });
   }, [slug]);
 
   const toggleStep = (stepId: string) => {
@@ -48,13 +45,9 @@ export default function HowToDetailPage() {
       const next = prev.includes(stepId)
         ? prev.filter((id) => id !== stepId)
         : [...prev, stepId];
-      try {
-        const all = readProgress();
-        all[slug] = next;
-        window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(all));
-      } catch {
-        // Storage unavailable
-      }
+      const all = readHowToProgress();
+      all[slug] = next;
+      writeHowToProgress(all);
       return next;
     });
   };

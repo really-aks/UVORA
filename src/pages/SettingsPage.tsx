@@ -22,24 +22,52 @@ import { useSettings } from '../app/providers/SettingsContext';
 import { Button } from '../components/ui/Button';
 import { PWAInstallButton } from '../components/ui/PWAInstallButton';
 import { SurfaceCard } from '../components/ui/SurfaceCard';
+import { CHUNK_RELOAD_STORAGE_KEY } from '../app/chunkRecovery';
 import { SEARCH_SCOPES } from '../data/platformData';
 import type { DockScrollMode } from '../hooks/useAdaptiveDockScroll';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { clearStoredRecentSearches } from '../hooks/useUniversalSearch';
 import { triggerTextDownload } from '../lib/files/downloadHelper';
 import {
+  clearReadingList,
+  notifyReadingListUpdated,
+  READING_LIST_STORAGE_KEY,
+} from '../lib/storage/readingListStorage';
+import {
   type AccentPreset,
+  DISCOVER_SHORTLIST_STORAGE_KEY,
+  HOWTO_PROGRESS_STORAGE_KEY,
   type InterfaceDensity,
+  RECENT_SEARCHES_KEY,
   type ReducedMotionPreference,
+  SETTINGS_STORAGE_KEY,
+  THEME_LEGACY_KEY,
   type TextScaleOption,
   type ThemePreference,
-  clearAllUvoraStorage,
+  type UvoraCacheMeasurement,
+  clearAllUvoraLocalData,
+  clearDiscoverShortlist,
+  clearHowToProgress,
+  clearUvoraAppShellCaches,
+  clearUvoraSessionStorage,
   createDefaultSettings,
+  measureUvoraAppShellCaches,
+  measureUvoraSessionStorage,
   measureUvoraStorage,
+  notifyDiscoverShortlistUpdated,
+  notifyHowToProgressUpdated,
+  removeUvoraStorageKey,
 } from '../lib/storage/settingsStorage';
+import {
+  clearStudioPrefs,
+  notifyStudioPrefsUpdated,
+  STUDIO_PREFS_STORAGE_KEY,
+} from '../lib/storage/studioPrefsStorage';
+import { LIBRARY_STORAGE_KEY } from '../lib/storage/libraryStorage';
 import {
   applyUvoraBackupPayload,
   buildUvoraBackupJson,
+  MAX_BACKUP_BYTES,
   parseUvoraBackupJson,
 } from '../lib/storage/workspaceAppsStorage';
 import type { CoreSpaceId } from '../types/content';
@@ -84,14 +112,23 @@ interface SearchableSettingItem {
 export default function SettingsPage() {
   const { category } = useParams<{ category?: string }>();
   const navigate = useNavigate();
-  const { settings, resolvedTheme, updateSetting, resetSettings } = useSettings();
+  const {
+    settings,
+    resolvedTheme,
+    updateSetting,
+    resetSettings,
+    clearSettingsWithoutPersist,
+    clearThemeKeyWithoutPersist,
+    reloadSettingsFromStorage,
+  } = useSettings();
   const {
     recentFiles,
     clearHistory,
     clearSavedLibrary,
     clearWorkspaceFiles,
     resetLessonProgress,
-    resetAllLibraryData,
+    clearLibraryWithoutPersist,
+    reloadLibraryFromStorage,
   } = useLibrary();
 
   const initialSection: SettingsSectionId =
@@ -99,9 +136,20 @@ export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState<SettingsSectionId>(initialSection);
   const [settingsQuery, setSettingsQuery] = useState('');
   const [storageReport, setStorageReport] = useState(() => measureUvoraStorage());
+  const [sessionStorageReport, setSessionStorageReport] = useState(() =>
+    measureUvoraSessionStorage()
+  );
+  const [cacheReport, setCacheReport] = useState<UvoraCacheMeasurement>({
+    supported: typeof window !== 'undefined' && typeof window.caches !== 'undefined',
+    names: [],
+    count: 0,
+  });
+  const [isClearingCache, setIsClearingCache] = useState(false);
+  const [confirmClearCache, setConfirmClearCache] = useState(false);
+  const [cacheStatusMessage, setCacheStatusMessage] = useState<string | null>(null);
+  const [cacheStatusError, setCacheStatusError] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [backupError, setBackupError] = useState<string | null>(null);
-  const [needsReloadAfterRestore, setNeedsReloadAfterRestore] = useState(false);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const backupFileInputRef = useRef<HTMLInputElement | null>(null);
   const isOnline = useOnlineStatus();
@@ -113,11 +161,23 @@ export default function SettingsPage() {
 
   const refreshStorage = useCallback(() => {
     setStorageReport(measureUvoraStorage());
+    setSessionStorageReport(measureUvoraSessionStorage());
+  }, []);
+
+  const refreshCaches = useCallback(async () => {
+    const measurement = await measureUvoraAppShellCaches();
+    setCacheReport(measurement);
   }, []);
 
   useEffect(() => {
     refreshStorage();
   }, [settings, activeSection, recentFiles.length, refreshStorage]);
+
+  useEffect(() => {
+    if (activeSection === 'privacy') {
+      void refreshCaches();
+    }
+  }, [activeSection, refreshCaches]);
 
   usePageContextualAction({
     id: 'settings-help-centre',
@@ -199,22 +259,47 @@ export default function SettingsPage() {
   const handleClearSingleKey = useCallback(
     (key: string, label: string) => {
       try {
-        window.localStorage.removeItem(key);
-        if (key === 'uvora_studio_prefs_v1') {
-          window.dispatchEvent(
-            new CustomEvent('uvora:studio-prefs-change', {
-              detail: { pinnedToolIds: [], recentTools: [] },
-            })
-          );
-        } else if (key === 'uvora_reading_list_v1') {
-          window.dispatchEvent(new CustomEvent('uvora:reading-list-change', { detail: [] }));
+        if (key === SETTINGS_STORAGE_KEY) {
+          clearSettingsWithoutPersist();
+        } else if (key === THEME_LEGACY_KEY) {
+          clearThemeKeyWithoutPersist();
+        } else if (key === LIBRARY_STORAGE_KEY) {
+          removeUvoraStorageKey(LIBRARY_STORAGE_KEY);
+          clearLibraryWithoutPersist();
+        } else if (key === STUDIO_PREFS_STORAGE_KEY) {
+          clearStudioPrefs();
+        } else if (key === READING_LIST_STORAGE_KEY) {
+          clearReadingList();
+        } else if (key === DISCOVER_SHORTLIST_STORAGE_KEY) {
+          clearDiscoverShortlist();
+        } else if (key === HOWTO_PROGRESS_STORAGE_KEY) {
+          clearHowToProgress();
+        } else if (key === RECENT_SEARCHES_KEY) {
+          clearStoredRecentSearches();
+        } else if (key === CHUNK_RELOAD_STORAGE_KEY) {
+          const res = clearUvoraSessionStorage();
+          if (!res.ok) {
+            announce(res.error ?? `Could not clear ${label} in this browsing mode.`);
+            return;
+          }
+        } else {
+          const removed = removeUvoraStorageKey(key);
+          if (!removed) {
+            announce(`Could not clear ${label} in this browsing mode.`);
+            return;
+          }
         }
         announce(`Cleared ${label}.`);
       } catch {
         announce(`Could not clear ${label} in this browsing mode.`);
       }
     },
-    [announce]
+    [
+      announce,
+      clearSettingsWithoutPersist,
+      clearThemeKeyWithoutPersist,
+      clearLibraryWithoutPersist,
+    ]
   );
 
   const handleResetPreferences = useCallback(() => {
@@ -223,15 +308,56 @@ export default function SettingsPage() {
   }, [resetSettings, announce]);
 
   const handleClearAllUvoraData = useCallback(() => {
-    clearAllUvoraStorage();
-    resetAllLibraryData();
-    resetSettings();
+    const result = clearAllUvoraLocalData();
+    clearLibraryWithoutPersist();
+    clearSettingsWithoutPersist();
+    clearStudioPrefs();
+    clearReadingList();
+    clearDiscoverShortlist();
+    clearHowToProgress();
     clearStoredRecentSearches();
     setConfirmClearAll(false);
     setBackupError(null);
-    setNeedsReloadAfterRestore(false);
-    announce('Cleared all UVORA local browser data (unrelated website data untouched).');
-  }, [resetAllLibraryData, resetSettings, announce]);
+    if (result.ok) {
+      announce(
+        'Cleared all UVORA localStorage and sessionStorage keys and reset in-memory views. Unrelated website data and the offline app-shell cache were left untouched.'
+      );
+    } else {
+      announce(
+        `Partially cleared UVORA local data (${result.errors.join(' ')}). Check browser privacy settings and try again.`
+      );
+    }
+  }, [clearLibraryWithoutPersist, clearSettingsWithoutPersist, announce]);
+
+  const handleClearAppShellCache = useCallback(async () => {
+    setIsClearingCache(true);
+    setCacheStatusMessage(null);
+    setCacheStatusError(false);
+    try {
+      const result = await clearUvoraAppShellCaches();
+      setConfirmClearCache(false);
+      await refreshCaches();
+      if (!result.supported) {
+        setCacheStatusError(true);
+        setCacheStatusMessage(
+          result.error ?? 'Cache Storage is not supported in this browsing context.'
+        );
+      } else if (!result.ok) {
+        setCacheStatusError(true);
+        setCacheStatusMessage(
+          result.error ?? 'Could not clear the UVORA app-shell cache in this browser.'
+        );
+      } else if (result.deletedCount === 0) {
+        setCacheStatusMessage('No UVORA app-shell caches were present to delete.');
+      } else {
+        setCacheStatusMessage(
+          `Deleted ${result.deletedCount} UVORA app-shell ${result.deletedCount === 1 ? 'cache' : 'caches'} (${result.deletedNames.join(', ')}). Offline access will be unavailable until you reload online. Unrelated caches were left untouched.`
+        );
+      }
+    } finally {
+      setIsClearingCache(false);
+    }
+  }, [refreshCaches]);
 
   const handleExportWorkspaceBackup = useCallback(() => {
     setBackupError(null);
@@ -247,7 +373,7 @@ export default function SettingsPage() {
       event.target.value = '';
       if (!file) return;
       setBackupError(null);
-      if (file.size > 5 * 1024 * 1024) {
+      if (file.size > MAX_BACKUP_BYTES) {
         setBackupError('Backup file exceeds the 5 MB safety limit.');
         return;
       }
@@ -263,15 +389,34 @@ export default function SettingsPage() {
           setBackupError(applied.error ?? 'Unable to restore backup into browser storage.');
           return;
         }
-        setNeedsReloadAfterRestore(true);
+        const restoredSet = new Set<string>(applied.restoredKeyNames);
+        if (restoredSet.has(SETTINGS_STORAGE_KEY)) {
+          reloadSettingsFromStorage();
+        }
+        if (restoredSet.has(LIBRARY_STORAGE_KEY)) {
+          reloadLibraryFromStorage();
+        }
+        if (restoredSet.has(STUDIO_PREFS_STORAGE_KEY)) {
+          notifyStudioPrefsUpdated();
+        }
+        if (restoredSet.has(READING_LIST_STORAGE_KEY)) {
+          notifyReadingListUpdated();
+        }
+        if (restoredSet.has(DISCOVER_SHORTLIST_STORAGE_KEY)) {
+          notifyDiscoverShortlistUpdated();
+        }
+        if (restoredSet.has(HOWTO_PROGRESS_STORAGE_KEY)) {
+          notifyHowToProgressUpdated();
+        }
+        refreshStorage();
         announce(
-          `Restored ${applied.restoredKeys} workspace data ${applied.restoredKeys === 1 ? 'store' : 'stores'} from ${file.name}. Reload to apply across all tabs.`
+          `Restored ${applied.restoredKeys} workspace data ${applied.restoredKeys === 1 ? 'store' : 'stores'} from ${file.name} and applied changes live.`
         );
       } catch {
         setBackupError('Could not read the selected backup file.');
       }
     },
-    [announce]
+    [announce, refreshStorage, reloadLibraryFromStorage, reloadSettingsFromStorage]
   );
 
   const renderThemeControl = () => (
@@ -613,7 +758,7 @@ export default function SettingsPage() {
           Portable Workspace Backup &amp; Restore
         </h3>
         <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-          Export your Preferences, Library bookmarks, Collections, Quick Notes, Focus Tasks, and Education Flashcards into one portable <code className="font-mono">.json</code> file—or restore a previous backup onto another browser without creating an account.
+          Export your Preferences, Library bookmarks and collections, Quick Notes, Focus Tasks, Education Flashcards, File Studio pins and recent tools, Knowledge reading list, Discover shortlist, and How-To progress into one portable <code className="font-mono">.json</code> file—or restore a backup live without creating an account. Saved file snapshots, session guards, and recent search queries are excluded.
         </p>
       </div>
       <input
@@ -637,12 +782,6 @@ export default function SettingsPage() {
           <Upload className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Restore from Backup</span>
         </Button>
-        {needsReloadAfterRestore && (
-          <Button variant="secondary" size="sm" onClick={() => window.location.reload()}>
-            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Reload Workspace Now</span>
-          </Button>
-        )}
       </div>
       {backupError && (
         <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
@@ -1194,6 +1333,37 @@ export default function SettingsPage() {
                           </div>
                         );
                       })}
+                      {sessionStorageReport.available &&
+                        sessionStorageReport.items.map((item) => (
+                          <div
+                            key={item.key}
+                            className="py-2.5 flex items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-medium text-[#0A1124] dark:text-white truncate">
+                                {item.label}
+                              </p>
+                              <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                                {item.key} · sessionStorage
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                                {item.present ? formatBytes(item.bytes) : 'Empty'}
+                              </span>
+                              {item.present && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleClearSingleKey(item.key, item.label)}
+                                  aria-label={`Clear ${item.label}`}
+                                  className="px-2 py-0.5 rounded-full text-[10.5px] font-medium border border-slate-900/12 dark:border-white/14 text-slate-600 dark:text-slate-300 hover:border-red-500/45 hover:text-red-600 dark:hover:text-red-400 cursor-pointer transition-colors"
+                                >
+                                  Clear
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
                     </div>
                   </div>
                 ) : (
@@ -1215,7 +1385,9 @@ export default function SettingsPage() {
 
                 <div className="pt-4 border-t border-slate-900/8 dark:border-white/10 space-y-2.5">
                   <p className="text-xs text-slate-600 dark:text-slate-300">
-                    Remove every <code className="font-mono">uvora_*</code> storage key from this browser without touching any unrelated site storage.
+                    Remove all 11 UVORA <code className="font-mono">localStorage</code> keys and the{' '}
+                    <code className="font-mono">{CHUNK_RELOAD_STORAGE_KEY}</code>{' '}
+                    <code className="font-mono">sessionStorage</code> guard, and reset active in-memory views without touching unrelated website storage. The offline app-shell cache is managed separately below.
                   </p>
                   {confirmClearAll ? (
                     <div className="flex flex-wrap items-center gap-2">
@@ -1243,6 +1415,78 @@ export default function SettingsPage() {
                       <Trash2 className="w-3.5 h-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
                       <span className="text-red-600 dark:text-red-400">Clear All Local UVORA Data</span>
                     </Button>
+                  )}
+                </div>
+
+                <div className="pt-4 border-t border-slate-900/8 dark:border-white/10 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-display text-sm font-bold text-[#0A1124] dark:text-white">
+                      Offline App-Shell Cache
+                    </h3>
+                    <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                      {!cacheReport.supported
+                        ? 'Not supported'
+                        : cacheReport.error
+                          ? 'Unavailable'
+                          : cacheReport.count === 0
+                            ? '0 caches'
+                            : `${cacheReport.count} ${cacheReport.count === 1 ? 'cache' : 'caches'}`}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Delete only UVORA&apos;s service worker app-shell caches (
+                    <code className="font-mono">uvora-shell-*</code>). Unrelated caches on this origin are preserved, and your saved data is not removed. Clearing the app-shell cache disables offline access until you reload while online.
+                  </p>
+                  {cacheReport.error && (
+                    <p role="alert" className="text-xs text-amber-700 dark:text-amber-300">
+                      {cacheReport.error}
+                    </p>
+                  )}
+                  {confirmClearCache ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isClearingCache}
+                        onClick={() => void handleClearAppShellCache()}
+                        className="min-h-[40px] px-4 rounded-xl bg-amber-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                      >
+                        {isClearingCache ? 'Clearing…' : 'Yes, Clear App-Shell Cache'}
+                      </button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={isClearingCache}
+                        onClick={() => setConfirmClearCache(false)}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={!cacheReport.supported || isClearingCache}
+                      onClick={() => {
+                        setCacheStatusMessage(null);
+                        setConfirmClearCache(true);
+                      }}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Clear App-Shell Cache</span>
+                    </Button>
+                  )}
+                  {cacheStatusMessage && (
+                    <p
+                      role={cacheStatusError ? 'alert' : 'status'}
+                      aria-live={cacheStatusError ? undefined : 'polite'}
+                      className={`text-xs font-medium ${
+                        cacheStatusError
+                          ? 'text-red-600 dark:text-red-400'
+                          : 'text-emerald-700 dark:text-emerald-300'
+                      }`}
+                    >
+                      {cacheStatusMessage}
+                    </p>
                   )}
                 </div>
               </SurfaceCard>

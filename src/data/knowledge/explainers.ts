@@ -1,7 +1,4 @@
 import type { ExplainerArticle, ExplainerTopic } from '../../types/knowledge';
-import { KNOWLEDGE_VERIFIED_DATE } from './taxonomy';
-
-const V = KNOWLEDGE_VERIFIED_DATE;
 
 export const EXPLAINER_TOPICS: readonly ExplainerTopic[] = Object.freeze([
   'Privacy & Browser Architecture',
@@ -72,8 +69,8 @@ export const EXPLAINER_ARTICLES: readonly ExplainerArticle[] = Object.freeze([
     methodologyAndLimitations:
       'Grounded in standard W3C/MDN browser architecture documentation. Individual third-party sites may combine local previewing with cloud uploading for specific features, so always test the exact tool workflow you use.',
     sources: [
-      { label: 'MDN — File API Overview', url: 'https://developer.mozilla.org/en-US/docs/Web/API/File_API', sourceType: 'documentation', checkedAt: V },
-      { label: 'Chrome DevTools — Network Inspection', url: 'https://developer.chrome.com/docs/devtools/network/', sourceType: 'documentation', checkedAt: V },
+      { label: 'MDN — File API Overview', url: 'https://developer.mozilla.org/en-US/docs/Web/API/File_API', sourceType: 'documentation', checkedAt: '2026-12-19' },
+      { label: 'Chrome DevTools — Network Inspection', url: 'https://developer.chrome.com/docs/devtools/network/', sourceType: 'documentation', checkedAt: '2026-12-19' },
     ],
     relatedDiscoverSlugs: ['squoosh', 'duckdb', 'ollama', 'syncthing'],
     relatedGuideSlugs: ['protect-private-files-online', 'merge-and-split-pdfs-locally'],
@@ -84,9 +81,9 @@ export const EXPLAINER_ARTICLES: readonly ExplainerArticle[] = Object.freeze([
     ],
     authorId: 'uvora-systems',
     reviewerId: 'uvora-editorial',
-    researchDate: V,
-    publishedAt: V,
-    updatedAt: V,
+    researchDate: '2026-12-19',
+    publishedAt: '2026-12-19',
+    updatedAt: '2026-12-19',
     status: 'published',
   },
   {
@@ -135,8 +132,8 @@ export const EXPLAINER_ARTICLES: readonly ExplainerArticle[] = Object.freeze([
     methodologyAndLimitations:
       'Describes general modern web infrastructure patterns. Exact server architecture varies by provider; consult each service’s published privacy and security documentation.',
     sources: [
-      { label: 'MDN — Transport Layer Security (TLS)', url: 'https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security', sourceType: 'documentation', checkedAt: V },
-      { label: 'VirusTotal — How Sample Sharing Works', url: 'https://docs.virustotal.com/docs/how-it-works', sourceType: 'documentation', checkedAt: V },
+      { label: 'MDN — Transport Layer Security (TLS)', url: 'https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security', sourceType: 'documentation', checkedAt: '2026-12-19' },
+      { label: 'VirusTotal — How Sample Sharing Works', url: 'https://docs.virustotal.com/docs/how-it-works', sourceType: 'documentation', checkedAt: '2026-12-19' },
     ],
     relatedDiscoverSlugs: ['virustotal', 'firefox', 'syncthing'],
     relatedGuideSlugs: ['protect-private-files-online', 'inspect-file-before-opening'],
@@ -147,9 +144,9 @@ export const EXPLAINER_ARTICLES: readonly ExplainerArticle[] = Object.freeze([
     ],
     authorId: 'uvora-editorial',
     reviewerId: 'uvora-systems',
-    researchDate: V,
-    publishedAt: V,
-    updatedAt: V,
+    researchDate: '2026-12-19',
+    publishedAt: '2026-12-19',
+    updatedAt: '2026-12-19',
     status: 'published',
   },
   {
@@ -196,7 +193,7 @@ export const EXPLAINER_ARTICLES: readonly ExplainerArticle[] = Object.freeze([
     methodologyAndLimitations:
       'Conceptual educational overview focused on everyday consumer AI assistants. Model capabilities evolve rapidly, so specific failure rates differ across versions and prompts.',
     sources: [
-      { label: 'Google Search Central — Using Generative AI Content', url: 'https://developers.google.com/search/docs/fundamentals/using-gen-ai-content', sourceType: 'policy', checkedAt: V },
+      { label: 'Google Search Central — Using Generative AI Content', url: 'https://developers.google.com/search/docs/fundamentals/using-gen-ai-content', sourceType: 'policy', checkedAt: '2026-12-19' },
     ],
     relatedDiscoverSlugs: ['claude', 'chatgpt', 'ollama', 'zotero'],
     relatedGuideSlugs: ['verify-ai-research-claims'],
@@ -204,9 +201,9 @@ export const EXPLAINER_ARTICLES: readonly ExplainerArticle[] = Object.freeze([
     relatedUvoraTools: [{ label: 'File Compare', to: '/spaces/tools/file-compare' }],
     authorId: 'uvora-editorial',
     reviewerId: 'uvora-systems',
-    researchDate: V,
-    publishedAt: V,
-    updatedAt: V,
+    researchDate: '2026-12-19',
+    publishedAt: '2026-12-19',
+    updatedAt: '2026-12-19',
     status: 'published',
   },
   {
@@ -251,8 +248,8 @@ export const EXPLAINER_ARTICLES: readonly ExplainerArticle[] = Object.freeze([
     methodologyAndLimitations:
       'Covers standard HTTP/JSON REST patterns; specialised protocols such as WebSockets, gRPC, and GraphQL build additional semantics on top of similar transport concepts.',
     sources: [
-      { label: 'MDN — HTTP Overview', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview', sourceType: 'documentation', checkedAt: V },
-      { label: 'RFC 8259 — JSON Standard', url: 'https://datatracker.ietf.org/doc/html/rfc8259', sourceType: 'standard', checkedAt: V },
+      { label: 'MDN — HTTP Overview', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview', sourceType: 'documentation', checkedAt: '2026-12-19' },
+      { label: 'RFC 8259 — JSON Standard', url: 'https://datatracker.ietf.org/doc/html/rfc8259', sourceType: 'standard', checkedAt: '2026-12-19' },
     ],
     relatedDiscoverSlugs: ['bruno', 'visual-studio-code', 'mdn-web-docs'],
     relatedGuideSlugs: ['format-and-validate-json', 'compare-text-files-locally'],
@@ -263,9 +260,9 @@ export const EXPLAINER_ARTICLES: readonly ExplainerArticle[] = Object.freeze([
     ],
     authorId: 'uvora-systems',
     reviewerId: 'uvora-editorial',
-    researchDate: V,
-    publishedAt: V,
-    updatedAt: V,
+    researchDate: '2026-12-19',
+    publishedAt: '2026-12-19',
+    updatedAt: '2026-12-19',
     status: 'published',
   },
   {
@@ -309,8 +306,8 @@ export const EXPLAINER_ARTICLES: readonly ExplainerArticle[] = Object.freeze([
     methodologyAndLimitations:
       'Summarises standard FIDO2/WebAuthn mechanics; exact backup and recovery screens vary by operating system and website implementation.',
     sources: [
-      { label: 'W3C — WebAuthn Specification', url: 'https://www.w3.org/TR/webauthn-2/', sourceType: 'standard', checkedAt: V },
-      { label: 'FIDO Alliance — Passkeys', url: 'https://fidoalliance.org/passkeys/', sourceType: 'documentation', checkedAt: V },
+      { label: 'W3C — WebAuthn Specification', url: 'https://www.w3.org/TR/webauthn-2/', sourceType: 'standard', checkedAt: '2026-12-19' },
+      { label: 'FIDO Alliance — Passkeys', url: 'https://fidoalliance.org/passkeys/', sourceType: 'documentation', checkedAt: '2026-12-19' },
     ],
     relatedDiscoverSlugs: ['bitwarden', 'github', 'firefox'],
     relatedGuideSlugs: ['verify-software-downloads'],
@@ -318,9 +315,9 @@ export const EXPLAINER_ARTICLES: readonly ExplainerArticle[] = Object.freeze([
     relatedUvoraTools: [{ label: 'File Inspector & Hash', to: '/spaces/tools/file-inspector-hash' }],
     authorId: 'uvora-editorial',
     reviewerId: 'uvora-systems',
-    researchDate: V,
-    publishedAt: V,
-    updatedAt: V,
+    researchDate: '2026-12-19',
+    publishedAt: '2026-12-19',
+    updatedAt: '2026-12-19',
     status: 'published',
   },
   {
@@ -363,7 +360,7 @@ export const EXPLAINER_ARTICLES: readonly ExplainerArticle[] = Object.freeze([
     methodologyAndLimitations:
       'Compression ratios depend heavily on image content; test side-by-side visually in Image Converter or Squoosh before publishing.',
     sources: [
-      { label: 'MDN — Image File Type and Format Guide', url: 'https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types', sourceType: 'documentation', checkedAt: V },
+      { label: 'MDN — Image File Type and Format Guide', url: 'https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types', sourceType: 'documentation', checkedAt: '2026-12-19' },
     ],
     relatedDiscoverSlugs: ['squoosh', 'gimp', 'figma', 'penpot'],
     relatedGuideSlugs: ['choose-image-formats-web'],
@@ -374,9 +371,9 @@ export const EXPLAINER_ARTICLES: readonly ExplainerArticle[] = Object.freeze([
     ],
     authorId: 'uvora-editorial',
     reviewerId: 'uvora-systems',
-    researchDate: V,
-    publishedAt: V,
-    updatedAt: V,
+    researchDate: '2026-12-19',
+    publishedAt: '2026-12-19',
+    updatedAt: '2026-12-19',
     status: 'published',
   },
   {
@@ -423,8 +420,8 @@ export const EXPLAINER_ARTICLES: readonly ExplainerArticle[] = Object.freeze([
     methodologyAndLimitations:
       'Summarises standard OSI-approved licences as general orientation. Always read the full text of the exact licence included inside a repository.',
     sources: [
-      { label: 'Open Source Initiative — Approved Licences', url: 'https://opensource.org/licenses', sourceType: 'standard', checkedAt: V },
-      { label: 'Choose a License (GitHub)', url: 'https://choosealicense.com/', sourceType: 'documentation', checkedAt: V },
+      { label: 'Open Source Initiative — Approved Licences', url: 'https://opensource.org/licenses', sourceType: 'standard', checkedAt: '2026-12-19' },
+      { label: 'Choose a License (GitHub)', url: 'https://choosealicense.com/', sourceType: 'documentation', checkedAt: '2026-12-19' },
     ],
     relatedDiscoverSlugs: ['github', 'libreoffice', 'ollama', 'bruno', 'duckdb'],
     relatedGuideSlugs: ['verify-software-downloads'],
@@ -432,9 +429,9 @@ export const EXPLAINER_ARTICLES: readonly ExplainerArticle[] = Object.freeze([
     relatedUvoraTools: [{ label: 'Text Editor & Viewer', to: '/spaces/tools/text-viewer' }],
     authorId: 'uvora-editorial',
     reviewerId: 'uvora-systems',
-    researchDate: V,
-    publishedAt: V,
-    updatedAt: V,
+    researchDate: '2026-12-19',
+    publishedAt: '2026-12-19',
+    updatedAt: '2026-12-19',
     status: 'published',
   },
 ]);

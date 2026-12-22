@@ -1,6 +1,9 @@
 import { Link } from 'react-router';
 import { MetaLine, SectionBackLink } from '../components/knowledge/KnowledgeShared';
-import { KNOWLEDGE_VERIFIED_DATE, TECH_ARTICLES } from '../data/knowledge';
+import { TECH_ARTICLES } from '../data/knowledge';
+
+const EDITORIAL_POLICY_REVIEWED_DATE = '2026-12-19';
+const EDITORIAL_LAUNCH_DATE = '2026-12-19';
 
 export default function EditorialPolicyPage() {
   const allCorrections = TECH_ARTICLES.flatMap((art) =>
@@ -18,7 +21,7 @@ export default function EditorialPolicyPage() {
         <SectionBackLink to="/" label="Back to Home" />
         <header className="border-t-2 border-[#3730A3] dark:border-[#A5B4FC] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-6 space-y-3">
           <MetaLine
-            items={['Editorial Standards', `Last reviewed ${KNOWLEDGE_VERIFIED_DATE}`]}
+            items={['Editorial Standards', `Last reviewed ${EDITORIAL_POLICY_REVIEWED_DATE}`]}
             className="text-[#3730A3] dark:text-[#A5B4FC]"
           />
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9]">
@@ -95,7 +98,7 @@ export default function EditorialPolicyPage() {
         {allCorrections.length === 0 ? (
           <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
             No substantive editorial corrections have been logged since the V1 Knowledge &amp;
-            Discovery launch ({KNOWLEDGE_VERIFIED_DATE}). When factual updates or link fixes are
+            Discovery launch ({EDITORIAL_LAUNCH_DATE}). When factual updates or link fixes are
             made, they are recorded transparently here and on the affected page.
           </p>
         ) : (

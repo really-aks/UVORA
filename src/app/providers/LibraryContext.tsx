@@ -62,6 +62,8 @@ export interface LibraryContextValue {
   getWorkspaceFileById: (fileId: string) => WorkspaceFileRecord | undefined;
   clearSavedLibrary: () => void;
   resetAllLibraryData: () => void;
+  clearLibraryWithoutPersist: () => void;
+  reloadLibraryFromStorage: () => void;
 }
 
 const LibraryContext = createContext<LibraryContextValue | null>(null);
@@ -232,6 +234,16 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     commit(() => createEmptyLibraryState());
   }, [commit]);
 
+  const clearLibraryWithoutPersist = useCallback(() => {
+    setState(createEmptyLibraryState());
+    setStorageError(null);
+  }, []);
+
+  const reloadLibraryFromStorage = useCallback(() => {
+    setState(loadLibraryFromStorage());
+    setStorageError(null);
+  }, []);
+
   const value = useMemo<LibraryContextValue>(
     () => ({
       savedIds: state.savedIds,
@@ -260,6 +272,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       getWorkspaceFileById,
       clearSavedLibrary,
       resetAllLibraryData,
+      clearLibraryWithoutPersist,
+      reloadLibraryFromStorage,
     }),
     [
       state,
@@ -284,6 +298,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       getWorkspaceFileById,
       clearSavedLibrary,
       resetAllLibraryData,
+      clearLibraryWithoutPersist,
+      reloadLibraryFromStorage,
     ]
   );
 

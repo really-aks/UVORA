@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { MetaLine, SectionBackLink } from '../components/knowledge/KnowledgeShared';
-import { KNOWLEDGE_VERIFIED_DATE } from '../data/knowledge';
+
+const COPYRIGHT_POLICY_UPDATED_DATE = '2026-12-19';
 
 export default function CopyrightPage() {
   return (
@@ -9,7 +10,7 @@ export default function CopyrightPage() {
         <SectionBackLink to="/" label="Back to Home" />
         <header className="border-t-2 border-[#3730A3] dark:border-[#A5B4FC] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-6 space-y-3">
           <MetaLine
-            items={['Policy & Attribution', `Last updated ${KNOWLEDGE_VERIFIED_DATE}`]}
+            items={['Policy & Attribution', `Last updated ${COPYRIGHT_POLICY_UPDATED_DATE}`]}
             className="text-[#3730A3] dark:text-[#A5B4FC]"
           />
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9]">

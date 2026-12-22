@@ -1,7 +1,4 @@
 import type { TechArticle, TechTopic } from '../../types/knowledge';
-import { KNOWLEDGE_VERIFIED_DATE } from './taxonomy';
-
-const V = KNOWLEDGE_VERIFIED_DATE;
 
 export const TECH_TOPICS: readonly TechTopic[] = Object.freeze([
   'Web Platform & Browsers',
@@ -50,11 +47,11 @@ export const TECH_ARTICLES: readonly TechArticle[] = Object.freeze([
     ],
     whoIsAffected: 'Students, remote workers, journalists, legal/accounting teams, and everyday users handling sensitive files on web or mobile devices.',
     primarySources: [
-      { label: 'MDN — Web Crypto API (SubtleCrypto)', url: 'https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto', sourceType: 'documentation', checkedAt: V },
-      { label: 'MDN — WebAssembly Overview', url: 'https://developer.mozilla.org/en-US/docs/WebAssembly', sourceType: 'documentation', checkedAt: V },
+      { label: 'MDN — Web Crypto API (SubtleCrypto)', url: 'https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto', sourceType: 'documentation', checkedAt: '2026-12-19' },
+      { label: 'MDN — WebAssembly Overview', url: 'https://developer.mozilla.org/en-US/docs/WebAssembly', sourceType: 'documentation', checkedAt: '2026-12-19' },
     ],
     secondarySources: [
-      { label: 'W3C — Web Cryptography API Recommendation', url: 'https://www.w3.org/TR/WebCryptoAPI/', sourceType: 'standard', checkedAt: V },
+      { label: 'W3C — Web Cryptography API Recommendation', url: 'https://www.w3.org/TR/WebCryptoAPI/', sourceType: 'standard', checkedAt: '2026-12-19' },
     ],
     relatedDiscoverSlugs: ['squoosh', 'duckdb', 'firefox'],
     relatedExplainerSlugs: ['local-vs-cloud-file-processing', 'what-happens-when-you-upload-a-file'],
@@ -94,11 +91,11 @@ export const TECH_ARTICLES: readonly TechArticle[] = Object.freeze([
     ],
     whoIsAffected: 'Anyone maintaining email, banking, cloud storage, GitHub, or work accounts across phones and laptops.',
     primarySources: [
-      { label: 'W3C — Web Authentication (WebAuthn) Specification', url: 'https://www.w3.org/TR/webauthn-2/', sourceType: 'standard', checkedAt: V },
-      { label: 'FIDO Alliance — Passkeys Overview', url: 'https://fidoalliance.org/passkeys/', sourceType: 'documentation', checkedAt: V },
+      { label: 'W3C — Web Authentication (WebAuthn) Specification', url: 'https://www.w3.org/TR/webauthn-2/', sourceType: 'standard', checkedAt: '2026-12-19' },
+      { label: 'FIDO Alliance — Passkeys Overview', url: 'https://fidoalliance.org/passkeys/', sourceType: 'documentation', checkedAt: '2026-12-19' },
     ],
     secondarySources: [
-      { label: 'MDN — Web Authentication API', url: 'https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_API', sourceType: 'documentation', checkedAt: V },
+      { label: 'MDN — Web Authentication API', url: 'https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_API', sourceType: 'documentation', checkedAt: '2026-12-19' },
     ],
     relatedDiscoverSlugs: ['bitwarden', 'github', 'firefox'],
     relatedExplainerSlugs: ['how-passkeys-work'],
@@ -136,11 +133,11 @@ export const TECH_ARTICLES: readonly TechArticle[] = Object.freeze([
     ],
     whoIsAffected: 'Students, journalists, product researchers, software buyers, and editorial teams.',
     primarySources: [
-      { label: 'Google Search Central — Guidance on Generative AI Content', url: 'https://developers.google.com/search/docs/fundamentals/using-gen-ai-content', sourceType: 'policy', checkedAt: V },
+      { label: 'Google Search Central — Guidance on Generative AI Content', url: 'https://developers.google.com/search/docs/fundamentals/using-gen-ai-content', sourceType: 'policy', checkedAt: '2026-12-19' },
     ],
     secondarySources: [
-      { label: 'Anthropic Documentation & Privacy', url: 'https://www.anthropic.com/privacy', sourceType: 'policy', checkedAt: V },
-      { label: 'OpenAI Privacy Policy', url: 'https://openai.com/policies/privacy-policy/', sourceType: 'policy', checkedAt: V },
+      { label: 'Anthropic Documentation & Privacy', url: 'https://www.anthropic.com/privacy', sourceType: 'policy', checkedAt: '2026-12-19' },
+      { label: 'OpenAI Privacy Policy', url: 'https://openai.com/policies/privacy-policy/', sourceType: 'policy', checkedAt: '2026-12-19' },
     ],
     relatedDiscoverSlugs: ['claude', 'chatgpt', 'zotero', 'ollama'],
     relatedExplainerSlugs: ['how-ai-assistants-make-mistakes'],
@@ -177,12 +174,12 @@ export const TECH_ARTICLES: readonly TechArticle[] = Object.freeze([
     ],
     whoIsAffected: 'Writers, researchers, students, small businesses, and anyone archiving important records.',
     primarySources: [
-      { label: 'PDF Association — Specification Archive', url: 'https://pdfa.org/pdf-specification-archive/', sourceType: 'standard', checkedAt: V },
-      { label: 'CommonMark Specification', url: 'https://spec.commonmark.org/', sourceType: 'standard', checkedAt: V },
-      { label: 'RFC 8259 — JSON Data Interchange Format', url: 'https://datatracker.ietf.org/doc/html/rfc8259', sourceType: 'standard', checkedAt: V },
+      { label: 'PDF Association — Specification Archive', url: 'https://pdfa.org/pdf-specification-archive/', sourceType: 'standard', checkedAt: '2026-12-19' },
+      { label: 'CommonMark Specification', url: 'https://spec.commonmark.org/', sourceType: 'standard', checkedAt: '2026-12-19' },
+      { label: 'RFC 8259 — JSON Data Interchange Format', url: 'https://datatracker.ietf.org/doc/html/rfc8259', sourceType: 'standard', checkedAt: '2026-12-19' },
     ],
     secondarySources: [
-      { label: 'The Document Foundation — LibreOffice & ODF', url: 'https://www.libreoffice.org', sourceType: 'official-page', checkedAt: V },
+      { label: 'The Document Foundation — LibreOffice & ODF', url: 'https://www.libreoffice.org', sourceType: 'official-page', checkedAt: '2026-12-19' },
     ],
     relatedDiscoverSlugs: ['libreoffice', 'obsidian', 'pandoc', 'typst'],
     relatedExplainerSlugs: ['how-image-formats-differ', 'local-vs-cloud-file-processing'],
@@ -218,11 +215,11 @@ export const TECH_ARTICLES: readonly TechArticle[] = Object.freeze([
     ],
     whoIsAffected: 'Independent developers, engineering teams, researchers, and technical writers.',
     primarySources: [
-      { label: 'DuckDB Official Documentation', url: 'https://duckdb.org/docs/', sourceType: 'documentation', checkedAt: V },
-      { label: 'Bruno GitHub Repository', url: 'https://github.com/usebruno/bruno', sourceType: 'documentation', checkedAt: V },
+      { label: 'DuckDB Official Documentation', url: 'https://duckdb.org/docs/', sourceType: 'documentation', checkedAt: '2026-12-19' },
+      { label: 'Bruno GitHub Repository', url: 'https://github.com/usebruno/bruno', sourceType: 'documentation', checkedAt: '2026-12-19' },
     ],
     secondarySources: [
-      { label: 'Open Source Initiative — Licence Directory', url: 'https://opensource.org/licenses', sourceType: 'standard', checkedAt: V },
+      { label: 'Open Source Initiative — Licence Directory', url: 'https://opensource.org/licenses', sourceType: 'standard', checkedAt: '2026-12-19' },
     ],
     relatedDiscoverSlugs: ['bruno', 'duckdb', 'obsidian', 'logseq', 'syncthing'],
     relatedExplainerSlugs: ['how-open-source-licenses-work', 'how-apis-work'],
@@ -258,8 +255,8 @@ export const TECH_ARTICLES: readonly TechArticle[] = Object.freeze([
     ],
     whoIsAffected: 'Independent publishers, developers, educators, and small product teams building web tools for Indian and global audiences.',
     primarySources: [
-      { label: 'India Code — Copyright Act, 1957', url: 'https://www.indiacode.nic.in/handle/123456789/1367', sourceType: 'policy', checkedAt: V },
-      { label: 'MeitY — Digital Personal Data Protection Act, 2023', url: 'https://www.meity.gov.in/', sourceType: 'policy', checkedAt: V },
+      { label: 'India Code — Copyright Act, 1957', url: 'https://www.indiacode.nic.in/handle/123456789/1367', sourceType: 'policy', checkedAt: '2026-12-19' },
+      { label: 'MeitY — Digital Personal Data Protection Act, 2023', url: 'https://www.meity.gov.in/', sourceType: 'policy', checkedAt: '2026-12-19' },
     ],
     secondarySources: [],
     relatedDiscoverSlugs: ['cloudflare-pages', 'github'],

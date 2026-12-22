@@ -5,12 +5,17 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
+  SETTINGS_STORAGE_KEY,
+  THEME_LEGACY_KEY,
   type UvoraSettings,
   createDefaultSettings,
+  hasPersistedSettings,
   loadSettingsFromStorage,
+  removeUvoraStorageKey,
   saveSettingsToStorage,
 } from '../../lib/storage/settingsStorage';
 import type { ThemeMode } from '../../theme/tokens';
@@ -23,6 +28,9 @@ export interface SettingsContextValue {
   toggleThemeQuick: () => void;
   selectThemeQuick: (mode: ThemeMode) => void;
   resetSettings: () => void;
+  clearSettingsWithoutPersist: () => void;
+  clearThemeKeyWithoutPersist: () => void;
+  reloadSettingsFromStorage: () => void;
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -39,6 +47,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
     getSystemDarkPreference()
   );
+  // Prevent mount/clear/system-theme effects from recreating uvora_settings_v1 / uvora_theme_v1
+  // until the user explicitly modifies a preference.
+  const persistSuppressedRef = useRef<boolean>(!hasPersistedSettings());
 
   // Sync live with OS theme changes when themePreference === 'system'
   useEffect(() => {
@@ -118,17 +129,21 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       delete root.dataset.motion;
     }
 
-    saveSettingsToStorage(settings);
+    if (!persistSuppressedRef.current) {
+      saveSettingsToStorage(settings);
+    }
   }, [settings, resolvedTheme]);
 
   const updateSetting = useCallback(
     <K extends keyof UvoraSettings>(key: K, value: UvoraSettings[K]) => {
+      persistSuppressedRef.current = false;
       setSettings((prev) => ({ ...prev, [key]: value }));
     },
     []
   );
 
   const toggleThemeQuick = useCallback(() => {
+    persistSuppressedRef.current = false;
     setSettings((prev) => {
       const currentResolved =
         prev.themePreference === 'system'
@@ -144,13 +159,43 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, [systemPrefersDark]);
 
   const selectThemeQuick = useCallback((mode: ThemeMode) => {
+    persistSuppressedRef.current = false;
     setSettings((prev) => ({ ...prev, themePreference: mode }));
   }, []);
 
   const resetSettings = useCallback(() => {
+    persistSuppressedRef.current = false;
     const defaults = createDefaultSettings();
     setSettings(defaults);
     saveSettingsToStorage(defaults);
+  }, []);
+
+  const clearSettingsWithoutPersist = useCallback(() => {
+    persistSuppressedRef.current = true;
+    removeUvoraStorageKey(SETTINGS_STORAGE_KEY);
+    removeUvoraStorageKey(THEME_LEGACY_KEY);
+    setSettings(createDefaultSettings());
+  }, []);
+
+  const clearThemeKeyWithoutPersist = useCallback(() => {
+    removeUvoraStorageKey(THEME_LEGACY_KEY);
+    let hasMainSettings = false;
+    try {
+      hasMainSettings =
+        typeof window !== 'undefined' &&
+        window.localStorage.getItem(SETTINGS_STORAGE_KEY) !== null;
+    } catch {
+      hasMainSettings = false;
+    }
+    if (!hasMainSettings) {
+      persistSuppressedRef.current = true;
+      setSettings((prev) => ({ ...prev, themePreference: 'dark' }));
+    }
+  }, []);
+
+  const reloadSettingsFromStorage = useCallback(() => {
+    persistSuppressedRef.current = !hasPersistedSettings();
+    setSettings(loadSettingsFromStorage());
   }, []);
 
   const value = useMemo<SettingsContextValue>(
@@ -162,8 +207,21 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       toggleThemeQuick,
       selectThemeQuick,
       resetSettings,
+      clearSettingsWithoutPersist,
+      clearThemeKeyWithoutPersist,
+      reloadSettingsFromStorage,
     }),
-    [settings, resolvedTheme, updateSetting, toggleThemeQuick, selectThemeQuick, resetSettings]
+    [
+      settings,
+      resolvedTheme,
+      updateSetting,
+      toggleThemeQuick,
+      selectThemeQuick,
+      resetSettings,
+      clearSettingsWithoutPersist,
+      clearThemeKeyWithoutPersist,
+      reloadSettingsFromStorage,
+    ]
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;

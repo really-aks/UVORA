@@ -75,6 +75,11 @@ export function clearReadingList(): void {
   }
 }
 
+export function notifyReadingListUpdated(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(READING_LIST_EVENT, { detail: loadReadingList() }));
+}
+
 export function subscribeReadingList(callback: (items: ReadingListItem[]) => void): () => void {
   if (typeof window === 'undefined') return () => undefined;
 

@@ -100,6 +100,11 @@ export function clearStudioPrefs(): void {
   }
 }
 
+export function notifyStudioPrefsUpdated(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(STUDIO_PREFS_EVENT, { detail: loadStudioPrefs() }));
+}
+
 export function subscribeStudioPrefs(callback: (prefs: StudioPrefs) => void): () => void {
   if (typeof window === 'undefined') return () => undefined;
 

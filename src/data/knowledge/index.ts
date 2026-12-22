@@ -5,7 +5,6 @@ import {
 import type { UnifiedKnowledgeSearchItem } from '../../types/knowledge';
 import {
   DISCOVER_CATEGORIES,
-  KNOWLEDGE_VERIFIED_DATE,
   ACCOUNT_REQUIREMENT_LABELS,
   PRICING_MODEL_LABELS,
   getAuthorById,
@@ -38,7 +37,6 @@ import {
 } from './explainers';
 
 export {
-  KNOWLEDGE_VERIFIED_DATE,
   DISCOVER_CATEGORIES,
   DISCOVER_COLLECTIONS,
   DISCOVER_TOOLS,

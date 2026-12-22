@@ -46,7 +46,12 @@ import {
   loadStudioPrefs,
   subscribeStudioPrefs,
 } from '../lib/storage/studioPrefsStorage';
-import { measureUvoraStorage } from '../lib/storage/settingsStorage';
+import {
+  DISCOVER_SHORTLIST_STORAGE_KEY,
+  measureUvoraStorage,
+  readDiscoverShortlist,
+  subscribeDiscoverShortlist,
+} from '../lib/storage/settingsStorage';
 import type { ContentEntry, CoreSpaceId } from '../types/platform';
 
 type LibraryTab = 'saved' | 'files' | 'collections' | 'history' | 'tools' | 'resources';
@@ -109,37 +114,24 @@ export default function LibraryPage() {
 
   const [readingList, setReadingList] = useState<ReadingListItem[]>(() => loadReadingList());
   const [studioPrefs, setStudioPrefs] = useState<StudioPrefs>(() => loadStudioPrefs());
-  const [discoverShortlistSlugs, setDiscoverShortlistSlugs] = useState<string[]>(() => {
-    try {
-      const raw = window.localStorage.getItem('uvora_discover_shortlist_v1');
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string') : [];
-    } catch {
-      return [];
-    }
-  });
+  const [discoverShortlistSlugs, setDiscoverShortlistSlugs] = useState<string[]>(() =>
+    readDiscoverShortlist()
+  );
 
   useEffect(() => {
     const unsubReading = subscribeReadingList(setReadingList);
     const unsubStudio = subscribeStudioPrefs(setStudioPrefs);
+    const unsubShortlist = subscribeDiscoverShortlist(setDiscoverShortlistSlugs);
     const onStorage = (e: StorageEvent) => {
-      if (e.key === 'uvora_discover_shortlist_v1' || e.key === null) {
-        try {
-          const raw = window.localStorage.getItem('uvora_discover_shortlist_v1');
-          const parsed = raw ? JSON.parse(raw) : [];
-          setDiscoverShortlistSlugs(
-            Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string') : []
-          );
-        } catch {
-          setDiscoverShortlistSlugs([]);
-        }
+      if (e.key === DISCOVER_SHORTLIST_STORAGE_KEY || e.key === null) {
+        setDiscoverShortlistSlugs(readDiscoverShortlist());
       }
     };
     window.addEventListener('storage', onStorage);
     return () => {
       unsubReading();
       unsubStudio();
+      unsubShortlist();
       window.removeEventListener('storage', onStorage);
     };
   }, []);

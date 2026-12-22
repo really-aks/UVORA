@@ -7,12 +7,19 @@
  */
 
 import { LIBRARY_STORAGE_KEY } from './libraryStorage';
-import { SETTINGS_STORAGE_KEY } from './settingsStorage';
+import { READING_LIST_STORAGE_KEY } from './readingListStorage';
+import {
+  DISCOVER_SHORTLIST_STORAGE_KEY,
+  HOWTO_PROGRESS_STORAGE_KEY,
+  SETTINGS_STORAGE_KEY,
+} from './settingsStorage';
+import { STUDIO_PREFS_STORAGE_KEY } from './studioPrefsStorage';
 
 export const NOTES_STORAGE_KEY = 'uvora_notes_v1';
 export const FOCUS_STORAGE_KEY = 'uvora_focus_v1';
 export const FLASHCARDS_STORAGE_KEY = 'uvora_flashcards_v1';
 export const BACKUP_SCHEMA_VERSION = 1;
+export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
 
 export interface WorkspaceNote {
   id: string;
@@ -288,19 +295,174 @@ export function saveFlashcardsToStorage(cards: StudyFlashcard[]): boolean {
 
 /* ---------- Portable Full Workspace Backup & Restore ---------- */
 
+/**
+ * Portable user-facing localStorage keys included in UVORA JSON backup/restore.
+ * Deliberately excluded:
+ * - `uvora_chunk_reload_guard_v1` (sessionStorage-only transient reload guard)
+ * - `uvora_recent_searches_v1` (optional search queries omitted for privacy minimization)
+ * - `uvora_theme_v1` (legacy mirror redundant with `uvora_settings_v1.themePreference`)
+ * File contents (`snapshotText` inside `uvora_library_v1.recentFiles`) are stripped on export & import.
+ */
 export const ALL_PORTABLE_BACKUP_KEYS = [
   SETTINGS_STORAGE_KEY,
   LIBRARY_STORAGE_KEY,
   NOTES_STORAGE_KEY,
   FOCUS_STORAGE_KEY,
   FLASHCARDS_STORAGE_KEY,
+  STUDIO_PREFS_STORAGE_KEY,
+  READING_LIST_STORAGE_KEY,
+  DISCOVER_SHORTLIST_STORAGE_KEY,
+  HOWTO_PROGRESS_STORAGE_KEY,
 ] as const;
+
+export type PortableBackupKey = (typeof ALL_PORTABLE_BACKUP_KEYS)[number];
 
 export interface UvoraWorkspaceBackupPayload {
   app: 'UVORA';
   version: number;
   exportedAt: string;
-  keys: Partial<Record<(typeof ALL_PORTABLE_BACKUP_KEYS)[number], string>>;
+  keys: Partial<Record<PortableBackupKey, string>>;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function getUtf8ByteLength(text: string): number {
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(text).length;
+  }
+  return text.length * 2;
+}
+
+function stripLibraryFileSnapshotsFromParsed(parsed: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(parsed.recentFiles)) return parsed;
+  const sanitizedFiles = parsed.recentFiles.map((item) => {
+    if (!isPlainObject(item)) return item;
+    if (!('snapshotText' in item) && item.storageMode !== 'saved-snapshot') return item;
+    const copy: Record<string, unknown> = { ...item };
+    delete copy.snapshotText;
+    copy.storageMode = 'memory-only';
+    return copy;
+  });
+  return { ...parsed, recentFiles: sanitizedFiles };
+}
+
+function sanitizeBackupKeyValue(
+  key: PortableBackupKey,
+  rawValue: string
+): { ok: true; value: string } | { ok: false; error: string } {
+  if (!rawValue.trim()) {
+    return { ok: false, error: `Backup store "${key}" is empty.` };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawValue);
+  } catch {
+    return { ok: false, error: `Backup store "${key}" contains invalid JSON.` };
+  }
+
+  switch (key) {
+    case SETTINGS_STORAGE_KEY:
+      if (!isPlainObject(parsed)) {
+        return { ok: false, error: `Backup store "${key}" must be a JSON object.` };
+      }
+      return { ok: true, value: rawValue };
+
+    case LIBRARY_STORAGE_KEY: {
+      if (!isPlainObject(parsed)) {
+        return { ok: false, error: `Backup store "${key}" must be a JSON object.` };
+      }
+      const stripped = stripLibraryFileSnapshotsFromParsed(parsed);
+      return { ok: true, value: JSON.stringify(stripped) };
+    }
+
+    case FOCUS_STORAGE_KEY:
+      if (!isPlainObject(parsed)) {
+        return { ok: false, error: `Backup store "${key}" must be a JSON object.` };
+      }
+      if (parsed.tasks !== undefined && !Array.isArray(parsed.tasks)) {
+        return { ok: false, error: `Backup store "${key}" has invalid tasks data.` };
+      }
+      return { ok: true, value: rawValue };
+
+    case NOTES_STORAGE_KEY:
+    case FLASHCARDS_STORAGE_KEY:
+      if (!Array.isArray(parsed)) {
+        return { ok: false, error: `Backup store "${key}" must be a JSON array.` };
+      }
+      return { ok: true, value: rawValue };
+
+    case STUDIO_PREFS_STORAGE_KEY: {
+      if (!isPlainObject(parsed)) {
+        return { ok: false, error: `Backup store "${key}" must be a JSON object.` };
+      }
+      if (
+        parsed.pinnedToolIds !== undefined &&
+        (!Array.isArray(parsed.pinnedToolIds) ||
+          !parsed.pinnedToolIds.every((item) => typeof item === 'string'))
+      ) {
+        return { ok: false, error: `Backup store "${key}" has invalid pinnedToolIds.` };
+      }
+      if (parsed.recentTools !== undefined) {
+        if (!Array.isArray(parsed.recentTools)) {
+          return { ok: false, error: `Backup store "${key}" has invalid recentTools.` };
+        }
+        const validRecent = parsed.recentTools.every(
+          (item) =>
+            isPlainObject(item) &&
+            typeof item.id === 'string' &&
+            (item.visitedAt === undefined ||
+              (typeof item.visitedAt === 'number' && Number.isFinite(item.visitedAt)))
+        );
+        if (!validRecent) {
+          return { ok: false, error: `Backup store "${key}" has invalid recentTools entries.` };
+        }
+      }
+      return { ok: true, value: rawValue };
+    }
+
+    case READING_LIST_STORAGE_KEY: {
+      if (!Array.isArray(parsed)) {
+        return { ok: false, error: `Backup store "${key}" must be a JSON array.` };
+      }
+      const validItems = parsed.every(
+        (item) =>
+          isPlainObject(item) &&
+          (item.kind === 'how-to' || item.kind === 'tech' || item.kind === 'explainer') &&
+          typeof item.slug === 'string' &&
+          item.slug.trim().length > 0 &&
+          (item.savedAt === undefined ||
+            (typeof item.savedAt === 'number' && Number.isFinite(item.savedAt)))
+      );
+      if (!validItems) {
+        return { ok: false, error: `Backup store "${key}" has invalid reading list entries.` };
+      }
+      return { ok: true, value: rawValue };
+    }
+
+    case DISCOVER_SHORTLIST_STORAGE_KEY:
+      if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
+        return { ok: false, error: `Backup store "${key}" must be an array of strings.` };
+      }
+      return { ok: true, value: rawValue };
+
+    case HOWTO_PROGRESS_STORAGE_KEY: {
+      if (!isPlainObject(parsed)) {
+        return { ok: false, error: `Backup store "${key}" must be a JSON object.` };
+      }
+      const validEntries = Object.values(parsed).every(
+        (value) => Array.isArray(value) && value.every((item) => typeof item === 'string')
+      );
+      if (!validEntries) {
+        return { ok: false, error: `Backup store "${key}" has invalid progress entries.` };
+      }
+      return { ok: true, value: rawValue };
+    }
+
+    default:
+      return { ok: false, error: `Unsupported backup store "${String(key)}".` };
+  }
 }
 
 export function buildUvoraBackupJson(
@@ -313,6 +475,17 @@ export function buildUvoraBackupJson(
       try {
         const val = storage.getItem(key);
         if (typeof val === 'string' && val.length > 0) {
+          if (key === LIBRARY_STORAGE_KEY) {
+            try {
+              const parsed: unknown = JSON.parse(val);
+              if (isPlainObject(parsed)) {
+                keys[key] = JSON.stringify(stripLibraryFileSnapshotsFromParsed(parsed));
+                continue;
+              }
+            } catch {
+              continue;
+            }
+          }
           keys[key] = val;
         }
       } catch {
@@ -332,16 +505,24 @@ export function buildUvoraBackupJson(
 export function parseUvoraBackupJson(
   rawJson: string
 ): { ok: true; payload: UvoraWorkspaceBackupPayload; keyCount: number } | { ok: false; error: string } {
+  if (getUtf8ByteLength(rawJson) > MAX_BACKUP_BYTES) {
+    return { ok: false, error: 'Backup file exceeds the 5 MB safety limit.' };
+  }
   try {
     const parsed: unknown = JSON.parse(rawJson);
-    if (!parsed || typeof parsed !== 'object') {
+    if (!isPlainObject(parsed)) {
       return { ok: false, error: 'Backup file must be a JSON object.' };
     }
-    const obj = parsed as Record<string, unknown>;
-    if (obj.app !== 'UVORA' || !obj.keys || typeof obj.keys !== 'object') {
+    if (parsed.app !== 'UVORA' || !isPlainObject(parsed.keys)) {
       return {
         ok: false,
         error: 'This JSON file is not a valid UVORA Workspace Backup.',
+      };
+    }
+    if (parsed.version !== undefined && parsed.version !== BACKUP_SCHEMA_VERSION) {
+      return {
+        ok: false,
+        error: `Unsupported UVORA backup schema version (${String(parsed.version)}).`,
       };
     }
 
@@ -349,11 +530,18 @@ export function parseUvoraBackupJson(
     const sanitizedKeys: UvoraWorkspaceBackupPayload['keys'] = {};
     let keyCount = 0;
 
-    for (const [k, v] of Object.entries(obj.keys as Record<string, unknown>)) {
-      if (allowedSet.has(k) && typeof v === 'string') {
-        sanitizedKeys[k as (typeof ALL_PORTABLE_BACKUP_KEYS)[number]] = v;
-        keyCount += 1;
+    for (const [k, v] of Object.entries(parsed.keys)) {
+      if (!allowedSet.has(k)) continue;
+      if (typeof v !== 'string') {
+        return { ok: false, error: `Backup store "${k}" must be stored as a JSON string.` };
       }
+      const typedKey = k as PortableBackupKey;
+      const checked = sanitizeBackupKeyValue(typedKey, v);
+      if (!checked.ok) {
+        return { ok: false, error: checked.error };
+      }
+      sanitizedKeys[typedKey] = checked.value;
+      keyCount += 1;
     }
 
     if (keyCount === 0) {
@@ -365,9 +553,9 @@ export function parseUvoraBackupJson(
       keyCount,
       payload: {
         app: 'UVORA',
-        version: typeof obj.version === 'number' ? obj.version : BACKUP_SCHEMA_VERSION,
+        version: BACKUP_SCHEMA_VERSION,
         exportedAt:
-          typeof obj.exportedAt === 'string' ? obj.exportedAt : new Date().toISOString(),
+          typeof parsed.exportedAt === 'string' ? parsed.exportedAt : new Date().toISOString(),
         keys: sanitizedKeys,
       },
     };
@@ -380,23 +568,31 @@ export function applyUvoraBackupPayload(
   payload: UvoraWorkspaceBackupPayload,
   storage: Pick<Storage, 'setItem'> | null =
     typeof window !== 'undefined' ? window.localStorage : null
-): { ok: boolean; restoredKeys: number; error?: string } {
+): { ok: boolean; restoredKeys: number; restoredKeyNames: PortableBackupKey[]; error?: string } {
   if (!storage) {
-    return { ok: false, restoredKeys: 0, error: 'Browser localStorage is unavailable.' };
+    return {
+      ok: false,
+      restoredKeys: 0,
+      restoredKeyNames: [],
+      error: 'Browser localStorage is unavailable.',
+    };
   }
-  let restoredKeys = 0;
+  const allowedSet = new Set<string>(ALL_PORTABLE_BACKUP_KEYS);
+  const restoredKeyNames: PortableBackupKey[] = [];
   try {
     for (const [k, v] of Object.entries(payload.keys)) {
-      if (typeof v === 'string') {
-        storage.setItem(k, v);
-        restoredKeys += 1;
+      if (allowedSet.has(k) && typeof v === 'string') {
+        const typedKey = k as PortableBackupKey;
+        storage.setItem(typedKey, v);
+        restoredKeyNames.push(typedKey);
       }
     }
-    return { ok: true, restoredKeys };
+    return { ok: true, restoredKeys: restoredKeyNames.length, restoredKeyNames };
   } catch {
     return {
       ok: false,
-      restoredKeys,
+      restoredKeys: restoredKeyNames.length,
+      restoredKeyNames,
       error: 'Could not write restored backup to browser storage (quota or privacy restriction).',
     };
   }
