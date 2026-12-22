@@ -55,6 +55,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
   if (url.pathname.startsWith('/api/')) return;
+  if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return;
 
   // Navigation requests: network-first, falling back to cached shell.
   if (request.mode === 'navigate') {

@@ -411,7 +411,7 @@ export default function FeedbackPage() {
                   <p className="font-semibold flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>
-                      Accepted by delivery service{outcome.provider ? ` (${outcome.provider})` : ''}
+                      {outcome.stored ? 'Feedback saved' : `Accepted by delivery service${outcome.provider ? ` (${outcome.provider})` : ''}`}
                       {outcome.duplicate ? ' — duplicate prevented' : ''}
                     </span>
                   </p>

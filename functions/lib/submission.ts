@@ -6,6 +6,8 @@
  * Never logs user message bodies, email addresses, IP addresses, or secrets.
  */
 
+import type { D1Database } from './adminTypes';
+
 export const MAX_REQUEST_BYTES = 16 * 1024; // 16 KB hard limit
 export const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 export const RATE_LIMIT_MAX_REQUESTS = 5;
@@ -48,6 +50,7 @@ export const FEEDBACK_CATEGORY_LABELS: Record<FeedbackCategory, string> = {
 };
 
 export interface SubmissionEnv {
+  UVORA_DB?: D1Database;
   EMAIL_PROVIDER?: string;
   RESEND_API_KEY?: string;
   BREVO_API_KEY?: string;
@@ -358,8 +361,14 @@ export async function hashClientIdentifier(raw: string, keyOverride?: CryptoKey)
 
 // Per-isolate in-memory guards. These do NOT share state across distributed Cloudflare edge
 // isolates and are NOT a substitute for Cloudflare edge WAF / rate-limiting rules.
+export interface IdempotencyEntry {
+  requestId: string;
+  stored: boolean;
+  notificationStatus?: 'not_configured' | 'accepted' | 'failed';
+}
+
 const rateBuckets = new Map<string, number[]>();
-const idempotencyCache = new Map<string, { expiresAt: number; requestId: string }>();
+const idempotencyCache = new Map<string, { expiresAt: number } & IdempotencyEntry>();
 
 export function resetClientHashKeyForTests(): void {
   ephemeralHmacKeyPromise = null;
@@ -398,7 +407,7 @@ export function checkRateLimit(
   return { allowed: true, retryAfterSec: 0 };
 }
 
-export function lookupIdempotencyKey(key: string, now = Date.now()): string | null {
+export function lookupIdempotencyEntry(key: string, now = Date.now()): IdempotencyEntry | null {
   if (!key) return null;
   const hit = idempotencyCache.get(key);
   if (!hit) return null;
@@ -406,12 +415,30 @@ export function lookupIdempotencyKey(key: string, now = Date.now()): string | nu
     idempotencyCache.delete(key);
     return null;
   }
-  return hit.requestId;
+  return {
+    requestId: hit.requestId,
+    stored: hit.stored,
+    ...(hit.notificationStatus ? { notificationStatus: hit.notificationStatus } : {}),
+  };
 }
 
-export function recordIdempotencyKey(key: string, requestId: string, now = Date.now()): void {
+export function lookupIdempotencyKey(key: string, now = Date.now()): string | null {
+  return lookupIdempotencyEntry(key, now)?.requestId ?? null;
+}
+
+export function recordIdempotencyKey(
+  key: string,
+  requestId: string,
+  now = Date.now(),
+  meta: { stored?: boolean; notificationStatus?: 'not_configured' | 'accepted' | 'failed' } = {}
+): void {
   if (!key) return;
-  idempotencyCache.set(key, { expiresAt: now + IDEMPOTENCY_TTL_MS, requestId });
+  idempotencyCache.set(key, {
+    expiresAt: now + IDEMPOTENCY_TTL_MS,
+    requestId,
+    stored: Boolean(meta.stored),
+    ...(meta.notificationStatus ? { notificationStatus: meta.notificationStatus } : {}),
+  });
   if (idempotencyCache.size > 500) {
     for (const [k, v] of idempotencyCache.entries()) {
       if (v.expiresAt <= now) idempotencyCache.delete(k);

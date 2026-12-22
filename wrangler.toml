@@ -1,0 +1,21 @@
+# Minimal Cloudflare Pages Wrangler configuration for UVORA.
+# Do NOT commit real database IDs, secrets, or account credentials here.
+#
+# To test locally with a local D1 database (once Wrangler is installed):
+#   npx wrangler d1 migrations apply uvora-admin-v1 --local
+#   npx wrangler pages dev dist --d1=UVORA_DB
+#
+# Production & Preview D1 bindings and encrypted secrets MUST be configured
+# intentionally by the owner in Cloudflare Pages -> Settings -> Bindings / Secrets.
+# Keep Preview bound to a separate non-production D1 database.
+
+name = "uvora"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+# Uncomment and replace ONLY with operator-confirmed non-secret IDs when ready:
+# [[d1_databases]]
+# binding = "UVORA_DB"
+# database_name = "uvora-admin-v1"
+# database_id = "<SET-IN-CLOUDFLARE-DASHBOARD>"
+# migrations_dir = "migrations"

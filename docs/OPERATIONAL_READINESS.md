@@ -19,12 +19,13 @@ Companion documents:
 | Accessibility remediation (`P53-01`–`P53-07`) | **COMPLETE** (automated) | Deployed and verified live in Phase 5.3.6; manual screen-reader/device tests remain **PENDING MANUAL TEST**. |
 | Cloudflare Web Analytics | **COMPLETE** | Automatic Cloudflare Pages injection enabled; live `POST https://cloudflareinsights.com/cdn-cgi/rum => [204]`, `0` CSP errors. |
 | Custom in-app event telemetry | **COMPLETE** (disabled) | `src/lib/analytics/uvoraAnalytics.ts` has no registered transport; emits zero network calls in V1.0. |
-| Contact & Feedback API routes (`/api/contact`, `/api/feedback`) | **IMPLEMENTED, AWAITING CONFIGURATION** | Safe probes pass (`405`/`422`/`403`/`400`); live delivery requires Resend API key + verified sender domain/address + recipient secret in Cloudflare Pages. |
-| Sender domain & verified `From:` address | **USER INPUT REQUIRED / BLOCKED** | Not yet configured. Resend requires DNS verification (SPF/DKIM/DMARC) on a domain owned by the operator. |
+| Contact & Feedback API routes (`/api/contact`, `/api/feedback`) | **IMPLEMENTED, AWAITING D1 / SECRET BINDING** | Store-first Cloudflare D1 (`UVORA_DB`) integration implemented; email notification is now optional once `UVORA_DB` is bound. Legacy email-only fallback remains when `UVORA_DB` is unbound (returns `503` if unconfigured). |
+| UVORA Admin V1 (`/admin`, `/api/admin/*`, `migrations/0001_admin_v1.sql`) | **IMPLEMENTED, AWAITING D1 & SECRETS** | Password-only single-admin inbox with Web Crypto PBKDF2-HMAC-SHA-256 (`100,000` iterations — Cloudflare Workers runtime ceiling), `__Host-` `HttpOnly; Secure; SameSite=Strict` cookie sessions in D1, HMAC-hashed login throttling, CSRF/Origin checks, `no-store` headers, and private notes. Remote D1 DB creation, migration apply, and secret entry require explicit owner action. |
+| Sender domain & verified `From:` address | **OPTIONAL FOR V1 STORAGE / BLOCKED FOR EMAIL** | Not required for D1 inbox persistence; still required only if optional Resend email notifications are desired. |
 | Cloudflare Turnstile bot protection | **IMPLEMENTED (SERVER ONLY), NOT ENABLED** | Do **not** set `TURNSTILE_SECRET_KEY` without also adding a frontend Turnstile widget and CSP `challenges.cloudflare.com` rules (otherwise all form POSTs return `403 TURNSTILE_FAILED`). |
 | Operator identity, legal counsel review & retention policy | **LEGAL REVIEW REQUIRED** | Required before regulated/commercial launch; see `docs/LEGAL_INFORMATION_REGISTER.md`. |
 | Physical-device & screen-reader testing | **PENDING MANUAL TEST** | Android Chrome + TalkBack, iPhone Safari + VoiceOver, Desktop NVDA/VoiceOver. |
-| Cloudflare Pages dashboard SHA check | **USER INPUT REQUIRED** | Confirm latest production deploy explicitly matches GitHub `main` (`8183a1374951aedca4f9d4a22ac82f7bff842a07` plus any subsequent sync). |
+| Cloudflare Pages dashboard SHA check | **USER INPUT REQUIRED** | Confirm latest production deploy explicitly matches the approved GitHub `main` commit after owner sync. |
 
 ---
 

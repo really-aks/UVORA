@@ -16,9 +16,11 @@
 | **Standard HTTP request metadata** (IP address, user agent, requested URL, timestamp, referrer) | Serving pages/assets, TLS termination, DDoS/network routing | Cloudflare edge logs (managed by host) | **Cloudflare Pages** (hosting/CDN) | Per Cloudflare's platform retention | Standard web hosting requirement; VPN/privacy browser applies |
 | **Aggregate web analytics** (page path, referrer, browser/OS family, country, Core Web Vitals) | Aggregate traffic & performance measurement | Cloudflare Web Analytics (no cookies, no `localStorage`) | **Cloudflare Web Analytics** (`static.cloudflareinsights.com` / `cloudflareinsights.com/cdn-cgi/rum`) | Per Cloudflare Web Analytics retention | Content blocker / privacy browser settings; UVORA does not inject a second manual beacon |
 | **Webfont requests** (`Bricolage Grotesque`, `Plus Jakarta Sans`, `Newsreader`, `JetBrains Mono`) | Loading display, body, serif, and monospace fonts | Browser HTTP cache (no cookies set by UVORA) | **Google Fonts** (`fonts.googleapis.com`, `fonts.gstatic.com`) — receives standard HTTP metadata (IP, user agent) | Per Google Fonts / browser cache | No file content or user input is sent; Unicode PDF font (`NotoSans-Regular.ttf`) is served **same-origin** |
-| **Contact Us submission** (optional name, required reply email, category, optional subject, message, originating route path, honeypot check, client idempotency key) | Responding to enquiries, support, copyright, or privacy requests | Not stored in any UVORA database; forwarded in plain text when email provider is configured (in-memory idempotency key `5` min per isolate) | **Cloudflare Pages Functions** → **Resend** (or Brevo if switched) → **operator inbox** (intended: Gmail) | **Not yet finalized** — governed by operator mailbox practices and email provider logs | Explicit form submission only; if unconfigured (`503`), draft remains local for Copy/Download |
-| **Feedback / Bug Report submission** (category, summary, details, optional reproduction steps, optional reply email, route path, client timestamp, **pre-selected / opt-out** browser context: `<Browser> · <OS> · <width>×<height>` where Browser is `Edge`/`Firefox`/`Chrome/Chromium`/`Safari`/`Browser`, OS is `Android`/`iOS`/`Windows`/`macOS`/`Linux`/`Unknown OS`, and viewport is CSS pixels from `window.innerWidth × window.innerHeight`) | Triaging bugs, UX feedback, and feature ideas | Same as Contact Us (no UVORA database) | **Cloudflare Pages Functions** → **Resend** (or Brevo) → **operator inbox** | **Not yet finalized** — governed by operator mailbox practices and provider logs | Explicit form submission; user may **uncheck** browser context before submitting (sends `""` / preview shows `"Omitted"`). **Legal review pending:** confirm whether to retain pre-selected opt-out or change default to unchecked opt-in. |
-| **Abuse-protection IP hash** (first 12 bytes of SHA-256 hex digest of `cf-connecting-ip` / `x-forwarded-for`) | Per-isolate rate limiting (`5` requests / `10` min) on `/api/contact` & `/api/feedback` | Temporary Worker isolate RAM (`rateBuckets` `Map`) | **None** (not logged or persisted) | `10`-minute rolling window or isolate recycle | Only triggered when submitting Contact or Feedback forms |
+| **Contact Us submission** (optional name, required reply email, category, optional subject, message, originating route path, honeypot check, SHA-256 hash of client idempotency key) | Receiving, reviewing, and responding to enquiries, support, copyright, or privacy requests | **Cloudflare D1 (`UVORA_DB`, table `submissions`)** when bound; optional plain-text notification via Resend/Brevo after D1 confirms storage (legacy fallback to email-only if `UVORA_DB` is unbound) | **Cloudflare Pages Functions + Cloudflare D1**; optionally **Resend** (or Brevo) → **operator inbox** | **Not yet finalized** — operator retention policy pending; no auto-deletion enabled | Explicit form submission only; if D1 fails (`503 STORAGE_UNAVAILABLE`) or neither D1 nor email is configured (`503`), draft remains local |
+| **Feedback / Bug Report submission** (category, summary, details, optional reproduction steps, optional reply email, route path, client timestamp, **pre-selected / opt-out** browser context: `<Browser> · <OS> · <width>×<height>`) | Triaging bugs, UX feedback, and feature ideas | **Cloudflare D1 (`UVORA_DB`, table `submissions`)** when bound; `browser_context_json` is `null` if unchecked | **Cloudflare Pages Functions + Cloudflare D1**; optionally **Resend** (or Brevo) → **operator inbox** | **Not yet finalized** — no auto-deletion enabled | Explicit form submission; user may **uncheck** browser context before submitting. **Legal review pending:** opt-out vs opt-in default |
+| **Private administrator notes** (plain text, max 4,000 chars) | Operator triage context inside `/admin` | **Cloudflare D1 (`UVORA_DB`, table `submission_notes`)** | **Cloudflare D1** (never returned on public endpoints or email notifications) | Same as parent submission (retention pending operator decision) | Authenticated single administrator only |
+| **Administrator session & login throttle** (SHA-256 token hash in `admin_sessions`; HMAC-SHA-256 hashed IP key in `admin_login_attempts`) | Authenticating the sole administrator and temporarily throttling repeated failed sign-in attempts | **Cloudflare D1 (`UVORA_DB`)** + `__Host-uvora_admin_session` cookie (`HttpOnly; Secure; SameSite=Strict; Path=/`) | **Cloudflare D1** (zero raw IP addresses, zero raw tokens, zero passwords/hashes stored in DB) | Session: `8` h absolute TTL (purged opportunistically on expiry/logout); throttle rows > `24` h pruned opportunistically | Sign out revokes session in D1 and clears cookie; rotating `ADMIN_PASSWORD_HASH` requires clearing `admin_sessions` |
+| **Abuse-protection IP hash** (HMAC-SHA-256 digest of validated `cf-connecting-ip`) | Per-isolate rate limiting (`5` requests / `10` min) on `/api/contact` & `/api/feedback` | Temporary Worker isolate RAM (`rateBuckets` `Map`) | **None** (not logged or persisted) | `10`-minute rolling window or isolate recycle | Only triggered when submitting Contact or Feedback forms |
 | **Runtime error diagnostics** (`code`, `name`, `message`, `route`, `source`, `timestamp`) | Troubleshooting UI crashes / stale chunk loads | Visitor's local browser DevTools console only | **None** (no remote Sentry/telemetry configured) | Current console buffer | Local only; never transmitted externally |
 | **Custom in-app analytics events** | Defined taxonomy in `src/lib/analytics/uvoraAnalytics.ts` | **Disabled by default** (`activeTransport = null`) | **None** | N/A | Zero network traffic emitted |
 
@@ -27,7 +29,8 @@
 ## 2. Exact Browser Storage Keys Audit
 
 Confirmed via repo-wide search across `src/`, `public/`, and `functions/`:
-- **Cookies set by UVORA:** `0` (`document.cookie` is never referenced).
+- **Public visitor cookies set by UVORA:** `0` (`document.cookie` is never referenced in frontend code).
+- **Admin-only server-set cookie:** `1` (`__Host-uvora_admin_session`, `HttpOnly; Secure; SameSite=Strict; Path=/`, issued exclusively by `POST /api/admin/login` on successful administrator authentication; never readable by JavaScript).
 - **IndexedDB databases created by UVORA:** `0` (`indexedDB` is never referenced).
 - **`localStorage` keys (`11`):**
   1. `uvora_settings_v1` — theme, accent, density, text size, accessibility toggles, dock mode, search preferences
@@ -53,10 +56,10 @@ All `12` keys match `src/pages/PrivacyPolicyPage.tsx` (verified by `scripts/veri
 - Cache name: `uvora-shell-v2` (deletes older `uvora-shell-*` caches on activation).
 - Pre-cached shell: `/`, `/theme-init.js`, `/manifest.webmanifest`, `/icon.svg`, `/pwa-192x192.png`, `/apple-touch-icon.png`.
 - Handles **only** same-origin HTTP(S) `GET` requests.
-- Explicitly **skips** `/api/*` and all cross-origin requests.
+- Explicitly **skips** `/api/*`, `/admin`, `/admin/*`, and all cross-origin requests.
 - Navigation: network-first, falling back to cached shell on offline failure.
 - Static assets (`.js`, `.mjs`, `.css`, images, fonts, `.webmanifest`, `/assets/*`, `/fonts/*`): stale-while-revalidate.
-- Does **not** cache uploaded user files (files never become network requests).
+- Does **not** cache uploaded user files or authenticated admin responses.
 
 ---
 
@@ -66,8 +69,9 @@ Verified via repo-wide search (`fetch(`, `XMLHttpRequest`, `sendBeacon`, `WebSoc
 - Client-side `fetch()`:
   1. `src/lib/files/engines/pdfUnicodeFont.ts` — same-origin `/fonts/NotoSans-Regular.ttf` (`credentials: 'same-origin'`)
   2. `src/lib/contact/submissionClient.ts` — same-origin `POST /api/contact` and `POST /api/feedback` (only on explicit submit)
-  3. `src/features/tools/QrCodeStudioTool.tsx` — in-memory `data:` PNG URL conversion (no network request)
-  4. `public/sw.js` — same-origin GET caching
+  3. `src/lib/admin/adminApi.ts` — same-origin `/api/admin/*` (`credentials: 'same-origin'`, `cache: 'no-store'`, only on `/admin`)
+  4. `src/features/tools/QrCodeStudioTool.tsx` — in-memory `data:` PNG URL conversion (no network request)
+  5. `public/sw.js` — same-origin GET caching (skips `/api/*` and `/admin*`)
 - Server-side `fetch()` (Cloudflare Pages Functions):
   1. `https://api.resend.com/emails` (when `EMAIL_PROVIDER=resend` and all secrets are set)
   2. `https://api.brevo.com/v3/smtp/email` (when `EMAIL_PROVIDER=brevo` and all secrets are set)

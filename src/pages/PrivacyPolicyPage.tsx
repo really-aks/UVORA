@@ -185,29 +185,41 @@ export default function PrivacyPolicyPage() {
               feedback category, optional subject/summary, message text, optional reproduction steps,
               originating page/tool route, submission timestamp, and pre-selected (opt-out) concise
               browser context on Feedback (browser family, OS family, and viewport size — uncheck
-              before submitting to omit). For abuse protection, request IPs are SHA-256 hashed in
-              temporary serverless memory for per-isolate rate limiting and are not logged or stored
-              in a database. Uploaded file contents, filenames, document metadata, and passwords are
-              never collected automatically.
+              before submitting to omit). For abuse protection, request IPs are HMAC/SHA-256 hashed
+              using temporary or environment-held secrets and are not stored in raw form. Client
+              idempotency keys are stored only as SHA-256 hashes to prevent accidental duplicate
+              records. Uploaded file contents, filenames, document metadata, and passwords are never
+              collected automatically.
             </li>
             <li>
-              <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Purpose:</strong> Responding to
-              your enquiry, troubleshooting reported bugs, evaluating product feedback, and handling
+              <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Purpose:</strong> Receiving,
+              reviewing, responding to, and resolving enquiries, bug reports, product feedback, and
               editorial, copyright, or privacy requests.
             </li>
             <li>
-              <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Processors &amp; delivery:</strong>{' '}
-              When configured by the site operator, submissions are forwarded as plain-text email
-              through an operator-selected transactional email provider (supported adapters: Resend
-              or Brevo) to the operator’s Gmail inbox. Optional bot verification may use Cloudflare
-              Turnstile if enabled. If no email provider is configured on the host, the endpoint
-              rejects delivery with HTTP 503 and keeps your draft locally.
+              <strong className="text-[#0F141E] dark:text-[#F4F6F9]">
+                Database storage &amp; optional notifications:
+              </strong>{' '}
+              When the operator binds the <code className="font-mono text-xs">UVORA_DB</code>{' '}
+              Cloudflare D1 database, valid Contact and Feedback submissions are stored persistently
+              in Cloudflare D1 (a Cloudflare serverless SQL database) and viewed only by the site
+              operator inside the password-protected <code className="font-mono text-xs">/admin</code>{' '}
+              inbox, along with optional private administrator notes. Public visitors receive zero
+              cookies; a strict <code className="font-mono text-xs">HttpOnly; Secure; SameSite=Strict</code>{' '}
+              session cookie (<code className="font-mono text-xs">__Host-uvora_admin_session</code>)
+              is issued exclusively when the administrator signs in to{' '}
+              <code className="font-mono text-xs">/admin</code>. An operator-configured transactional
+              email provider (supported adapters: Resend or Brevo) may optionally send a plain-text
+              notification after storage succeeds; optional bot verification may use Cloudflare
+              Turnstile if enabled. If neither D1 nor an email provider is configured on the host,
+              the endpoint returns HTTP 503 and preserves your draft locally.
             </li>
             <li>
               <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Retention period:</strong>{' '}
-              Not yet finalized by the site operator. Messages forwarded to the operator’s inbox
-              follow the operator’s mailbox retention practices and the selected email provider’s
-              logs; no UVORA database stores submissions.
+              Not yet finalized by the site operator. Submissions remain in Cloudflare D1 (and, if
+              optional email notifications are enabled, inside the operator’s mailbox and provider
+              logs) until archived or deleted under a retention schedule approved by the operator
+              and legal counsel. Automatic deletion is not yet enabled.
             </li>
             <li>
               <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Privacy requests:</strong>{' '}
@@ -215,8 +227,9 @@ export default function PrivacyPolicyPage() {
               <Link to="/contact?from=/privacy" className="underline underline-offset-4">
                 Contact Us form
               </Link>{' '}
-              (select “Privacy request”). A verified public privacy email address and legal operator
-              identity will be published here once finalized by the operator.
+              (select “Privacy request”) when the submission service is active. A verified public
+              privacy email address and legal operator identity will be published here once
+              finalized by the operator.
             </li>
           </ul>
         </section>

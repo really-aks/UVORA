@@ -39,6 +39,8 @@ export type SubmissionOutcome =
   | {
       status: 'accepted';
       requestId: string;
+      stored?: boolean;
+      notificationStatus?: 'not_configured' | 'accepted' | 'failed';
       provider?: string;
       duplicate?: boolean;
       note: string;
@@ -136,6 +138,8 @@ async function postSubmission(
       ok?: boolean;
       code?: string;
       status?: string;
+      stored?: boolean;
+      notificationStatus?: 'not_configured' | 'accepted' | 'failed';
       provider?: string;
       duplicate?: boolean;
       requestId?: string;
@@ -149,11 +153,15 @@ async function postSubmission(
       return {
         status: 'accepted',
         requestId: data.requestId || 'unknown',
+        stored: data.stored,
+        notificationStatus: data.notificationStatus,
         provider: data.provider,
         duplicate: data.duplicate,
         note:
           data.note ||
-          'Accepted by the configured delivery provider. Inbox placement depends on destination mail filtering.',
+          (data.stored
+            ? 'Saved securely in the UVORA inbox.'
+            : 'Accepted by the configured delivery provider. Inbox placement depends on destination mail filtering.'),
       };
     }
 

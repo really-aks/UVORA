@@ -34,3 +34,25 @@
 /fonts/404.html
   ! Cache-Control
   Cache-Control: no-store
+
+/admin
+  ! Cache-Control
+  Cache-Control: no-store, private
+  Pragma: no-cache
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: same-origin
+
+/admin/*
+  ! Cache-Control
+  Cache-Control: no-store, private
+  Pragma: no-cache
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: same-origin
+
+/api/admin/*
+  ! Cache-Control
+  Cache-Control: no-store, private
+  Pragma: no-cache
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: same-origin
+

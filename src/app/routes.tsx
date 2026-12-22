@@ -55,6 +55,7 @@ const ExplainerDetailPage = lazy(
 );
 const CopyrightPage = lazy(() => import('../pages/CopyrightPage'));
 const EditorialPolicyPage = lazy(() => import('../pages/EditorialPolicyPage'));
+const AdminRouteEntry = lazy(() => import('../pages/admin/AdminRouteEntry'));
 
 function RouteFallback() {
   return (
@@ -70,6 +71,24 @@ function RouteFallback() {
 export function AppRoutes() {
   return (
     <Routes>
+      {/* Private Admin V1 — isolated outside public AppShell */}
+      <Route
+        path="/admin"
+        element={
+          <Suspense fallback={<RouteFallback />}>
+            <AdminRouteEntry />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/admin/submissions/:id"
+        element={
+          <Suspense fallback={<RouteFallback />}>
+            <AdminRouteEntry />
+          </Suspense>
+        }
+      />
+
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
         <Route

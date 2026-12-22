@@ -157,7 +157,7 @@ export default function ContactPage() {
         </h1>
         <p className="text-sm sm:text-base text-[#46536B] dark:text-[#94A3B8] max-w-2xl">
           Send a general enquiry, technical support question, partnership message, copyright concern, or privacy request. Submitted securely via{' '}
-          <code className="font-mono text-xs">/api/contact</code> when the site operator configures the email delivery provider.
+          <code className="font-mono text-xs">/api/contact</code> to UVORA’s private inbox when database storage is enabled.
         </p>
       </header>
 
@@ -334,7 +334,7 @@ export default function ContactPage() {
                   <p className="font-semibold flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>
-                      Accepted by delivery service{outcome.provider ? ` (${outcome.provider})` : ''}
+                      {outcome.stored ? 'Enquiry saved' : `Accepted by delivery service${outcome.provider ? ` (${outcome.provider})` : ''}`}
                       {outcome.duplicate ? ' — duplicate prevented' : ''}
                     </span>
                   </p>
@@ -446,7 +446,7 @@ export default function ContactPage() {
               <code className="font-mono">/api/contact</code>. File Studio documents, filenames, and passwords are never attached or collected.
             </p>
             <p>
-              Your message is forwarded as plain text through the operator-configured email provider to the operator’s Gmail inbox. No credentials live in browser code.
+              When configured by the operator, your message is saved in UVORA’s private Cloudflare D1 database and may optionally trigger a plain-text email notification. No credentials live in browser code.
             </p>
             <Link
               to="/privacy"

@@ -83,4 +83,8 @@
 | Supply operator identity, address, retention period & grievance contact (`docs/LEGAL_INFORMATION_REGISTER.md`) | **GUARDIAN / OPERATOR INPUT REQUIRED** |
 | Qualified legal review of Privacy Policy, Terms of Use, Copyright Policy (incl. jurisdiction & Google Fonts/analytics) | **LEGAL REVIEW REQUIRED** |
 | Add `role="alert"` on `FeedbackPage.tsx:505` copy-failure fallback (Phase 5.4.1) | **COMPLETE** (automated; verify live announcement in manual pass) |
+| Create Cloudflare D1 database `uvora-admin-v1`, bind as `UVORA_DB` (separate Preview DB), and apply `migrations/0001_admin_v1.sql` | **USER INPUT REQUIRED** (do not enable paid plans) |
+| Generate `ADMIN_PASSWORD_HASH` locally via `npx tsx scripts/hash-admin-password.ts` and configure `ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET` (and optional `ADMIN_LOGIN_PEPPER`) as encrypted Cloudflare Pages secrets | **USER INPUT REQUIRED** |
+| Run one live `/admin` sign-in, Contact/Feedback persistence, status update, note save, and logout check after D1 binding & secrets are configured | **PENDING MANUAL TEST** |
+| Confirm D1 retention schedule & deletion procedure (incl. optional email logs) with operator and legal counsel | **GUARDIAN / OPERATOR INPUT REQUIRED** / **LEGAL REVIEW REQUIRED** |
 | Optional: submit `sitemap.xml` to Google Search Console | **USER INPUT REQUIRED** |

@@ -142,6 +142,24 @@ export function resolveRouteMetadata(
     };
   }
 
+  // Private administration routes are always non-indexable and omitted from sitemap.
+  if (normalized === '/admin' || normalized.startsWith('/admin/')) {
+    return {
+      title: 'UVORA Admin',
+      description: 'Private administration area for UVORA.',
+      canonicalPath: normalized,
+      ogType: 'website',
+      ...baseImage,
+      robots: 'noindex, nofollow',
+      indexable: false,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: 'UVORA Admin',
+      },
+    };
+  }
+
   // Search results pages should never be indexed.
   if (normalized === '/search') {
     const q = new URLSearchParams(search).get('q')?.trim();
