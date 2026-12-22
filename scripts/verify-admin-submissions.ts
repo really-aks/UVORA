@@ -863,66 +863,52 @@ async function run(): Promise<void> {
     assert.equal(feedbackBodies.filter((b) => b.duplicate === true).length, 4);
     assert.equal(feedbackEmails, 1, 'concurrent Feedback retries must send at most 1 email');
 
-    // Legacy non-D1 entry cached in RAM does NOT falsely skip D1 storage
+    // Missing UVORA_DB fails closed with 503 STORAGE_UNAVAILABLE (no email-only or RAM fallback)
     const legacyKey = 'legacy-vs-d1-001';
-    const legacyRes = await handleContactRequest(
-      {
-        request: makePublicPost(
-          '/api/contact',
-          {
-            category: 'general',
-            name: 'Legacy User',
-            email: 'legacy@example.invalid',
-            subject: 'Legacy first',
-            message: 'First request hits legacy email-only mode without D1.',
-            routePath: '/contact',
-            idempotencyKey: legacyKey,
-            website: '',
-          },
-          '192.0.2.60'
-        ),
-        env: {
-          EMAIL_PROVIDER: 'resend',
-          RESEND_API_KEY: 're_test_key_placeholder',
-          CONTACT_FROM_EMAIL: 'noreply@example.invalid',
-          CONTACT_RECIPIENT_EMAIL: 'inbox@example.invalid',
-        },
-      },
-      async () => new Response('{"id":"legacy_1"}', { status: 200 })
-    );
-    const legacyBody = (await legacyRes.json()) as Record<string, unknown>;
-    assert.equal(legacyBody.stored, false);
+    const unboundContactPayload = {
+      category: 'general',
+      name: 'Unbound User',
+      email: 'unbound@example.invalid',
+      subject: 'Unbound test',
+      message: 'Requests without UVORA_DB must fail closed even with email secrets.',
+      routePath: '/contact',
+      idempotencyKey: legacyKey,
+      website: '',
+    };
+    const emailOnlySecrets = {
+      EMAIL_PROVIDER: 'resend',
+      RESEND_API_KEY: 're_test_key_placeholder',
+      CONTACT_FROM_EMAIL: 'noreply@example.invalid',
+      CONTACT_RECIPIENT_EMAIL: 'inbox@example.invalid',
+    };
+    const failOnEmailFetch: typeof fetch = async () => {
+      throw new Error('must never call outbound email when UVORA_DB is missing');
+    };
 
-    const legacyDupRes = await handleContactRequest(
+    const unboundMissingEnvRes = await handleContactRequest(
       {
-        request: makePublicPost(
-          '/api/contact',
-          {
-            category: 'general',
-            name: 'Legacy User',
-            email: 'legacy@example.invalid',
-            subject: 'Legacy first',
-            message: 'Retry in legacy mode stays stored=false.',
-            routePath: '/contact',
-            idempotencyKey: legacyKey,
-            website: '',
-          },
-          '192.0.2.61'
-        ),
-        env: {
-          EMAIL_PROVIDER: 'resend',
-          RESEND_API_KEY: 're_test_key_placeholder',
-          CONTACT_FROM_EMAIL: 'noreply@example.invalid',
-          CONTACT_RECIPIENT_EMAIL: 'inbox@example.invalid',
-        },
+        request: makePublicPost('/api/contact', unboundContactPayload, '192.0.2.60'),
+        env: emailOnlySecrets,
       },
-      async () => {
-        throw new Error('should not re-send in legacy duplicate mode');
-      }
+      failOnEmailFetch
     );
-    const legacyDupBody = (await legacyDupRes.json()) as Record<string, unknown>;
-    assert.equal(legacyDupBody.stored, false);
-    assert.equal(legacyDupBody.duplicate, true);
+    assert.equal(unboundMissingEnvRes.status, 503);
+    const unboundMissingEnvBody = (await unboundMissingEnvRes.json()) as Record<string, unknown>;
+    assert.equal(unboundMissingEnvBody.ok, false);
+    assert.equal(unboundMissingEnvBody.code, 'STORAGE_UNAVAILABLE');
+
+    // Repeating same idempotencyKey with UVORA_ENV='production' and missing D1 stays 503 (zero RAM cache)
+    const unboundProdEnvRes = await handleContactRequest(
+      {
+        request: makePublicPost('/api/contact', unboundContactPayload, '192.0.2.61'),
+        env: { ...emailOnlySecrets, UVORA_ENV: 'production' },
+      },
+      failOnEmailFetch
+    );
+    assert.equal(unboundProdEnvRes.status, 503);
+    const unboundProdEnvBody = (await unboundProdEnvRes.json()) as Record<string, unknown>;
+    assert.equal(unboundProdEnvBody.ok, false);
+    assert.equal(unboundProdEnvBody.code, 'STORAGE_UNAVAILABLE');
 
     // Same key sent when UVORA_DB IS bound MUST still persist to D1 (stored: true)
     const nowBoundRes = await handleContactRequest(

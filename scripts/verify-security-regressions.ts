@@ -6,6 +6,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import type { D1Database, D1PreparedStatement, D1Result } from '../functions/lib/adminTypes';
 import { parseCsvText, serializeCsvTable } from '../src/lib/files/csvEngine';
 import { jsonToCsvText } from '../src/lib/tools/jsonTools';
 import {
@@ -707,7 +709,56 @@ async function runPhase545Checks(): Promise<void> {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec('PRAGMA foreign_keys = ON;');
+  sqlite.exec(fs.readFileSync(path.resolve('migrations/0001_admin_v1.sql'), 'utf8'));
+  const toParams = (values: unknown[]): SQLInputValue[] =>
+    values.map((v) => {
+      if (v === undefined || v === null) return null;
+      if (typeof v === 'string' || typeof v === 'number' || typeof v === 'bigint') return v;
+      if (v instanceof Uint8Array) return v;
+      return String(v);
+    });
+  const makeStmt = (query: string, bound: unknown[] = []): D1PreparedStatement => ({
+    bind: (...values: unknown[]) => makeStmt(query, values),
+    async first<T = Record<string, unknown>>(column?: string): Promise<T | null> {
+      const row = sqlite.prepare(query).get(...toParams(bound)) as Record<string, unknown> | undefined;
+      if (!row) return null;
+      return column ? ((row[column] as T) ?? null) : (row as T);
+    },
+    async all<T = Record<string, unknown>>(): Promise<D1Result<T>> {
+      return { results: sqlite.prepare(query).all(...toParams(bound)) as T[], success: true, meta: { changes: 0 } };
+    },
+    async run(): Promise<D1Result<Record<string, unknown>>> {
+      const info = sqlite.prepare(query).run(...toParams(bound));
+      return {
+        results: [],
+        success: true,
+        meta: { changes: Number(info.changes ?? 0), last_row_id: Number(info.lastInsertRowid ?? 0) },
+      };
+    },
+  });
+  const regDb: D1Database = {
+    prepare: (q: string) => makeStmt(q),
+    async batch<T = Record<string, unknown>>(stmts: D1PreparedStatement[]): Promise<D1Result<T>[]> {
+      sqlite.exec('BEGIN');
+      try {
+        const out: D1Result<T>[] = [];
+        for (const s of stmts) out.push((await s.run()) as D1Result<T>);
+        sqlite.exec('COMMIT');
+        return out;
+      } catch (err) {
+        sqlite.exec('ROLLBACK');
+        throw err;
+      }
+    },
+    async exec(q: string) {
+      sqlite.exec(q);
+      return { count: 1, duration: 0 };
+    },
+  };
   const okEnv = {
+    UVORA_DB: regDb,
     EMAIL_PROVIDER: 'resend',
     RESEND_API_KEY: 're_test_dummy_key',
     CONTACT_FROM_EMAIL: 'noreply@example.com',
@@ -827,6 +878,8 @@ async function runPhase545Checks(): Promise<void> {
     },
     async () => new Response('down', { status: 500 })
   );
+  const unconfiguredJson = (await unconfigured.json()) as { ok?: boolean; code?: string };
+  const providerErrJson = (await providerErr.json()) as { ok?: boolean; stored?: boolean; notificationStatus?: string };
   check(
     badOrigin.status === 403 &&
       badCt.status === 415 &&
@@ -835,8 +888,12 @@ async function runPhase545Checks(): Promise<void> {
       invalid.status === 422 &&
       turnstileFail.status === 403 &&
       unconfigured.status === 503 &&
-      providerErr.status === 502,
-    'IM-03: preserves 400/403(origin)/403(turnstile)/413/415/422/502/503 API behaviors'
+      unconfiguredJson.ok === false &&
+      unconfiguredJson.code === 'STORAGE_UNAVAILABLE' &&
+      providerErr.status === 200 &&
+      providerErrJson.stored === true &&
+      providerErrJson.notificationStatus === 'failed',
+    'IM-03: preserves 400/403(origin)/403(turnstile)/413/415/422/503(STORAGE_UNAVAILABLE) and store-first notificationStatus=failed behaviors'
   );
   resetInMemoryGuardsForTests();
 

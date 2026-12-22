@@ -10,8 +10,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { handleContactRequest } from '../functions/api/contact';
 import { handleFeedbackRequest } from '../functions/api/feedback';
+import type { D1Database, D1PreparedStatement, D1Result } from '../functions/lib/adminTypes';
 import { resetInMemoryGuardsForTests } from '../functions/lib/submission';
 import {
   DISCOVER_TOOLS,
@@ -183,7 +185,61 @@ function makePost(url: string, body: unknown, opts: { origin?: string; ip?: stri
   });
 }
 
+function createSqliteD1Adapter(): D1Database {
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec('PRAGMA foreign_keys = ON;');
+  sqlite.exec(fs.readFileSync(path.resolve(ROOT, 'migrations/0001_admin_v1.sql'), 'utf8'));
+  const toParams = (values: unknown[]): SQLInputValue[] =>
+    values.map((v) => {
+      if (v === undefined || v === null) return null;
+      if (typeof v === 'string' || typeof v === 'number' || typeof v === 'bigint') return v;
+      if (v instanceof Uint8Array) return v;
+      return String(v);
+    });
+  const makeStmt = (query: string, bound: unknown[] = []): D1PreparedStatement => ({
+    bind: (...values: unknown[]) => makeStmt(query, values),
+    async first<T = Record<string, unknown>>(column?: string): Promise<T | null> {
+      const row = sqlite.prepare(query).get(...toParams(bound)) as Record<string, unknown> | undefined;
+      if (!row) return null;
+      return column ? ((row[column] as T) ?? null) : (row as T);
+    },
+    async all<T = Record<string, unknown>>(): Promise<D1Result<T>> {
+      return { results: sqlite.prepare(query).all(...toParams(bound)) as T[], success: true, meta: { changes: 0 } };
+    },
+    async run(): Promise<D1Result<Record<string, unknown>>> {
+      const info = sqlite.prepare(query).run(...toParams(bound));
+      return {
+        results: [],
+        success: true,
+        meta: { changes: Number(info.changes ?? 0), last_row_id: Number(info.lastInsertRowid ?? 0) },
+      };
+    },
+  });
+  return {
+    prepare: (q: string) => makeStmt(q),
+    async batch<T = Record<string, unknown>>(stmts: D1PreparedStatement[]): Promise<D1Result<T>[]> {
+      sqlite.exec('BEGIN');
+      try {
+        const out: D1Result<T>[] = [];
+        for (const s of stmts) out.push((await s.run()) as D1Result<T>);
+        sqlite.exec('COMMIT');
+        return out;
+      } catch (err) {
+        sqlite.exec('ROLLBACK');
+        throw err;
+      }
+    },
+    async exec(q: string) {
+      sqlite.exec(q);
+      return { count: 1, duration: 0 };
+    },
+  };
+}
+
+const testDb = createSqliteD1Adapter();
+
 const configuredResendEnv = {
+  UVORA_DB: testDb,
   EMAIL_PROVIDER: 'resend',
   RESEND_API_KEY: 're_test_key_placeholder',
   CONTACT_FROM_EMAIL: 'noreply@example.org',
@@ -191,6 +247,7 @@ const configuredResendEnv = {
 };
 
 const configuredBrevoEnv = {
+  UVORA_DB: testDb,
   EMAIL_PROVIDER: 'brevo',
   BREVO_API_KEY: 'xkeysib_test_placeholder',
   CONTACT_FROM_EMAIL: 'noreply@example.org',
@@ -200,7 +257,7 @@ const configuredBrevoEnv = {
 async function runApiTests() {
   resetInMemoryGuardsForTests();
 
-  // 5a. Unconfigured returns truthful HTTP 503
+  // 5a. Missing UVORA_DB fails closed with truthful HTTP 503 STORAGE_UNAVAILABLE
   const r503 = await handleContactRequest({
     request: makePost('https://uvora.pages.dev/api/contact', {
       name: 'Test User',
@@ -213,9 +270,9 @@ async function runApiTests() {
     }),
     env: {},
   });
-  check(r503.status === 503, 'API 503: unconfigured env returns HTTP 503');
+  check(r503.status === 503, 'API 503: missing UVORA_DB returns HTTP 503');
   const d503 = (await r503.json()) as { code: string; ok: boolean };
-  check(d503.ok === false && d503.code === 'EMAIL_NOT_CONFIGURED', 'API 503: reports EMAIL_NOT_CONFIGURED');
+  check(d503.ok === false && d503.code === 'STORAGE_UNAVAILABLE', 'API 503: reports STORAGE_UNAVAILABLE');
 
   // 5b. Missing fields & invalid email => 422
   const r422 = await handleContactRequest({
@@ -359,7 +416,7 @@ async function runApiTests() {
   );
   check(rFb.status === 200, 'API 200: valid Feedback accepted via mocked Brevo');
 
-  // 5j. Provider failure & network error => truthful 502
+  // 5j. Store-first: provider failure & network error keep saved D1 record and report notificationStatus='failed'
   const rFail = await handleFeedbackRequest(
     {
       request: makePost(
@@ -376,7 +433,11 @@ async function runApiTests() {
     },
     async () => new Response('rate limit', { status: 500 })
   );
-  check(rFail.status === 502, 'API 502: provider failure returns 502');
+  const dFail = (await rFail.json()) as { stored?: boolean; notificationStatus?: string };
+  check(
+    rFail.status === 200 && dFail.stored === true && dFail.notificationStatus === 'failed',
+    'API store-first: provider failure preserves D1 record with notificationStatus=failed'
+  );
 
   const rNet = await handleFeedbackRequest(
     {
@@ -396,7 +457,11 @@ async function runApiTests() {
       throw new Error('simulated network error');
     }
   );
-  check(rNet.status === 502, 'API 502: network error returns 502');
+  const dNet = (await rNet.json()) as { stored?: boolean; notificationStatus?: string };
+  check(
+    rNet.status === 200 && dNet.stored === true && dNet.notificationStatus === 'failed',
+    'API store-first: network error preserves D1 record with notificationStatus=failed'
+  );
 
   // 5k. Rate limiting after 5 requests from same IP => 429
   let hit429 = false;

@@ -1,7 +1,8 @@
 /**
  * Cloudflare Pages Function: POST /api/contact
- * Validates Contact Us enquiries on the server and forwards them as plain-text email
- * via the operator-configured transactional email provider (Resend or Brevo).
+ * Validates Contact Us enquiries on the server, stores them in Cloudflare D1 (UVORA_DB),
+ * and optionally forwards a plain-text notification via Resend or Brevo.
+ * Fails closed with HTTP 503 STORAGE_UNAVAILABLE whenever UVORA_DB is unbound.
  */
 
 import {
@@ -68,6 +69,22 @@ export async function handleContactRequest(
     );
   }
 
+  // Unconditional fail-closed guard: UVORA_DB is mandatory regardless of UVORA_ENV.
+  // Executed before reading request bodies so missing D1 never falls back to email-only
+  // delivery, RAM-based idempotency, or any other storage backend.
+  if (!env.UVORA_DB) {
+    return new Response(
+      JSON.stringify({
+        ok: false,
+        code: 'STORAGE_UNAVAILABLE',
+        message:
+          'Form submission storage is unavailable in this environment. Your draft is preserved below so you can copy or download it.',
+      }),
+      { status: 503, headers }
+    );
+  }
+  const db = env.UVORA_DB;
+
   const parsed = await readBoundedJson(request);
   if (!parsed.ok) {
     return new Response(JSON.stringify({ ok: false, code: parsed.code, message: parsed.message }), {
@@ -109,36 +126,21 @@ export async function handleContactRequest(
     ? `contact:${validated.data.idempotencyKey}`
     : '';
   const duplicateHit = lookupIdempotencyEntry(scopedIdempotencyKey);
-  if (duplicateHit) {
-    if (env.UVORA_DB && duplicateHit.stored) {
-      return new Response(
-        JSON.stringify({
-          ok: true,
-          status: 'accepted',
-          stored: true,
-          duplicate: true,
-          ...(duplicateHit.notificationStatus
-            ? { notificationStatus: duplicateHit.notificationStatus }
-            : {}),
-          requestId: duplicateHit.requestId,
-          note: 'This enquiry was already saved in the UVORA inbox. Please avoid resending.',
-        }),
-        { status: 200, headers }
-      );
-    }
-    if (!env.UVORA_DB && !duplicateHit.stored) {
-      return new Response(
-        JSON.stringify({
-          ok: true,
-          status: 'accepted',
-          stored: false,
-          duplicate: true,
-          requestId: duplicateHit.requestId,
-          note: 'This submission was already accepted by the delivery service. Please avoid resending.',
-        }),
-        { status: 200, headers }
-      );
-    }
+  if (duplicateHit && duplicateHit.stored) {
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        status: 'accepted',
+        stored: true,
+        duplicate: true,
+        ...(duplicateHit.notificationStatus
+          ? { notificationStatus: duplicateHit.notificationStatus }
+          : {}),
+        requestId: duplicateHit.requestId,
+        note: 'This enquiry was already saved in the UVORA inbox. Please avoid resending.',
+      }),
+      { status: 200, headers }
+    );
   }
 
   const turnstile = await verifyTurnstileToken(
@@ -158,129 +160,83 @@ export async function handleContactRequest(
     );
   }
 
-  // When UVORA_DB is bound (Admin V1 active), D1 is the primary record:
+  // D1 (UVORA_DB) is guaranteed bound above and is the primary record:
   // store first, confirm storage, then attempt optional email notification.
-  if (env.UVORA_DB) {
-    let persisted: Awaited<ReturnType<typeof persistContactSubmission>>;
-    try {
-      persisted = await persistContactSubmission(env.UVORA_DB, validated.data);
-    } catch {
-      return new Response(
-        JSON.stringify({
-          ok: false,
-          code: 'STORAGE_UNAVAILABLE',
-          message:
-            'We could not save your enquiry right now. Your draft is preserved below so you can retry, copy, or download it.',
-        }),
-        { status: 503, headers }
-      );
-    }
+  let persisted: Awaited<ReturnType<typeof persistContactSubmission>>;
+  try {
+    persisted = await persistContactSubmission(db, validated.data);
+  } catch {
+    return new Response(
+      JSON.stringify({
+        ok: false,
+        code: 'STORAGE_UNAVAILABLE',
+        message:
+          'We could not save your enquiry right now. Your draft is preserved below so you can retry, copy, or download it.',
+      }),
+      { status: 503, headers }
+    );
+  }
 
-    if (persisted.duplicate) {
-      recordIdempotencyKey(scopedIdempotencyKey, persisted.id, Date.now(), {
-        stored: true,
-        notificationStatus: persisted.notificationStatus,
-      });
-      return new Response(
-        JSON.stringify({
-          ok: true,
-          status: 'accepted',
-          stored: true,
-          duplicate: true,
-          notificationStatus: persisted.notificationStatus,
-          requestId: persisted.id,
-          note: 'This enquiry was already saved in the UVORA inbox. Please avoid resending.',
-        }),
-        { status: 200, headers }
-      );
-    }
-
-    // Optional secondary email notification (failures never erase or reject the stored record).
-    let notificationStatus: 'not_configured' | 'accepted' | 'failed' = 'not_configured';
-    let notificationProvider: 'resend' | 'brevo' | null = null;
-    try {
-      const email = formatContactPlainText(validated.data, persisted.id);
-      const delivery = await sendPlainEmail(env, email, fetchImpl);
-      if (delivery.ok) {
-        notificationStatus = 'accepted';
-        notificationProvider = delivery.provider;
-      } else if (delivery.status === 'provider_error') {
-        notificationStatus = 'failed';
-      }
-    } catch {
-      notificationStatus = 'failed';
-    }
-
-    await updateSubmissionNotificationStatus(
-      env.UVORA_DB,
-      persisted.id,
-      notificationStatus,
-      notificationProvider
-    ).catch(() => undefined);
-
+  if (persisted.duplicate) {
     recordIdempotencyKey(scopedIdempotencyKey, persisted.id, Date.now(), {
       stored: true,
-      notificationStatus,
+      notificationStatus: persisted.notificationStatus,
     });
     return new Response(
       JSON.stringify({
         ok: true,
         status: 'accepted',
         stored: true,
-        notificationStatus,
-        ...(notificationProvider ? { provider: notificationProvider } : {}),
+        duplicate: true,
+        notificationStatus: persisted.notificationStatus,
         requestId: persisted.id,
-        note:
-          notificationStatus === 'accepted'
-            ? 'Saved securely in the UVORA inbox. An optional email notification was also accepted by the delivery provider.'
-            : notificationStatus === 'failed'
-              ? 'Saved securely in the UVORA inbox. Optional email notification could not be sent right now.'
-              : 'Saved securely in the UVORA inbox.',
+        note: 'This enquiry was already saved in the UVORA inbox. Please avoid resending.',
       }),
       { status: 200, headers }
     );
   }
 
-  // Legacy email-only fallback when UVORA_DB is not bound yet.
-  const requestId = `uvc_${crypto.randomUUID().slice(0, 12)}`;
-  const email = formatContactPlainText(validated.data, requestId);
-  const delivery = await sendPlainEmail(env, email, fetchImpl);
-
-  if (!delivery.ok) {
-    if (delivery.status === 'unconfigured') {
-      return new Response(
-        JSON.stringify({
-          ok: false,
-          code: 'EMAIL_NOT_CONFIGURED',
-          message:
-            'Server email delivery is not configured yet. Your message has been kept below so you can copy or download it.',
-          requestId,
-        }),
-        { status: 503, headers }
-      );
+  // Optional secondary email notification (failures never erase or reject the stored record).
+  let notificationStatus: 'not_configured' | 'accepted' | 'failed' = 'not_configured';
+  let notificationProvider: 'resend' | 'brevo' | null = null;
+  try {
+    const email = formatContactPlainText(validated.data, persisted.id);
+    const delivery = await sendPlainEmail(env, email, fetchImpl);
+    if (delivery.ok) {
+      notificationStatus = 'accepted';
+      notificationProvider = delivery.provider;
+    } else if (delivery.status === 'provider_error') {
+      notificationStatus = 'failed';
     }
-    return new Response(
-      JSON.stringify({
-        ok: false,
-        code: 'PROVIDER_ERROR',
-        message:
-          'The configured email delivery provider could not accept your message right now. Your draft is preserved.',
-        requestId,
-      }),
-      { status: 502, headers }
-    );
+  } catch {
+    notificationStatus = 'failed';
   }
 
-  recordIdempotencyKey(scopedIdempotencyKey, requestId, Date.now(), { stored: false });
+  await updateSubmissionNotificationStatus(
+    db,
+    persisted.id,
+    notificationStatus,
+    notificationProvider
+  ).catch(() => undefined);
+
+  recordIdempotencyKey(scopedIdempotencyKey, persisted.id, Date.now(), {
+    stored: true,
+    notificationStatus,
+  });
   return new Response(
     JSON.stringify({
       ok: true,
       status: 'accepted',
-      stored: false,
-      provider: delivery.provider,
-      requestId,
+      stored: true,
+      notificationStatus,
+      ...(notificationProvider ? { provider: notificationProvider } : {}),
+      requestId: persisted.id,
       note:
-        'Accepted by the configured delivery provider. Inbox arrival depends on destination mail server filtering.',
+        notificationStatus === 'accepted'
+          ? 'Saved securely in the UVORA inbox. An optional email notification was also accepted by the delivery provider.'
+          : notificationStatus === 'failed'
+            ? 'Saved securely in the UVORA inbox. Optional email notification could not be sent right now.'
+            : 'Saved securely in the UVORA inbox.',
     }),
     { status: 200, headers }
   );

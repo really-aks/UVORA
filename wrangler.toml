@@ -2,21 +2,31 @@
 # Do NOT commit secrets, tokens, or account credentials here.
 # Note: database_id is a non-secret Cloudflare D1 resource identifier.
 #
-# To test locally with a local D1 database (once Wrangler is installed):
-#   npx wrangler d1 migrations apply uvora-admin --local
+# Preview / Production isolation (Stage 4.1A):
+# - Production explicitly binds UVORA_DB to "uvora-admin".
+# - Preview intentionally has NO [[env.preview.d1_databases]] binding (fail-closed).
+# - No top-level [[d1_databases]] is declared so Preview can never inherit Production D1.
+#
+# To test locally with an isolated local SQLite D1 database (once Wrangler is installed):
+#   npx wrangler d1 migrations apply uvora-admin --env production --local
 #   npx wrangler pages dev dist --d1=UVORA_DB
 #
-# Encrypted secrets (ADMIN_PASSWORD_HASH, ADMIN_SESSION_SECRET, optional email keys)
-# MUST be configured separately in Cloudflare Pages -> Settings -> Variables and Secrets.
-# Because no [env.preview] override is declared below, review Preview vs Production
-# isolation carefully in Cloudflare Pages before using Preview deployments against real data.
+# Encrypted secrets (ADMIN_PASSWORD_HASH, ADMIN_SESSION_SECRET, optional ADMIN_LOGIN_PEPPER,
+# and optional email keys) MUST be configured ONLY in Cloudflare Pages ->
+# Settings -> Variables and Secrets (verify Preview holds NO Production secrets).
 
 name = "uvora"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
 
-[[d1_databases]]
+[env.production.vars]
+UVORA_ENV = "production"
+
+[[env.production.d1_databases]]
 binding = "UVORA_DB"
 database_name = "uvora-admin"
 database_id = "d9cb6296-8163-4eec-938a-966c3759e37a"
 migrations_dir = "migrations"
+
+[env.preview.vars]
+UVORA_ENV = "preview"
