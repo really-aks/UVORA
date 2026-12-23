@@ -385,7 +385,7 @@ export default function EntryDetailPage() {
             value={buildShareUrl()}
             onFocus={(e) => e.currentTarget.select()}
             aria-label="Share URL"
-            className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0A1020] font-mono text-xs border border-slate-900/12 dark:border-white/12"
+            className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0A1020] font-mono text-base sm:text-xs border border-slate-900/12 dark:border-white/12"
           />
         </div>
       )}
@@ -450,7 +450,7 @@ export default function EntryDetailPage() {
                 if (e.key === 'Enter') handleQuickCreateCollection();
               }}
               placeholder="New collection name…"
-              className="flex-1 min-h-[40px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-xs sm:text-sm text-[#0A1124] dark:text-white"
+              className="flex-1 min-h-[40px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-sm text-[#0A1124] dark:text-white"
             />
             <Button
               variant="primary"

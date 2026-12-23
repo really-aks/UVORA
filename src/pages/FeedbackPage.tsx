@@ -411,7 +411,11 @@ export default function FeedbackPage() {
                   <p className="font-semibold flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>
-                      {outcome.stored ? 'Feedback saved' : `Accepted by delivery service${outcome.provider ? ` (${outcome.provider})` : ''}`}
+                      {outcome.stored
+                        ? outcome.notificationStatus === 'failed'
+                          ? 'Feedback saved (optional email notification failed)'
+                          : 'Feedback saved'
+                        : `Accepted by delivery service${outcome.provider ? ` (${outcome.provider})` : ''}`}
                       {outcome.duplicate ? ' — duplicate prevented' : ''}
                     </span>
                   </p>
@@ -421,6 +425,18 @@ export default function FeedbackPage() {
                   </p>
                 </div>
               )}
+              {outcome?.status === 'storage_unavailable' && (
+                <div
+                  role="alert"
+                  className="rounded-[10px] border border-[#B45309]/35 dark:border-[#FBBF24]/35 bg-[#B45309]/[0.06] dark:bg-[#FBBF24]/[0.07] p-4 space-y-1.5 text-xs text-[#78350F] dark:text-[#FDE68A]"
+                >
+                  <p className="font-semibold flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Submission storage unavailable</span>
+                  </p>
+                  <p>{outcome.message}</p>
+                </div>
+              )}
               {outcome?.status === 'unconfigured' && (
                 <div
                   role="status"
@@ -428,7 +444,7 @@ export default function FeedbackPage() {
                 >
                   <p className="font-semibold flex items-center gap-2">
                     <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>Delivery service awaiting operator configuration</span>
+                    <span>Submission API unavailable on this host</span>
                   </p>
                   <p>{outcome.message}</p>
                 </div>
@@ -522,6 +538,28 @@ export default function FeedbackPage() {
               onFocus={(e) => e.currentTarget.select()}
               className="w-full p-3.5 rounded-[12px] bg-white/55 dark:bg-[#05070C]/60 border border-[#0B1120]/10 dark:border-white/10 font-mono text-xs text-[#0B1120] dark:text-[#E2E8F0] leading-relaxed"
             />
+          </div>
+
+          <div className="rounded-[16px] surface-flat p-5 space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <h2 className="font-display text-sm font-bold text-[#0F141E] dark:text-[#F4F6F9]">
+              Privacy &amp; Data Handling
+            </h2>
+            <p>
+              Only the fields you enter above (plus the optional minimal browser context if left checked) are sent to{' '}
+              <code className="font-mono">/api/feedback</code>. Uploaded file contents, filenames, document data, and passwords are never collected.
+            </p>
+            <p>
+              On deployed Cloudflare Pages, <code className="font-mono">UVORA_DB</code> (Cloudflare D1) storage is required — there is no email-only fallback if storage is unavailable. If optional email notifications are enabled and fail, a saved report remains stored in D1. Retention periods are not yet finalized and automatic deletion is not enabled.
+            </p>
+            <p>
+              Static or local preview hosts (such as Google AI Studio preview) do not run Cloudflare Pages Functions; use Copy Draft or Download .txt there.
+            </p>
+            <Link
+              to="/privacy"
+              className="inline-block font-semibold text-[#6D28D9] dark:text-[#A78BFA] hover:underline underline-offset-4"
+            >
+              Read Privacy Policy →
+            </Link>
           </div>
         </aside>
       </div>

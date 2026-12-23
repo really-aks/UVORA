@@ -10,9 +10,12 @@
  */
 
 import type {
+  CleanupRunSummary,
   D1Database,
   NotificationProvider,
   NotificationStatus,
+  RetentionCandidate,
+  RetentionSummary,
   SubmissionCounts,
   SubmissionDetail,
   SubmissionListItem,
@@ -21,12 +24,18 @@ import type {
   SubmissionType,
 } from './adminTypes';
 import { escapeSqlLikePattern, sha256Hex } from './adminSecurity';
+import {
+  type DeletionReason,
+  evaluateRetentionEligibility,
+  isProtectedCategory,
+} from './retentionPolicy';
 import type { ValidatedContactPayload, ValidatedFeedbackPayload } from './submission';
 
 export const DEFAULT_PAGE_LIMIT = 25;
 export const MAX_PAGE_LIMIT = 50;
 export const MAX_NOTE_LENGTH = 4000;
 const PREVIEW_MAX_LENGTH = 160;
+const PROTECTED_CATEGORY_HOLD_REASON = 'Protected category (privacy or copyright submission)';
 
 interface SubmissionRow {
   id: string;
@@ -45,6 +54,12 @@ interface SubmissionRow {
   created_at: string;
   updated_at: string;
   resolved_at: string | null;
+  archived_at: string | null;
+  reopened_at: string | null;
+  retention_anchor_at: string | null;
+  legal_hold: number;
+  hold_reason: string | null;
+  hold_set_at: string | null;
   note_count?: number;
 }
 
@@ -121,14 +136,17 @@ export async function persistContactSubmission(
   }
 
   const id = `uvc_${crypto.randomUUID()}`;
+  const autoHold = isProtectedCategory(data.category);
   try {
     await db
       .prepare(
         `INSERT INTO submissions (
           id, type, category, name, email, subject, message, steps,
           source_path, browser_context_json, status, notification_status,
-          notification_provider, idempotency_key_hash, created_at, updated_at, resolved_at
-        ) VALUES (?, 'contact', ?, ?, ?, ?, ?, NULL, ?, NULL, 'new', 'not_configured', NULL, ?, ?, ?, NULL)`
+          notification_provider, idempotency_key_hash, created_at, updated_at,
+          resolved_at, archived_at, reopened_at, retention_anchor_at,
+          legal_hold, hold_reason, hold_set_at
+        ) VALUES (?, 'contact', ?, ?, ?, ?, ?, NULL, ?, NULL, 'new', 'not_configured', NULL, ?, ?, ?, NULL, NULL, NULL, NULL, ?, ?, ?)`
       )
       .bind(
         id,
@@ -140,7 +158,10 @@ export async function persistContactSubmission(
         data.routePath || '/',
         idempotencyHash,
         nowIso,
-        nowIso
+        nowIso,
+        autoHold ? 1 : 0,
+        autoHold ? PROTECTED_CATEGORY_HOLD_REASON : null,
+        autoHold ? nowIso : null
       )
       .run();
     return { id, duplicate: false, notificationStatus: 'not_configured' };
@@ -170,6 +191,7 @@ export async function persistFeedbackSubmission(
   }
 
   const id = `uvf_${crypto.randomUUID()}`;
+  const autoHold = isProtectedCategory(data.category);
   // Preserve explicit opt-out: store browser context ONLY when visitor kept it non-empty.
   const browserContextJson = data.browserContext
     ? JSON.stringify({ summary: data.browserContext })
@@ -181,8 +203,10 @@ export async function persistFeedbackSubmission(
         `INSERT INTO submissions (
           id, type, category, name, email, subject, message, steps,
           source_path, browser_context_json, status, notification_status,
-          notification_provider, idempotency_key_hash, created_at, updated_at, resolved_at
-        ) VALUES (?, 'feedback', ?, NULL, ?, ?, ?, ?, ?, ?, 'new', 'not_configured', NULL, ?, ?, ?, NULL)`
+          notification_provider, idempotency_key_hash, created_at, updated_at,
+          resolved_at, archived_at, reopened_at, retention_anchor_at,
+          legal_hold, hold_reason, hold_set_at
+        ) VALUES (?, 'feedback', ?, NULL, ?, ?, ?, ?, ?, ?, 'new', 'not_configured', NULL, ?, ?, ?, NULL, NULL, NULL, NULL, ?, ?, ?)`
       )
       .bind(
         id,
@@ -195,7 +219,10 @@ export async function persistFeedbackSubmission(
         browserContextJson,
         idempotencyHash,
         nowIso,
-        nowIso
+        nowIso,
+        autoHold ? 1 : 0,
+        autoHold ? PROTECTED_CATEGORY_HOLD_REASON : null,
+        autoHold ? nowIso : null
       )
       .run();
     return { id, duplicate: false, notificationStatus: 'not_configured' };
@@ -286,6 +313,8 @@ export async function listSubmissions(
       s.steps, s.source_path, s.browser_context_json, s.status,
       s.notification_status, s.notification_provider,
       s.created_at, s.updated_at, s.resolved_at,
+      s.archived_at, s.reopened_at, s.retention_anchor_at,
+      s.legal_hold, s.hold_reason, s.hold_set_at,
       (SELECT COUNT(1) FROM submission_notes n WHERE n.submission_id = s.id) AS note_count
     FROM submissions s
     ${whereSql}
@@ -319,6 +348,13 @@ export async function listSubmissions(
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     resolvedAt: row.resolved_at,
+    archivedAt: row.archived_at ?? null,
+    reopenedAt: row.reopened_at ?? null,
+    retentionAnchorAt: row.retention_anchor_at ?? null,
+    legalHold: Boolean(row.legal_hold),
+    holdReason: row.hold_reason ?? null,
+    holdSetAt: row.hold_set_at ?? null,
+    protectedByCategory: isProtectedCategory(row.category),
   }));
 
   const countRow = await db
@@ -371,7 +407,9 @@ export async function getSubmissionById(
       `SELECT
         id, type, category, name, email, subject, message, steps,
         source_path, browser_context_json, status, notification_status,
-        notification_provider, created_at, updated_at, resolved_at
+        notification_provider, created_at, updated_at, resolved_at,
+        archived_at, reopened_at, retention_anchor_at,
+        legal_hold, hold_reason, hold_set_at
        FROM submissions
        WHERE id = ?`
     )
@@ -414,28 +452,279 @@ export async function getSubmissionById(
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     resolvedAt: row.resolved_at,
+    archivedAt: row.archived_at ?? null,
+    reopenedAt: row.reopened_at ?? null,
+    retentionAnchorAt: row.retention_anchor_at ?? null,
+    legalHold: Boolean(row.legal_hold),
+    holdReason: row.hold_reason ?? null,
+    holdSetAt: row.hold_set_at ?? null,
+    protectedByCategory: isProtectedCategory(row.category),
     notes,
   };
 }
 
+export interface StatusTransitionResult {
+  updatedAt: string;
+  resolvedAt: string | null;
+  archivedAt: string | null;
+  reopenedAt: string | null;
+  retentionAnchorAt: string | null;
+}
+
+/**
+ * Atomically transitions submission status while maintaining exact lifecycle timestamps.
+ * SQL CASE expressions evaluate against the prior row state before assignment inside the
+ * same UPDATE statement, and the SELECT in db.batch() returns the exact persisted state.
+ */
 export async function updateSubmissionStatus(
   db: D1Database,
   id: string,
   status: SubmissionStatus,
   nowIso = new Date().toISOString()
-): Promise<{ updatedAt: string; resolvedAt: string | null } | null> {
-  const resolvedAt = status === 'resolved' ? nowIso : null;
-  const res = await db
-    .prepare(
-      `UPDATE submissions
-       SET status = ?, updated_at = ?, resolved_at = ?
-       WHERE id = ?`
-    )
-    .bind(status, nowIso, resolvedAt, id)
-    .run();
+): Promise<StatusTransitionResult | null> {
+  const results = await db.batch([
+    db
+      .prepare(
+        `UPDATE submissions
+         SET
+           resolved_at = CASE
+             WHEN ? = status THEN resolved_at
+             WHEN ? = 'resolved' THEN ?
+             WHEN ? = 'archived' AND status = 'resolved' AND resolved_at IS NOT NULL THEN resolved_at
+             ELSE NULL
+           END,
+           archived_at = CASE
+             WHEN ? = status THEN archived_at
+             WHEN ? = 'archived' THEN ?
+             ELSE NULL
+           END,
+           reopened_at = CASE
+             WHEN ? = status THEN reopened_at
+             WHEN ? IN ('new', 'reviewing') AND status IN ('resolved', 'archived') THEN ?
+             ELSE reopened_at
+           END,
+           retention_anchor_at = CASE
+             WHEN ? = status THEN retention_anchor_at
+             WHEN ? = 'resolved' THEN ?
+             WHEN ? = 'archived' AND status = 'resolved' AND resolved_at IS NOT NULL AND resolved_at GLOB '????-??-??T??:??:??.???Z' THEN resolved_at
+             ELSE NULL
+           END,
+           status = ?,
+           updated_at = ?
+         WHERE id = ?`
+      )
+      .bind(
+        status, status, nowIso, status,
+        status, status, nowIso,
+        status, status, nowIso,
+        status, status, nowIso, status,
+        status, nowIso, id
+      ),
+    db
+      .prepare(
+        `SELECT updated_at, resolved_at, archived_at, reopened_at, retention_anchor_at
+         FROM submissions
+         WHERE id = ?`
+      )
+      .bind(id),
+  ]);
 
-  if ((res.meta?.changes ?? 0) === 0) return null;
-  return { updatedAt: nowIso, resolvedAt };
+  const row = (results[1]?.results?.[0] ?? null) as {
+    updated_at: string;
+    resolved_at: string | null;
+    archived_at: string | null;
+    reopened_at: string | null;
+    retention_anchor_at: string | null;
+  } | null;
+
+  if (!row) return null;
+  return {
+    updatedAt: row.updated_at,
+    resolvedAt: row.resolved_at ?? null,
+    archivedAt: row.archived_at ?? null,
+    reopenedAt: row.reopened_at ?? null,
+    retentionAnchorAt: row.retention_anchor_at ?? null,
+  };
+}
+
+export interface LegalHoldUpdateResult {
+  id: string;
+  legalHold: boolean;
+  holdReason: string | null;
+  holdSetAt: string | null;
+  protectedByCategory: boolean;
+  updatedAt: string;
+  changed: boolean;
+}
+
+/**
+ * Sets or releases an explicit legal hold and atomically logs a non-PII governance_events row.
+ * No-op requests (same hold state) neither update timestamps nor emit duplicate audit rows.
+ * Releasing a hold never deletes the submission and never bypasses category protection.
+ * Never relies on SQLite changes() for cross-statement coordination.
+ */
+export async function setSubmissionLegalHold(
+  db: D1Database,
+  id: string,
+  params: { held: boolean; reason: string },
+  nowIso = new Date().toISOString()
+): Promise<LegalHoldUpdateResult | null> {
+  const idHash = await sha256Hex(id);
+  const eventId = `uvg_${crypto.randomUUID()}`;
+  const action = params.held ? 'hold_set' : 'hold_released';
+  const targetHoldInt = params.held ? 1 : 0;
+
+  const results = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO governance_events (
+           id, submission_id_hash, submission_type, submission_category,
+           action, reason, source, created_at
+         )
+         SELECT ?, ?, s.type, s.category, ?, ?, 'admin_manual', ?
+         FROM submissions s
+         WHERE s.id = ?
+           AND s.legal_hold != ?`
+      )
+      .bind(eventId, idHash, action, params.reason, nowIso, id, targetHoldInt),
+    db
+      .prepare(
+        `UPDATE submissions
+         SET legal_hold = ?,
+             hold_reason = ?,
+             hold_set_at = ?,
+             updated_at = ?
+         WHERE id = ?
+           AND legal_hold != ?
+           AND EXISTS (SELECT 1 FROM governance_events e WHERE e.id = ?)`
+      )
+      .bind(
+        targetHoldInt,
+        params.held ? params.reason : null,
+        params.held ? nowIso : null,
+        nowIso,
+        id,
+        targetHoldInt,
+        eventId
+      ),
+    db
+      .prepare(
+        `SELECT id, category, legal_hold, hold_reason, hold_set_at, updated_at
+         FROM submissions
+         WHERE id = ?`
+      )
+      .bind(id),
+  ]);
+
+  const row = (results[2]?.results?.[0] ?? null) as {
+    id: string;
+    category: string;
+    legal_hold: number;
+    hold_reason: string | null;
+    hold_set_at: string | null;
+    updated_at: string;
+  } | null;
+
+  if (!row) return null;
+
+  return {
+    id: row.id,
+    legalHold: Boolean(row.legal_hold),
+    holdReason: row.hold_reason ?? null,
+    holdSetAt: row.hold_set_at ?? null,
+    protectedByCategory: isProtectedCategory(row.category),
+    updatedAt: row.updated_at,
+    changed: (results[1]?.meta?.changes ?? 0) === 1,
+  };
+}
+
+export type AtomicDeleteResult =
+  | { outcome: 'deleted'; id: string; deletedNotes: number }
+  | { outcome: 'protected'; id: string; legalHold: boolean; protectedByCategory: boolean }
+  | { outcome: 'not_found'; id: string };
+
+/**
+ * Atomically records a non-PII deletion_events audit row, deletes child submission_notes,
+ * and deletes the parent submission inside a single D1 batch transaction.
+ * Never relies on SQLite changes() or PRAGMA foreign_keys for correctness.
+ * Safe against concurrent legal holds and concurrent double-deletes.
+ */
+export async function deleteSubmissionAtomically(
+  db: D1Database,
+  id: string,
+  reason: DeletionReason,
+  nowIso = new Date().toISOString()
+): Promise<AtomicDeleteResult> {
+  const idHash = await sha256Hex(id);
+  const eventId = `uvd_${crypto.randomUUID()}`;
+
+  const results = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO deletion_events (
+           id, submission_id_hash, submission_type, submission_category,
+           deleted_note_count, source, reason, cleanup_run_id, deleted_at
+         )
+         SELECT ?, ?, s.type, s.category,
+           (SELECT COUNT(1) FROM submission_notes n WHERE n.submission_id = s.id),
+           'admin_manual', ?, NULL, ?
+         FROM submissions s
+         WHERE s.id = ?
+           AND s.legal_hold = 0
+           AND s.category NOT IN ('privacy_request', 'copyright_content')`
+      )
+      .bind(eventId, idHash, reason, nowIso, id),
+    db
+      .prepare(
+        `DELETE FROM submission_notes
+         WHERE submission_id = ?
+           AND EXISTS (
+             SELECT 1 FROM submissions s
+             WHERE s.id = ?
+               AND s.legal_hold = 0
+               AND s.category NOT IN ('privacy_request', 'copyright_content')
+           )`
+      )
+      .bind(id, id),
+    db
+      .prepare(
+        `DELETE FROM submissions
+         WHERE id = ?
+           AND legal_hold = 0
+           AND category NOT IN ('privacy_request', 'copyright_content')
+           AND EXISTS (SELECT 1 FROM deletion_events e WHERE e.id = ?)`
+      )
+      .bind(id, eventId),
+  ]);
+
+  const deletedSubmissions = results[2]?.meta?.changes ?? 0;
+  if (deletedSubmissions === 1) {
+    return {
+      outcome: 'deleted',
+      id,
+      deletedNotes: results[1]?.meta?.changes ?? 0,
+    };
+  }
+
+  // Re-read to distinguish protected/held rows from missing or already-deleted rows.
+  const existing = await db
+    .prepare('SELECT id, category, legal_hold FROM submissions WHERE id = ?')
+    .bind(id)
+    .first<{ id: string; category: string; legal_hold: number }>();
+
+  if (existing) {
+    const protectedByCategory = isProtectedCategory(existing.category);
+    if (Boolean(existing.legal_hold) || protectedByCategory) {
+      return {
+        outcome: 'protected',
+        id,
+        legalHold: Boolean(existing.legal_hold),
+        protectedByCategory,
+      };
+    }
+  }
+
+  return { outcome: 'not_found', id };
 }
 
 export async function addSubmissionNote(
@@ -465,5 +754,283 @@ export async function addSubmissionNote(
     submissionId,
     note: noteText,
     createdAt: nowIso,
+  };
+}
+
+function encodeRunCursor(startedAt: string, id: string): string {
+  return btoa(JSON.stringify({ s: startedAt, i: id }))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/g, '');
+}
+
+function decodeRunCursor(raw: string | null): { startedAt: string; id: string } | null {
+  if (!raw || raw.length > 200 || !/^[A-Za-z0-9_-]+$/.test(raw)) return null;
+  try {
+    const padded = raw + '='.repeat((4 - (raw.length % 4)) % 4);
+    const json = atob(padded.replace(/-/g, '+').replace(/_/g, '/'));
+    const parsed = JSON.parse(json) as { s?: unknown; i?: unknown };
+    if (typeof parsed.s !== 'string' || typeof parsed.i !== 'string') return null;
+    if (!/^\d{4}-\d{2}-\d{2}T/.test(parsed.s)) return null;
+    if (!/^[a-zA-Z0-9_-]{4,64}$/.test(parsed.i)) return null;
+    return { startedAt: parsed.s, id: parsed.i };
+  } catch {
+    return null;
+  }
+}
+
+export async function getRetentionSummary(
+  db: D1Database,
+  nowMs = Date.now()
+): Promise<RetentionSummary> {
+  const nowIso = new Date(nowMs).toISOString();
+  const [subStats, auxStats, sessionStats, loginStats] = await Promise.all([
+    db
+      .prepare(
+        `SELECT
+          COUNT(1) AS total_submissions,
+          SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END) AS status_new,
+          SUM(CASE WHEN status = 'reviewing' THEN 1 ELSE 0 END) AS status_reviewing,
+          SUM(CASE WHEN status = 'resolved' THEN 1 ELSE 0 END) AS status_resolved,
+          SUM(CASE WHEN status = 'archived' THEN 1 ELSE 0 END) AS status_archived,
+          SUM(CASE WHEN type = 'contact' THEN 1 ELSE 0 END) AS type_contact,
+          SUM(CASE WHEN type = 'feedback' THEN 1 ELSE 0 END) AS type_feedback,
+          SUM(CASE WHEN category IN ('privacy_request', 'copyright_content') THEN 1 ELSE 0 END) AS protected_by_category,
+          SUM(CASE WHEN legal_hold = 1 THEN 1 ELSE 0 END) AS legal_hold_active,
+          SUM(CASE WHEN retention_anchor_at IS NOT NULL THEN 1 ELSE 0 END) AS with_retention_anchor,
+          SUM(CASE WHEN status = 'archived' AND resolved_at IS NULL AND retention_anchor_at IS NULL THEN 1 ELSE 0 END) AS archived_without_resolution,
+          SUM(CASE WHEN retention_anchor_at IS NULL THEN 1 ELSE 0 END) AS missing_retention_anchor
+         FROM submissions`
+      )
+      .first<Record<string, number | null>>(),
+    db
+      .prepare(
+        `SELECT
+          (SELECT COUNT(1) FROM submission_notes) AS total_notes,
+          (SELECT COUNT(1) FROM deletion_events) AS deletion_events_count,
+          (SELECT COUNT(1) FROM governance_events) AS governance_events_count,
+          (SELECT COUNT(1) FROM cleanup_runs) AS cleanup_runs_count`
+      )
+      .first<Record<string, number | null>>(),
+    db
+      .prepare(
+        `SELECT
+          COUNT(1) AS total,
+          SUM(CASE WHEN expires_at <= ? THEN 1 ELSE 0 END) AS expired,
+          SUM(CASE WHEN revoked_at IS NOT NULL THEN 1 ELSE 0 END) AS revoked
+         FROM admin_sessions`
+      )
+      .bind(nowIso)
+      .first<Record<string, number | null>>(),
+    db
+      .prepare('SELECT COUNT(1) AS total FROM admin_login_attempts')
+      .first<{ total: number | null }>(),
+  ]);
+
+  return {
+    automaticDeletionEnabled: false,
+    retentionPolicyApproved: false,
+    generatedAt: nowIso,
+    counts: {
+      totalSubmissions: Number(subStats?.total_submissions ?? 0),
+      byStatus: {
+        new: Number(subStats?.status_new ?? 0),
+        reviewing: Number(subStats?.status_reviewing ?? 0),
+        resolved: Number(subStats?.status_resolved ?? 0),
+        archived: Number(subStats?.status_archived ?? 0),
+      },
+      byType: {
+        contact: Number(subStats?.type_contact ?? 0),
+        feedback: Number(subStats?.type_feedback ?? 0),
+      },
+      protectedByCategory: Number(subStats?.protected_by_category ?? 0),
+      legalHoldActive: Number(subStats?.legal_hold_active ?? 0),
+      withRetentionAnchor: Number(subStats?.with_retention_anchor ?? 0),
+      archivedWithoutResolution: Number(subStats?.archived_without_resolution ?? 0),
+      missingRetentionAnchor: Number(subStats?.missing_retention_anchor ?? 0),
+      totalNotes: Number(auxStats?.total_notes ?? 0),
+      deletionEventsCount: Number(auxStats?.deletion_events_count ?? 0),
+      governanceEventsCount: Number(auxStats?.governance_events_count ?? 0),
+      cleanupRunsCount: Number(auxStats?.cleanup_runs_count ?? 0),
+    },
+    sessionStats: {
+      total: Number(sessionStats?.total ?? 0),
+      expired: Number(sessionStats?.expired ?? 0),
+      revoked: Number(sessionStats?.revoked ?? 0),
+    },
+    loginAttemptStats: {
+      total: Number(loginStats?.total ?? 0),
+    },
+  };
+}
+
+export async function listRetentionCandidates(
+  db: D1Database,
+  params: { type: 'all' | SubmissionType; limit: number; cursor: string | null },
+  nowMs = Date.now()
+): Promise<{ items: RetentionCandidate[]; nextCursor: string | null }> {
+  const safeLimit = Math.min(Math.max(1, params.limit || DEFAULT_PAGE_LIMIT), MAX_PAGE_LIMIT);
+  const where: string[] = [];
+  const binds: unknown[] = [];
+
+  if (params.type !== 'all') {
+    where.push('s.type = ?');
+    binds.push(params.type);
+  }
+
+  const decodedCursor = decodeCursor(params.cursor);
+  if (decodedCursor) {
+    where.push('(s.created_at > ? OR (s.created_at = ? AND s.id > ?))');
+    binds.push(decodedCursor.createdAt, decodedCursor.createdAt, decodedCursor.id);
+  }
+
+  const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+  // Intentionally omits name, email, subject, message, steps, browser_context_json, and note text.
+  const result = await db
+    .prepare(
+      `SELECT
+        s.id, s.type, s.category, s.status,
+        s.created_at, s.resolved_at, s.archived_at, s.reopened_at,
+        s.retention_anchor_at, s.legal_hold,
+        (SELECT COUNT(1) FROM submission_notes n WHERE n.submission_id = s.id) AS note_count
+       FROM submissions s
+       ${whereSql}
+       ORDER BY s.created_at ASC, s.id ASC
+       LIMIT ?`
+    )
+    .bind(...binds, safeLimit + 1)
+    .all<{
+      id: string;
+      type: SubmissionType;
+      category: string;
+      status: SubmissionStatus;
+      created_at: string;
+      resolved_at: string | null;
+      archived_at: string | null;
+      reopened_at: string | null;
+      retention_anchor_at: string | null;
+      legal_hold: number;
+      note_count: number;
+    }>();
+
+  const rows = result.results || [];
+  const hasMore = rows.length > safeLimit;
+  const pageRows = hasMore ? rows.slice(0, safeLimit) : rows;
+  const lastRow = pageRows[pageRows.length - 1];
+
+  const items: RetentionCandidate[] = pageRows.map((row) => {
+    const legalHold = Boolean(row.legal_hold);
+    const resolvedAt = row.resolved_at ?? null;
+    const archivedAt = row.archived_at ?? null;
+    const reopenedAt = row.reopened_at ?? null;
+    const retentionAnchorAt = row.retention_anchor_at ?? null;
+    return {
+      id: row.id,
+      type: row.type,
+      category: row.category,
+      status: row.status,
+      createdAt: row.created_at,
+      resolvedAt,
+      archivedAt,
+      reopenedAt,
+      retentionAnchorAt,
+      legalHold,
+      protectedByCategory: isProtectedCategory(row.category),
+      noteCount: Number(row.note_count ?? 0),
+      eligibility: evaluateRetentionEligibility(
+        {
+          type: row.type,
+          category: row.category,
+          status: row.status,
+          resolvedAt,
+          archivedAt,
+          reopenedAt,
+          retentionAnchorAt,
+          legalHold,
+        },
+        { policyApproved: false },
+        nowMs
+      ),
+    };
+  });
+
+  return {
+    items,
+    nextCursor: hasMore && lastRow ? encodeCursor(lastRow.created_at, lastRow.id) : null,
+  };
+}
+
+export async function listCleanupRuns(
+  db: D1Database,
+  params: { limit: number; cursor: string | null }
+): Promise<{ runs: CleanupRunSummary[]; nextCursor: string | null }> {
+  const safeLimit = Math.min(Math.max(1, params.limit || DEFAULT_PAGE_LIMIT), MAX_PAGE_LIMIT);
+  const where: string[] = [];
+  const binds: unknown[] = [];
+
+  const decodedCursor = decodeRunCursor(params.cursor);
+  if (decodedCursor) {
+    where.push('(started_at < ? OR (started_at = ? AND id < ?))');
+    binds.push(decodedCursor.startedAt, decodedCursor.startedAt, decodedCursor.id);
+  }
+
+  const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+  const result = await db
+    .prepare(
+      `SELECT
+        id, mode, status, started_at, completed_at,
+        examined_count, eligible_count, deleted_submissions_count, deleted_notes_count,
+        deleted_sessions_count, deleted_login_attempts_count,
+        skipped_protected_count, skipped_held_count, skipped_unanchored_count, error_code
+       FROM cleanup_runs
+       ${whereSql}
+       ORDER BY started_at DESC, id DESC
+       LIMIT ?`
+    )
+    .bind(...binds, safeLimit + 1)
+    .all<{
+      id: string;
+      mode: 'dry_run' | 'live';
+      status: 'running' | 'completed' | 'failed' | 'skipped_locked';
+      started_at: string;
+      completed_at: string | null;
+      examined_count: number;
+      eligible_count: number;
+      deleted_submissions_count: number;
+      deleted_notes_count: number;
+      deleted_sessions_count: number;
+      deleted_login_attempts_count: number;
+      skipped_protected_count: number;
+      skipped_held_count: number;
+      skipped_unanchored_count: number;
+      error_code: string | null;
+    }>();
+
+  const rows = result.results || [];
+  const hasMore = rows.length > safeLimit;
+  const pageRows = hasMore ? rows.slice(0, safeLimit) : rows;
+  const lastRow = pageRows[pageRows.length - 1];
+
+  const runs: CleanupRunSummary[] = pageRows.map((row) => ({
+    id: row.id,
+    mode: row.mode,
+    status: row.status,
+    startedAt: row.started_at,
+    completedAt: row.completed_at ?? null,
+    examinedCount: Number(row.examined_count ?? 0),
+    eligibleCount: Number(row.eligible_count ?? 0),
+    deletedSubmissionsCount: Number(row.deleted_submissions_count ?? 0),
+    deletedNotesCount: Number(row.deleted_notes_count ?? 0),
+    deletedSessionsCount: Number(row.deleted_sessions_count ?? 0),
+    deletedLoginAttemptsCount: Number(row.deleted_login_attempts_count ?? 0),
+    skippedProtectedCount: Number(row.skipped_protected_count ?? 0),
+    skippedHeldCount: Number(row.skipped_held_count ?? 0),
+    skippedUnanchoredCount: Number(row.skipped_unanchored_count ?? 0),
+    errorCode: row.error_code ?? null,
+  }));
+
+  return {
+    runs,
+    nextCursor: hasMore && lastRow ? encodeRunCursor(lastRow.started_at, lastRow.id) : null,
   };
 }

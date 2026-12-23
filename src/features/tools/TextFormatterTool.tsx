@@ -480,7 +480,7 @@ export default function TextFormatterTool() {
             value={newSourceDraft}
             onChange={(e) => setNewSourceDraft(e.target.value)}
             placeholder="Paste or type new source text. Restore Original will point to this text…"
-            className="w-full rounded-xl p-3 text-sm bg-white dark:bg-[#090E1C] text-[#0A1124] dark:text-white border border-slate-900/12 dark:border-white/12 focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+            className="w-full rounded-xl p-3 text-base sm:text-sm bg-white dark:bg-[#090E1C] text-[#0A1124] dark:text-white border border-slate-900/12 dark:border-white/12 focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
           />
           <div className="flex justify-end gap-2">
             <Button type="submit" variant="primary" size="sm" disabled={!newSourceDraft}>
@@ -679,7 +679,7 @@ export default function TextFormatterTool() {
                   value={findTerm}
                   onChange={(e) => setFindTerm(e.target.value)}
                   placeholder="Find…"
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#090E1C] border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#090E1C] border border-slate-900/12 dark:border-white/12 text-base sm:text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
                 />
               </div>
               <div className="sm:col-span-5">
@@ -692,7 +692,7 @@ export default function TextFormatterTool() {
                   value={replaceTerm}
                   onChange={(e) => setReplaceTerm(e.target.value)}
                   placeholder="Replace with…"
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#090E1C] border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#090E1C] border border-slate-900/12 dark:border-white/12 text-base sm:text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
                 />
               </div>
               <div className="sm:col-span-2">

@@ -46,6 +46,12 @@ export type SubmissionOutcome =
       note: string;
     }
   | {
+      status: 'storage_unavailable';
+      code: 'STORAGE_UNAVAILABLE';
+      message: string;
+      requestId?: string;
+    }
+  | {
       status: 'unconfigured';
       message: string;
       missingKeys: string[];
@@ -124,12 +130,12 @@ async function postSubmission(
     });
 
     const contentType = (response.headers.get('content-type') || '').toLowerCase();
-    // Local static preview / Vite dev without Cloudflare Pages Functions may return SPA HTML.
+    // Static preview (e.g. Google AI Studio preview) or Vite dev without Cloudflare Pages Functions returns SPA HTML.
     if (!contentType.includes('application/json')) {
       return {
         status: 'unconfigured',
         message:
-          'No live submission API is reachable on this host (typical during local preview before Cloudflare Pages Functions are deployed). Your draft is preserved below so you can copy or download it.',
+          'No live Cloudflare Pages Functions submission API is reachable on this host (typical in Google AI Studio preview or local Vite dev). Your draft is preserved below so you can copy or download it.',
         missingKeys: ['Cloudflare Pages Functions (/api/contact, /api/feedback)'],
       };
     }
@@ -150,6 +156,11 @@ async function postSubmission(
     };
 
     if (response.ok && data.ok && data.status === 'accepted') {
+      const defaultAcceptedNote = data.stored
+        ? data.notificationStatus === 'failed'
+          ? 'Saved securely in the UVORA inbox. Optional email notification could not be sent right now, but your saved submission was not lost.'
+          : 'Saved securely in the UVORA inbox.'
+        : 'Accepted by the configured delivery provider. Inbox placement depends on destination mail filtering.';
       return {
         status: 'accepted',
         requestId: data.requestId || 'unknown',
@@ -157,21 +168,28 @@ async function postSubmission(
         notificationStatus: data.notificationStatus,
         provider: data.provider,
         duplicate: data.duplicate,
-        note:
-          data.note ||
-          (data.stored
-            ? 'Saved securely in the UVORA inbox.'
-            : 'Accepted by the configured delivery provider. Inbox placement depends on destination mail filtering.'),
+        note: data.note || defaultAcceptedNote,
       };
     }
 
-    if (response.status === 503 || data.code === 'EMAIL_NOT_CONFIGURED') {
+    if (data.code === 'EMAIL_NOT_CONFIGURED') {
       return {
         status: 'unconfigured',
         message:
           data.message ||
-          'Server email delivery is not configured yet. Your draft is preserved so you can copy or download it.',
+          'Server email notification is not configured. Your draft is preserved below so you can copy or download it.',
         missingKeys: Array.isArray(data.missingKeys) ? data.missingKeys : [],
+        requestId: data.requestId,
+      };
+    }
+
+    if (response.status === 503 || data.code === 'STORAGE_UNAVAILABLE') {
+      return {
+        status: 'storage_unavailable',
+        code: 'STORAGE_UNAVAILABLE',
+        message:
+          data.message ||
+          'Form submission storage is unavailable in this environment. Your draft is preserved below so you can retry, copy, or download it.',
         requestId: data.requestId,
       };
     }

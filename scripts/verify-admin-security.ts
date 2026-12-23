@@ -79,9 +79,12 @@ export function createSqliteD1Adapter(): { db: D1Database; sqlite: DatabaseSync 
   sqlite.exec('PRAGMA foreign_keys = ON;');
   const migrationSql = readFileSync(resolve('migrations/0001_admin_v1.sql'), 'utf8');
   sqlite.exec(migrationSql);
+  const retentionMigrationSql = readFileSync(resolve('migrations/0002_retention_and_deletion.sql'), 'utf8');
+  sqlite.exec(retentionMigrationSql);
+  const queryMap = new WeakMap<D1PreparedStatement, string>();
 
   function makeStatement(query: string, boundValues: unknown[] = []): D1PreparedStatement {
-    return {
+    const stmtObj: D1PreparedStatement = {
       bind(...values: unknown[]) {
         return makeStatement(query, values);
       },
@@ -110,6 +113,8 @@ export function createSqliteD1Adapter(): { db: D1Database; sqlite: DatabaseSync 
         };
       },
     };
+    queryMap.set(stmtObj, query);
+    return stmtObj;
   }
 
   const db: D1Database = {
@@ -121,7 +126,12 @@ export function createSqliteD1Adapter(): { db: D1Database; sqlite: DatabaseSync 
       try {
         const out: D1Result<T>[] = [];
         for (const stmt of statements) {
-          out.push((await stmt.run()) as D1Result<T>);
+          const sql = queryMap.get(stmt) ?? '';
+          if (/^\s*(SELECT|WITH|PRAGMA)\b/i.test(sql)) {
+            out.push(await stmt.all<T>());
+          } else {
+            out.push((await stmt.run()) as D1Result<T>);
+          }
         }
         sqlite.exec('COMMIT');
         return out;

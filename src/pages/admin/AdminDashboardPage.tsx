@@ -8,6 +8,7 @@ import {
   MessageSquare,
   RefreshCw,
   Search,
+  ShieldAlert,
   StickyNote,
 } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
@@ -21,6 +22,7 @@ import {
   type AdminSubmissionStatus,
   type AdminViewSection,
 } from '../../lib/admin/adminTypes';
+import { AdminRetentionPanel } from './AdminRetentionPanel';
 
 interface AdminDashboardPageProps {
   onUnauthorized: () => void;
@@ -87,6 +89,7 @@ export function AdminDashboardPage({ onUnauthorized }: AdminDashboardPageProps) 
 
   const loadList = useCallback(
     async (opts: { cursor?: string | null; append?: boolean } = {}) => {
+      if (section === 'retention') return;
       if (opts.append) setLoadingMore(true);
       else setLoading(true);
       setError(null);
@@ -162,15 +165,17 @@ export function AdminDashboardPage({ onUnauthorized }: AdminDashboardPageProps) 
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void loadList()}
-          disabled={loading}
-          className="min-h-[44px] sm:min-h-[38px] px-3.5 rounded-[8px] border border-slate-200 dark:border-white/15 bg-white dark:bg-[#101622] hover:bg-slate-50 dark:hover:bg-white/[0.06] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#2DD4BF]"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          <span>Refresh</span>
-        </button>
+        {section !== 'retention' && (
+          <button
+            type="button"
+            onClick={() => void loadList()}
+            disabled={loading}
+            className="min-h-[44px] sm:min-h-[38px] px-3.5 rounded-[8px] border border-slate-200 dark:border-white/15 bg-white dark:bg-[#101622] hover:bg-slate-50 dark:hover:bg-white/[0.06] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#2DD4BF]"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <span>Refresh</span>
+          </button>
+        )}
       </div>
 
       {/* Section Navigation */}
@@ -186,7 +191,7 @@ export function AdminDashboardPage({ onUnauthorized }: AdminDashboardPageProps) 
               type="button"
               onClick={() => handleSelectSection(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`min-h-[44px] sm:min-h-[38px] px-3.5 rounded-[8px] border text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#2DD4BF] ${
+              className={`min-h-[44px] sm:min-h-[38px] px-3.5 rounded-[8px] border text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#2DD4BF] ${
                 active
                   ? 'border-[#0F766E] bg-[#0F766E] text-white dark:border-[#2DD4BF] dark:bg-[#14B8A6] dark:text-[#042F2E]'
                   : 'border-slate-200 dark:border-white/10 bg-white dark:bg-[#101622] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.06]'
@@ -206,8 +211,26 @@ export function AdminDashboardPage({ onUnauthorized }: AdminDashboardPageProps) 
             </button>
           );
         })}
+
+        <button
+          type="button"
+          onClick={() => setSection('retention')}
+          aria-current={section === 'retention' ? 'page' : undefined}
+          className={`min-h-[44px] sm:min-h-[38px] px-3.5 rounded-[8px] border text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#2DD4BF] ${
+            section === 'retention'
+              ? 'border-[#0F766E] bg-[#0F766E] text-white dark:border-[#2DD4BF] dark:bg-[#14B8A6] dark:text-[#042F2E]'
+              : 'border-slate-200 dark:border-white/10 bg-white dark:bg-[#101622] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.06]'
+          }`}
+        >
+          <ShieldAlert className="w-4 h-4" aria-hidden="true" />
+          <span>Retention</span>
+        </button>
       </nav>
 
+      {section === 'retention' ? (
+        <AdminRetentionPanel onUnauthorized={onUnauthorized} />
+      ) : (
+        <>
       {/* Search & Status Filter */}
       <form
         onSubmit={handleSearchSubmit}
@@ -349,6 +372,11 @@ export function AdminDashboardPage({ onUnauthorized }: AdminDashboardPageProps) 
                           <span className="tabular-nums">{item.noteCount}</span>
                         </span>
                       )}
+                      {(item.legalHold || item.protectedByCategory) && (
+                        <span className="font-medium text-[#78350F] dark:text-[#FDE68A]">
+                          · {item.protectedByCategory ? 'Protected category' : 'Legal hold'}
+                        </span>
+                      )}
                     </div>
 
                     <p className="font-display text-sm sm:text-base font-semibold text-[#0F141E] dark:text-white truncate">
@@ -395,6 +423,8 @@ export function AdminDashboardPage({ onUnauthorized }: AdminDashboardPageProps) 
             <span>{loadingMore ? 'Loading more…' : 'Load older submissions'}</span>
           </button>
         </div>
+      )}
+        </>
       )}
     </div>
   );

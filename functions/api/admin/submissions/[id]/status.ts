@@ -83,6 +83,9 @@ export async function handleAdminStatusUpdateRequest(
       status: rawStatus,
       updatedAt: updated.updatedAt,
       resolvedAt: updated.resolvedAt,
+      archivedAt: updated.archivedAt,
+      reopenedAt: updated.reopenedAt,
+      retentionAnchorAt: updated.retentionAnchorAt,
     });
   } catch {
     return adminError(503, 'STORAGE_UNAVAILABLE', 'Unable to update status right now.');

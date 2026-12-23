@@ -146,7 +146,7 @@ export default function CollectionDetailPage() {
                 maxLength={80}
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full min-h-[42px] px-3.5 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white"
+                className="w-full min-h-[42px] px-3.5 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-sm text-[#0A1124] dark:text-white"
               />
             </div>
             <div>
@@ -159,7 +159,7 @@ export default function CollectionDetailPage() {
                 maxLength={240}
                 value={editDesc}
                 onChange={(e) => setEditDesc(e.target.value)}
-                className="w-full min-h-[42px] px-3.5 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white"
+                className="w-full min-h-[42px] px-3.5 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-sm text-[#0A1124] dark:text-white"
               />
             </div>
             <div className="flex items-center gap-2">

@@ -1,17 +1,22 @@
-import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, StickyNote } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, ShieldAlert, StickyNote, Trash2 } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
+  deleteAdminSubmission,
   fetchAdminSubmissionDetail,
+  patchAdminSubmissionHold,
   patchAdminSubmissionStatus,
   postAdminSubmissionNote,
 } from '../../lib/admin/adminApi';
+import { getProtectionSummary, isRecordDeletionBlocked } from '../../lib/admin/adminRetentionHelpers';
 import {
   ADMIN_CATEGORY_LABELS,
   ADMIN_STATUS_OPTIONS,
+  type AdminDeletionReason,
   type AdminSubmissionDetail,
   type AdminSubmissionStatus,
 } from '../../lib/admin/adminTypes';
+import { AdminDeleteDialog, AdminHoldDialog } from './AdminGovernanceDialogs';
 
 interface AdminSubmissionPageProps {
   submissionId: string;
@@ -49,6 +54,7 @@ export function AdminSubmissionPage({
   submissionId,
   onUnauthorized,
 }: AdminSubmissionPageProps) {
+  const navigate = useNavigate();
   const [detail, setDetail] = useState<AdminSubmissionDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +69,15 @@ export function AdminSubmissionPage({
   const [noteFeedback, setNoteFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(
     null
   );
+
+  const [holdDialogOpen, setHoldDialogOpen] = useState(false);
+  const [holdSubmitting, setHoldSubmitting] = useState(false);
+  const [holdError, setHoldError] = useState<string | null>(null);
+  const [holdFeedback, setHoldFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteSubmitting, setDeleteSubmitting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -106,11 +121,62 @@ export function AdminSubmissionPage({
             status: result.data.status,
             updatedAt: result.data.updatedAt,
             resolvedAt: result.data.resolvedAt,
+            archivedAt: result.data.archivedAt,
+            reopenedAt: result.data.reopenedAt,
+            retentionAnchorAt: result.data.retentionAnchorAt,
           }
         : prev
     );
     setStatusFeedback({ kind: 'ok', text: `Status updated to ${result.data.status}.` });
     setSavingStatus(false);
+  };
+
+  const handleConfirmHold = async (reason: string) => {
+    if (!detail || holdSubmitting) return;
+    setHoldSubmitting(true);
+    setHoldError(null);
+    setHoldFeedback(null);
+    const nextHeld = !detail.legalHold;
+    const result = await patchAdminSubmissionHold(detail.id, nextHeld, reason);
+    if (!result.ok) {
+      if (result.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      setHoldError(result.message);
+      setHoldSubmitting(false);
+      return;
+    }
+    setHoldSubmitting(false);
+    setHoldDialogOpen(false);
+    setHoldFeedback({
+      kind: 'ok',
+      text: nextHeld
+        ? 'Legal hold placed.'
+        : result.data.protectedByCategory
+          ? 'Hold flag cleared. Category protection remains active and no data was deleted.'
+          : 'Legal hold released. No data was deleted.',
+    });
+    await loadDetail();
+  };
+
+  const handleConfirmDelete = async (confirmId: string, reason: AdminDeletionReason) => {
+    if (!detail || deleteSubmitting) return;
+    setDeleteSubmitting(true);
+    setDeleteError(null);
+    const result = await deleteAdminSubmission(detail.id, confirmId, reason);
+    if (!result.ok) {
+      if (result.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      setDeleteError(result.message);
+      setDeleteSubmitting(false);
+      return;
+    }
+    setDeleteSubmitting(false);
+    setDeleteDialogOpen(false);
+    navigate('/admin', { replace: true });
   };
 
   const handleAddNote = async (event: FormEvent) => {
@@ -433,6 +499,28 @@ export function AdminSubmissionPage({
                     </dd>
                   </div>
                 )}
+                {detail.archivedAt && (
+                  <div>
+                    <dt className="text-slate-500 dark:text-slate-400">Archived (not deleted)</dt>
+                    <dd className="text-[#0F141E] dark:text-slate-100 mt-0.5 tabular-nums">
+                      <time dateTime={detail.archivedAt}>{formatLocalDate(detail.archivedAt)}</time>
+                    </dd>
+                  </div>
+                )}
+                {detail.reopenedAt && (
+                  <div>
+                    <dt className="text-slate-500 dark:text-slate-400">Reopened</dt>
+                    <dd className="text-[#0F141E] dark:text-slate-100 mt-0.5 tabular-nums">
+                      <time dateTime={detail.reopenedAt}>{formatLocalDate(detail.reopenedAt)}</time>
+                    </dd>
+                  </div>
+                )}
+                <div>
+                  <dt className="text-slate-500 dark:text-slate-400">Retention anchor</dt>
+                  <dd className="text-[#0F141E] dark:text-slate-100 mt-0.5 tabular-nums">
+                    {detail.retentionAnchorAt ? formatLocalDate(detail.retentionAnchorAt) : 'Not set'}
+                  </dd>
+                </div>
                 <div>
                   <dt className="text-slate-500 dark:text-slate-400">Email notification</dt>
                   <dd className="text-[#0F141E] dark:text-slate-100 mt-0.5">
@@ -441,8 +529,126 @@ export function AdminSubmissionPage({
                 </div>
               </dl>
             </section>
+
+            <section
+              aria-labelledby="admin-hold-heading"
+              className="rounded-[12px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#101622] p-5 space-y-3"
+            >
+              <h2
+                id="admin-hold-heading"
+                className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400"
+              >
+                Legal protection &amp; hold
+              </h2>
+              <p
+                className={`text-xs font-semibold ${
+                  isRecordDeletionBlocked(detail)
+                    ? 'text-[#78350F] dark:text-[#FDE68A]'
+                    : 'text-[#0F141E] dark:text-slate-200'
+                }`}
+              >
+                {getProtectionSummary(detail)}
+              </p>
+              {detail.holdReason && (
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Reason: {detail.holdReason}
+                </p>
+              )}
+              {detail.holdSetAt && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                  Hold set: {formatLocalDate(detail.holdSetAt)}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setHoldError(null);
+                  setHoldDialogOpen(true);
+                }}
+                className="w-full min-h-[44px] sm:min-h-[38px] px-3.5 rounded-[8px] border border-slate-300 dark:border-white/15 bg-white dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#2DD4BF]"
+              >
+                <ShieldAlert className="w-3.5 h-3.5 text-[#B45309] dark:text-[#FBBF24]" aria-hidden="true" />
+                <span>{detail.legalHold ? 'Release legal hold' : 'Set legal hold'}</span>
+              </button>
+              <div aria-live="polite">
+                {holdFeedback && (
+                  <p role={holdFeedback.kind === 'err' ? 'alert' : 'status'} className="text-xs text-[#0F766E] dark:text-[#2DD4BF]">
+                    {holdFeedback.text}
+                  </p>
+                )}
+              </div>
+            </section>
+
+            <section
+              aria-labelledby="admin-delete-heading"
+              className="rounded-[12px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#101622] p-5 space-y-3"
+            >
+              <h2
+                id="admin-delete-heading"
+                className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400"
+              >
+                Permanent deletion
+              </h2>
+              {isRecordDeletionBlocked(detail) ? (
+                <p className="text-xs text-[#78350F] dark:text-[#FDE68A] leading-relaxed">
+                  Deletion is blocked for this record because it is{' '}
+                  {detail.protectedByCategory
+                    ? 'in a protected category (privacy or copyright)'
+                    : 'under an active legal hold'}.
+                </p>
+              ) : (
+                <>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Removes this submission and its private notes permanently from the active database. Automatic deletion is disabled.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setDeleteDialogOpen(true);
+                    }}
+                    className="w-full min-h-[44px] sm:min-h-[38px] px-3.5 rounded-[8px] border border-[#C23B2B]/35 bg-white dark:bg-transparent hover:bg-[#C23B2B]/10 text-xs font-semibold text-[#C23B2B] dark:text-[#FCA5A5] inline-flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C23B2B]"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Delete submission…</span>
+                  </button>
+                </>
+              )}
+            </section>
           </aside>
         </div>
+      )}
+
+      {detail && (
+        <>
+          <AdminHoldDialog
+            open={holdDialogOpen}
+            submissionId={detail.id}
+            mode={detail.legalHold ? 'release' : 'set'}
+            protectedByCategory={detail.protectedByCategory}
+            currentReason={detail.holdReason}
+            submitting={holdSubmitting}
+            error={holdError}
+            onCancel={() => {
+              if (!holdSubmitting) setHoldDialogOpen(false);
+            }}
+            onConfirm={(reason) => void handleConfirmHold(reason)}
+          />
+
+          <AdminDeleteDialog
+            open={deleteDialogOpen}
+            submissionId={detail.id}
+            legalHold={detail.legalHold}
+            protectedByCategory={detail.protectedByCategory}
+            noteCount={detail.notes.length}
+            submitting={deleteSubmitting}
+            error={deleteError}
+            onCancel={() => {
+              if (!deleteSubmitting) setDeleteDialogOpen(false);
+            }}
+            onConfirm={(confirmId, reason) => void handleConfirmDelete(confirmId, reason)}
+          />
+        </>
       )}
     </div>
   );

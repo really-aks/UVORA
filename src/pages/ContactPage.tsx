@@ -334,7 +334,11 @@ export default function ContactPage() {
                   <p className="font-semibold flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>
-                      {outcome.stored ? 'Enquiry saved' : `Accepted by delivery service${outcome.provider ? ` (${outcome.provider})` : ''}`}
+                      {outcome.stored
+                        ? outcome.notificationStatus === 'failed'
+                          ? 'Enquiry saved (optional email notification failed)'
+                          : 'Enquiry saved'
+                        : `Accepted by delivery service${outcome.provider ? ` (${outcome.provider})` : ''}`}
                       {outcome.duplicate ? ' — duplicate prevented' : ''}
                     </span>
                   </p>
@@ -344,6 +348,18 @@ export default function ContactPage() {
                   </p>
                 </div>
               )}
+              {outcome?.status === 'storage_unavailable' && (
+                <div
+                  role="alert"
+                  className="rounded-[10px] border border-[#B45309]/35 dark:border-[#FBBF24]/35 bg-[#B45309]/[0.06] dark:bg-[#FBBF24]/[0.07] p-4 space-y-1.5 text-xs text-[#78350F] dark:text-[#FDE68A]"
+                >
+                  <p className="font-semibold flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Submission storage unavailable</span>
+                  </p>
+                  <p>{outcome.message}</p>
+                </div>
+              )}
               {outcome?.status === 'unconfigured' && (
                 <div
                   role="status"
@@ -351,7 +367,7 @@ export default function ContactPage() {
                 >
                   <p className="font-semibold flex items-center gap-2">
                     <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>Delivery service awaiting operator configuration</span>
+                    <span>Submission API unavailable on this host</span>
                   </p>
                   <p>{outcome.message}</p>
                 </div>
@@ -446,7 +462,10 @@ export default function ContactPage() {
               <code className="font-mono">/api/contact</code>. File Studio documents, filenames, and passwords are never attached or collected.
             </p>
             <p>
-              When configured by the operator, your message is saved in UVORA’s private Cloudflare D1 database and may optionally trigger a plain-text email notification. No credentials live in browser code.
+              On deployed Cloudflare Pages with the required <code className="font-mono">UVORA_DB</code> database bound, your message is saved in UVORA’s private Cloudflare D1 database (and may optionally trigger a plain-text email notification if enabled). There is no email-only fallback if database storage is unavailable. No credentials live in browser code.
+            </p>
+            <p>
+              Retention periods are not yet finalized and automatic deletion is not enabled. Static/local preview hosts (such as Google AI Studio preview) do not run Cloudflare Pages Functions; use Copy Draft or Download .txt there.
             </p>
             <Link
               to="/privacy"

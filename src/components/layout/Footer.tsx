@@ -129,6 +129,12 @@ export function Footer() {
             <Link to="/corrections" className="hover:text-[#141821] dark:hover:text-white transition-colors">
               Corrections Log
             </Link>
+            <a
+              href="/third-party-notices.txt"
+              className="hover:text-[#141821] dark:hover:text-white transition-colors"
+            >
+              Third-Party Notices
+            </a>
             <Link to="/settings" className="hover:text-[#141821] dark:hover:text-white transition-colors">
               Settings
             </Link>

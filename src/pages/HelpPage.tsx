@@ -151,7 +151,7 @@ export default function HelpPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search help topics (e.g. mobile, password, zip, csv, size limit)…"
             aria-label="Search Help Centre"
-            className="w-full min-h-[42px] pl-10 pr-4 rounded-[8px] border border-[#141821]/14 dark:border-white/14 bg-white dark:bg-[#121620] text-sm text-[#141821] dark:text-[#F2F4F7] placeholder:text-[#6B7384] dark:placeholder:text-[#7E8799] focus:outline-none focus:border-[#0F766E] dark:focus:border-[#2DD4BF] focus:ring-2 focus:ring-[#0F766E]/15"
+            className="w-full min-h-[42px] pl-10 pr-4 rounded-[8px] border border-[#141821]/14 dark:border-white/14 bg-white dark:bg-[#121620] text-base sm:text-sm text-[#141821] dark:text-[#F2F4F7] placeholder:text-[#6B7384] dark:placeholder:text-[#7E8799] focus:outline-none focus:border-[#0F766E] dark:focus:border-[#2DD4BF] focus:ring-2 focus:ring-[#0F766E]/15"
           />
         </div>
 

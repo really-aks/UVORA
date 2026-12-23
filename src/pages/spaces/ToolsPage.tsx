@@ -240,7 +240,7 @@ export default function ToolsPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search tools or capabilities (JWT, PDF, WCAG)…"
             aria-label="Filter tools"
-            className="w-full min-h-[42px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+            className="w-full min-h-[42px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
           />
         </div>
       </div>
@@ -251,7 +251,7 @@ export default function ToolsPage() {
           title={savedOnly ? 'No saved tools match this filter' : 'No tools match your filter'}
           description={
             savedOnly
-              ? 'Bookmark any tool to keep it pinned in your Saved view, or show all 15 tools.'
+              ? `Bookmark any tool to keep it pinned in your Saved view, or show all ${allTools.length} tools.`
               : 'Try clearing the search query or selecting All categories.'
           }
           actionLabel="Show All Tools"

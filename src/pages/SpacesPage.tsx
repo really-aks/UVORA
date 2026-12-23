@@ -65,7 +65,7 @@ export default function SpacesPage() {
             onChange={(e) => setFilterText(e.target.value)}
             placeholder="Filter Spaces or topics…"
             aria-label="Filter Spaces directory"
-            className="w-full min-h-[44px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+            className="w-full min-h-[44px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
           />
         </div>
       </div>

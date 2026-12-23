@@ -9,7 +9,7 @@
 | Setting | Current State | Status |
 | :--- | :--- | :--- |
 | Email adapter code (`functions/lib/emailProvider.ts`) | Resend & Brevo REST adapters implemented (`fetch()`) | **COMPLETE** |
-| Server endpoints (`/api/contact`, `/api/feedback`) | Live on `https://uvora.pages.dev`, returning truthful `503 EMAIL_NOT_CONFIGURED` until secrets are set | **IMPLEMENTED, AWAITING CONFIGURATION** |
+| Server endpoints (`/api/contact`, `/api/feedback`) | Deployed via Cloudflare Pages Functions; **require** `UVORA_DB` (`uvora-admin`, Production only) and return `503 STORAGE_UNAVAILABLE` if unbound/unavailable. Email notifications are optional and currently disabled in Production. | **IMPLEMENTED (MANDATORY D1; EMAIL OPTIONAL)** |
 | Intended provider (`EMAIL_PROVIDER`) | `resend` | **USER INPUT REQUIRED** (not yet set in Cloudflare) |
 | Intended recipient (`CONTACT_RECIPIENT_EMAIL`) | Operator Gmail inbox (configured **only** in Cloudflare dashboard secrets, never committed to Git) | **USER INPUT REQUIRED** (not yet set in Cloudflare) |
 | Sender domain | Not purchased / not DNS-verified yet | **BLOCKED / USER INPUT REQUIRED** |
@@ -57,16 +57,18 @@
 - [ ] `TURNSTILE_SECRET_KEY` left **unset** (to avoid breaking submissions with `403 TURNSTILE_FAILED`).
 - [ ] No secrets pasted into AI chats, issues, PRs, screenshots, or local `.txt` files.
 - [ ] After redeploy, run **one authorized** live submission test via `/contact` and `/feedback` and check both the provider log (Resend dashboard) and Gmail inbox/spam folder.
-- [ ] If using free-tier limits, consider adding a **Cloudflare WAF Rate Limiting Rule** on `POST /api/contact` and `POST /api/feedback` (the code's `5 req / 10 min` limit is per Worker isolate only).
+- [ ] **Manual Cloudflare WAF recommendation (not configured):** add Cloudflare WAF Rate Limiting Rules for `POST /api/contact`, `POST /api/feedback`, and `POST /api/admin/login` (the code's `5 req / 10 min` public limiter is per Worker isolate RAM only and does not provide distributed global limiting).
 
 ---
 
 ## 4. Expected Honest Failure States
 
-- **Missing env vars or invalid `CONTACT_FROM_EMAIL`:** server returns HTTP **`503 EMAIL_NOT_CONFIGURED`**, naming only the missing variable names (`missingKeys`, never values). UI preserves the user's draft and offers **Copy Draft** and **Download .txt**.
-- **Unverified sender / rejected key / provider outage / 8 s timeout:** server returns HTTP **`502 PROVIDER_ERROR`** without leaking provider error internals or secrets. UI preserves the draft.
+- **Missing/unbound `UVORA_DB` (including Preview deployments) or D1 write failure:** server returns HTTP **`503 STORAGE_UNAVAILABLE`** without leaking environment variable names, database IDs, or secrets (and with no email-only or RAM fallback). When `UVORA_DB` is unbound, the guard runs before reading the request body. UI labels this as **Submission storage unavailable** and preserves the user's draft locally for **Copy Draft** and **Download .txt**.
+- **Static or local preview hosts (such as Google AI Studio preview or Vite dev):** Cloudflare Pages Functions are not reachable, so the UI receives non-JSON HTML and labels this as **Submission API unavailable on this host**, preserving the draft locally.
+- **Unconfigured email notifications (when `UVORA_DB` succeeds):** server saves the submission in D1 and returns HTTP **`200`** with `stored: true` and `notificationStatus: 'not_configured'`.
+- **Unverified sender / rejected key / provider outage / 8 s timeout (when `UVORA_DB` succeeds):** server preserves the saved D1 record and returns HTTP **`200`** with `stored: true` and `notificationStatus: 'failed'` (no provider internals or secrets leaked). The submission is **not** lost.
 - **Invalid fields / honeypot / cross-origin / rate limit:** returns **`422`**, **`400`**, **`403`**, or **`429`** (`Retry-After`) respectively.
-- **Accepted by Resend (`2xx`):** returns **`200`** with a reference ID (`uvc_*` / `uvf_*`) and explicitly notes that inbox placement depends on destination mail filtering.
+- **Accepted by Resend (`2xx`, when `UVORA_DB` succeeds):** returns **`200`** with `stored: true`, `notificationStatus: 'accepted'`, a reference ID (`uvc_*` / `uvf_*`), and explicitly notes that inbox placement depends on destination mail filtering.
 
 ---
 

@@ -76,7 +76,15 @@ export default function CopyrightPage() {
         <p>
           UVORA’s browser-local utilities rely on open-source software packages distributed under
           their respective licences (such as MIT, Apache-2.0, MPL-2.0, and BSD). Individual licence
-          terms stay preserved inside project dependency notices.
+          terms stay preserved inside project dependency notices, and the compiled notice inventory
+          is published at{' '}
+          <a
+            href="/third-party-notices.txt"
+            className="font-semibold text-[#3730A3] dark:text-[#A5B4FC] underline underline-offset-4 hover:opacity-85"
+          >
+            Third-Party Notices
+          </a>
+          .
         </p>
       </section>
 

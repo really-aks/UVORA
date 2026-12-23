@@ -9,6 +9,10 @@
  */
 
 import type {
+  AdminCleanupRunSummary,
+  AdminDeletionReason,
+  AdminRetentionCandidate,
+  AdminRetentionSummary,
   AdminSubmissionCounts,
   AdminSubmissionDetail,
   AdminSubmissionListItem,
@@ -160,6 +164,9 @@ export function patchAdminSubmissionStatus(
     status: AdminSubmissionStatus;
     updatedAt: string;
     resolvedAt: string | null;
+    archivedAt: string | null;
+    reopenedAt: string | null;
+    retentionAnchorAt: string | null;
   }>
 > {
   return requestJson(`/api/admin/submissions/${encodeURIComponent(id)}/status`, {
@@ -184,4 +191,97 @@ export function postAdminSubmissionNote(
     },
     body: JSON.stringify({ note }),
   });
+}
+
+export function patchAdminSubmissionHold(
+  id: string,
+  held: boolean,
+  reason: string
+): Promise<
+  AdminApiResult<{
+    ok: true;
+    id: string;
+    legalHold: boolean;
+    holdReason: string | null;
+    holdSetAt: string | null;
+    protectedByCategory: boolean;
+    updatedAt: string;
+  }>
+> {
+  return requestJson(`/api/admin/submissions/${encodeURIComponent(id)}/hold`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      [ADMIN_CSRF_HEADER]: '1',
+    },
+    body: JSON.stringify({ held, reason }),
+  });
+}
+
+export function deleteAdminSubmission(
+  id: string,
+  confirmId: string,
+  reason: AdminDeletionReason
+): Promise<
+  AdminApiResult<{
+    ok: true;
+    deleted: true;
+    id: string;
+    deletedNotes: number;
+  }>
+> {
+  return requestJson(`/api/admin/submissions/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+      [ADMIN_CSRF_HEADER]: '1',
+    },
+    body: JSON.stringify({ confirmId, reason }),
+  });
+}
+
+export function fetchAdminRetentionSummary(): Promise<
+  AdminApiResult<{ ok: true } & AdminRetentionSummary>
+> {
+  return requestJson('/api/admin/retention/summary', { method: 'GET' });
+}
+
+export interface ListRetentionCandidatesQuery {
+  type?: 'all' | AdminSubmissionType;
+  limit?: number;
+  cursor?: string | null;
+}
+
+export function fetchAdminRetentionCandidates(
+  query: ListRetentionCandidatesQuery = {}
+): Promise<
+  AdminApiResult<{
+    ok: true;
+    automaticDeletionEnabled: false;
+    retentionPolicyApproved: false;
+    items: AdminRetentionCandidate[];
+    nextCursor: string | null;
+  }>
+> {
+  const params = new URLSearchParams();
+  params.set('type', query.type ?? 'all');
+  params.set('limit', String(query.limit ?? 20));
+  if (query.cursor) params.set('cursor', query.cursor);
+  return requestJson(`/api/admin/retention/candidates?${params.toString()}`, { method: 'GET' });
+}
+
+export function fetchAdminRetentionRuns(
+  query: { limit?: number; cursor?: string | null } = {}
+): Promise<
+  AdminApiResult<{
+    ok: true;
+    automaticDeletionEnabled: false;
+    runs: AdminCleanupRunSummary[];
+    nextCursor: string | null;
+  }>
+> {
+  const params = new URLSearchParams();
+  params.set('limit', String(query.limit ?? 10));
+  if (query.cursor) params.set('cursor', query.cursor);
+  return requestJson(`/api/admin/retention/runs?${params.toString()}`, { method: 'GET' });
 }

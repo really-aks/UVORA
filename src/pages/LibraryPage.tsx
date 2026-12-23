@@ -485,7 +485,7 @@ export default function LibraryPage() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Search saved items…"
                   aria-label="Search saved items"
-                  className="w-full min-h-[42px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+                  className="w-full min-h-[42px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
                 />
               </div>
 
@@ -494,7 +494,7 @@ export default function LibraryPage() {
                   aria-label="Filter saved items by Space"
                   value={spaceFilter}
                   onChange={(e) => setSpaceFilter(e.target.value as 'all' | CoreSpaceId)}
-                  className="w-full min-h-[42px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-xs font-medium text-[#0A1124] dark:text-white"
+                  className="w-full min-h-[42px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-xs font-medium text-[#0A1124] dark:text-white"
                 >
                   <option value="all" className="bg-white dark:bg-[#0D1324]">All Spaces</option>
                   {PLATFORM_SECTIONS.map((s) => (
@@ -510,7 +510,7 @@ export default function LibraryPage() {
                   aria-label="Sort saved items"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SavedSort)}
-                  className="w-full min-h-[42px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-xs font-medium text-[#0A1124] dark:text-white"
+                  className="w-full min-h-[42px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-xs font-medium text-[#0A1124] dark:text-white"
                 >
                   <option value="saved-order" className="bg-white dark:bg-[#0D1324]">Recently Saved</option>
                   <option value="alpha" className="bg-white dark:bg-[#0D1324]">Alphabetical (A–Z)</option>
@@ -653,7 +653,7 @@ export default function LibraryPage() {
                 onChange={(e) => setFileSearchTerm(e.target.value)}
                 placeholder="Filter workspace files by filename, format, or storage mode…"
                 aria-label="Filter workspace files"
-                className="w-full min-h-[42px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+                className="w-full min-h-[42px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
               />
             </div>
           )}
@@ -770,7 +770,7 @@ export default function LibraryPage() {
                     value={newColName}
                     onChange={(e) => setNewColName(e.target.value)}
                     placeholder="Collection name (e.g. Daily Dev Kit)"
-                    className="w-full min-h-[42px] px-3.5 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+                    className="w-full min-h-[42px] px-3.5 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
                   />
                 </div>
                 <div className="sm:col-span-5">
@@ -784,7 +784,7 @@ export default function LibraryPage() {
                     value={newColDesc}
                     onChange={(e) => setNewColDesc(e.target.value)}
                     placeholder="Optional short description…"
-                    className="w-full min-h-[42px] px-3.5 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+                    className="w-full min-h-[42px] px-3.5 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -828,7 +828,7 @@ export default function LibraryPage() {
                         value={editColName}
                         onChange={(e) => setEditColName(e.target.value)}
                         aria-label="Rename collection"
-                        className="w-full min-h-[38px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white"
+                        className="w-full min-h-[38px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-sm text-[#0A1124] dark:text-white"
                       />
                       <input
                         type="text"
@@ -837,7 +837,7 @@ export default function LibraryPage() {
                         onChange={(e) => setEditColDesc(e.target.value)}
                         placeholder="Optional description…"
                         aria-label="Edit collection description"
-                        className="w-full min-h-[36px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-xs text-[#0A1124] dark:text-white"
+                        className="w-full min-h-[36px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-xs text-[#0A1124] dark:text-white"
                       />
                       <div className="flex items-center gap-2">
                         <Button type="submit" variant="primary" size="sm">

@@ -1,0 +1,29 @@
+# UVORA Retention Cleanup Worker — ISOLATED LOCAL/TEST CONFIGURATION ONLY
+#
+# SAFETY INVARIANTS (Stage 4.1B-4 + 4.1B-5):
+# - NO Cron Triggers are configured.
+# - NO Production D1 binding is configured.
+# - NO live deletion code path exists in this stage.
+# - DRY_RUN is pinned to "true" (and the Worker refuses live mode in code regardless).
+#
+# For isolated local/test development ONLY (once Wrangler is installed):
+#   1. Create or initialize a disposable local SQLite D1 database (never Production).
+#   2. Apply migrations/0001_admin_v1.sql and migrations/0002_retention_and_deletion.sql locally.
+#   3. Pass an explicit local test D1 binding via CLI flags or an untracked local override file.
+#
+# Do NOT bind a Production database here until retention periods, legal review,
+# staging verification, and explicit operator approval are complete.
+
+name = "uvora-retention-cleanup-dry-run"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+UVORA_ENV = "local-test"
+DRY_RUN = "true"
+MAX_CANDIDATES_PER_RUN = "200"
+PAGE_SIZE = "25"
+LOCK_TTL_SECONDS = "300"
+
+# Intentionally NO [triggers] section (no Cron Triggers).
+# Intentionally NO [[d1_databases]] Production binding.

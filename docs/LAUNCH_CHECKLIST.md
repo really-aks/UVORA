@@ -1,4 +1,4 @@
-# UVORA — Accessibility Testing Guide & Public Launch Checklist (Phase 5.4)
+# UVORA — Accessibility Testing Guide & Public Launch Checklist (Christmas Launch Sprint · Stage 2)
 
 > Manual device and screen-reader tests below remain **`PENDING MANUAL TEST`** until executed and recorded by a human tester on real hardware. Automated Chromium tests do **not** replace assistive-technology testing.
 
@@ -69,22 +69,26 @@
 | :--- | :--- |
 | Static hosting, TLS, strict CSP, security headers (`public/_headers`) | **COMPLETE** |
 | SEO files (`robots.txt`, `sitemap.xml` with 87 URLs, JSON-LD, OG image) | **COMPLETE** |
+| Public open-source notices (`public/third-party-notices.txt`, linked from `/copyright` & Footer) | **COMPLETE** |
 | Cloudflare Pages automatic Web Analytics (`POST /cdn-cgi/rum => [204]`) | **COMPLETE** |
 | All 17 File Studio tools local-only & verified in headless Chromium | **COMPLETE** |
-| Phase 5.3.1 accessibility fixes live (`P53-01`–`P53-07`) | **COMPLETE** (automated) |
-| Data-flow inventory & Privacy Policy factual alignment (`docs/PRIVACY_DATA_FLOW.md`) | **COMPLETE** |
-| Confirm Cloudflare Pages dashboard latest production deploy SHA matches `main` (`8183a137…`) | **USER INPUT REQUIRED** |
-| Purchase/verify sender domain & DNS (SPF/DKIM/DMARC) for Resend | **BLOCKED / USER INPUT REQUIRED** |
-| Set Cloudflare Pages encrypted secrets (`EMAIL_PROVIDER`, `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `CONTACT_RECIPIENT_EMAIL`) | **IMPLEMENTED, AWAITING CONFIGURATION** |
-| Run one authorized live end-to-end `/api/contact` & `/api/feedback` email test | **PENDING MANUAL TEST** (blocked by sender setup) |
+| Accessibility remediation (`P53-01`–`P53-07`) & Stage 2 mobile input `≥16px` fixes | **COMPLETE** (automated) |
+| Data-flow inventory & Privacy Policy factual alignment (`docs/PRIVACY_DATA_FLOW.md`, `0002` audit-table disclosure) | **COMPLETE** |
+| Confirm Cloudflare Pages dashboard latest production deploy SHA matches approved `main` commit (`.git` absent in this workspace; cannot verify remotely) | **USER INPUT REQUIRED** |
+| Configure Cloudflare WAF Rate Limiting Rules manually for `POST /api/contact`, `POST /api/feedback`, and `POST /api/admin/login` (free tier; supplements per-isolate RAM limiter) | **USER INPUT REQUIRED** (manual recommendation, not configured) |
+| Optional ₹0+ path: Purchase/verify sender domain & DNS (SPF/DKIM/DMARC) for Resend *(not required for initial ₹0 D1-inbox launch)* | **OPTIONAL / BLOCKED** (if email notifications desired) |
+| Optional: Set Cloudflare Pages encrypted email secrets (`EMAIL_PROVIDER`, `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `CONTACT_RECIPIENT_EMAIL`) *(not required for ₹0 D1-inbox launch)* | **OPTIONAL / AWAITING CONFIGURATION** |
+| Run one authorized live end-to-end `/api/contact` & `/api/feedback` D1 persistence test (and optional email test only if configured) | **PENDING MANUAL TEST** |
 | Physical Android Chrome + TalkBack test pass | **PENDING MANUAL TEST** |
 | Physical iPhone Safari + VoiceOver test pass | **PENDING MANUAL TEST** |
 | Desktop NVDA or VoiceOver test pass | **PENDING MANUAL TEST** |
 | Supply operator identity, address, retention period & grievance contact (`docs/LEGAL_INFORMATION_REGISTER.md`) | **GUARDIAN / OPERATOR INPUT REQUIRED** |
 | Qualified legal review of Privacy Policy, Terms of Use, Copyright Policy (incl. jurisdiction & Google Fonts/analytics) | **LEGAL REVIEW REQUIRED** |
 | Add `role="alert"` on `FeedbackPage.tsx:505` copy-failure fallback (Phase 5.4.1) | **COMPLETE** (automated; verify live announcement in manual pass) |
-| Create Cloudflare D1 database `uvora-admin-v1`, bind as `UVORA_DB` (separate Preview DB), and apply `migrations/0001_admin_v1.sql` | **USER INPUT REQUIRED** (do not enable paid plans) |
-| Generate `ADMIN_PASSWORD_HASH` locally via `npx tsx scripts/hash-admin-password.ts` and configure `ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET` (and optional `ADMIN_LOGIN_PEPPER`) as encrypted Cloudflare Pages secrets | **USER INPUT REQUIRED** |
-| Run one live `/admin` sign-in, Contact/Feedback persistence, status update, note save, and logout check after D1 binding & secrets are configured | **PENDING MANUAL TEST** |
+| Confirm Cloudflare D1 database `uvora-admin` is bound as `UVORA_DB` **only in Production** (Preview has **no** D1 binding and fails closed with `503 STORAGE_UNAVAILABLE`), and confirm `migrations/0001_admin_v1.sql` is applied | **USER INPUT REQUIRED** (verify in Cloudflare Dashboard; do not enable paid plans) |
+| Review, back up, and apply additive migration `migrations/0002_retention_and_deletion.sql` to Production `uvora-admin` **before** deploying Stage 4.1B backend code (automatic deletion / Cron remains **disabled**; retention periods remain unapproved) | **USER INPUT REQUIRED** (not executed automatically) |
+| Verify `/admin` Retention tab (overview, non-PII candidates, hold/release confirmation, exact-ID delete, cleanup history) against Production **after** `0002_retention_and_deletion.sql` is applied; keep `workers/retention-cleanup/` unattached to Production D1 with no Cron Trigger until retention policy and legal review are approved | **PENDING MANUAL TEST** / **LEGAL REVIEW REQUIRED** |
+| Generate `ADMIN_PASSWORD_HASH` locally via `npx tsx scripts/hash-admin-password.ts` and configure `ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET` (and optional `ADMIN_LOGIN_PEPPER`) as encrypted Cloudflare Pages **Production** secrets only | **USER INPUT REQUIRED** |
+| Run one live `/admin` sign-in, Contact/Feedback persistence, status update, note save, and logout check in Production, plus verify a live Preview deployment returns `503 STORAGE_UNAVAILABLE` on `/api/contact` and `/api/feedback` | **PENDING MANUAL TEST** |
 | Confirm D1 retention schedule & deletion procedure (incl. optional email logs) with operator and legal counsel | **GUARDIAN / OPERATOR INPUT REQUIRED** / **LEGAL REVIEW REQUIRED** |
 | Optional: submit `sitemap.xml` to Google Search Console | **USER INPUT REQUIRED** |

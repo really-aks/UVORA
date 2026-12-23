@@ -17,6 +17,10 @@ import { handleAdminSubmissionsListRequest } from '../functions/api/admin/submis
 import { handleAdminSubmissionDetailRequest } from '../functions/api/admin/submissions/[id]';
 import { handleAdminStatusUpdateRequest } from '../functions/api/admin/submissions/[id]/status';
 import { handleAdminNoteCreateRequest } from '../functions/api/admin/submissions/[id]/notes';
+import { handleAdminHoldUpdateRequest } from '../functions/api/admin/submissions/[id]/hold';
+import { handleAdminRetentionSummaryRequest } from '../functions/api/admin/retention/summary';
+import { handleAdminRetentionCandidatesRequest } from '../functions/api/admin/retention/candidates';
+import { handleAdminRetentionRunsRequest } from '../functions/api/admin/retention/runs';
 import type { AdminEnv, D1Database, D1PreparedStatement, D1Result } from '../functions/lib/adminTypes';
 import { type SubmissionEnv, resetInMemoryGuardsForTests } from '../functions/lib/submission';
 
@@ -99,6 +103,8 @@ function createSqliteD1Adapter(): { db: D1Database; sqlite: DatabaseSync } {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON;');
   sqlite.exec(fs.readFileSync(path.resolve('migrations/0001_admin_v1.sql'), 'utf8'));
+  sqlite.exec(fs.readFileSync(path.resolve('migrations/0002_retention_and_deletion.sql'), 'utf8'));
+  const queryMap = new WeakMap<D1PreparedStatement, string>();
   const toParams = (values: unknown[]): SQLInputValue[] =>
     values.map((v) => {
       if (v === undefined || v === null) return null;
@@ -106,25 +112,29 @@ function createSqliteD1Adapter(): { db: D1Database; sqlite: DatabaseSync } {
       if (v instanceof Uint8Array) return v;
       return String(v);
     });
-  const makeStmt = (query: string, bound: unknown[] = []): D1PreparedStatement => ({
-    bind: (...values: unknown[]) => makeStmt(query, values),
-    async first<T = Record<string, unknown>>(column?: string): Promise<T | null> {
-      const row = sqlite.prepare(query).get(...toParams(bound)) as Record<string, unknown> | undefined;
-      if (!row) return null;
-      return column ? ((row[column] as T) ?? null) : (row as T);
-    },
-    async all<T = Record<string, unknown>>(): Promise<D1Result<T>> {
-      return { results: sqlite.prepare(query).all(...toParams(bound)) as T[], success: true, meta: { changes: 0 } };
-    },
-    async run(): Promise<D1Result<Record<string, unknown>>> {
-      const info = sqlite.prepare(query).run(...toParams(bound));
-      return {
-        results: [],
-        success: true,
-        meta: { changes: Number(info.changes ?? 0), last_row_id: Number(info.lastInsertRowid ?? 0) },
-      };
-    },
-  });
+  const makeStmt = (query: string, bound: unknown[] = []): D1PreparedStatement => {
+    const stmtObj: D1PreparedStatement = {
+      bind: (...values: unknown[]) => makeStmt(query, values),
+      async first<T = Record<string, unknown>>(column?: string): Promise<T | null> {
+        const row = sqlite.prepare(query).get(...toParams(bound)) as Record<string, unknown> | undefined;
+        if (!row) return null;
+        return column ? ((row[column] as T) ?? null) : (row as T);
+      },
+      async all<T = Record<string, unknown>>(): Promise<D1Result<T>> {
+        return { results: sqlite.prepare(query).all(...toParams(bound)) as T[], success: true, meta: { changes: 0 } };
+      },
+      async run(): Promise<D1Result<Record<string, unknown>>> {
+        const info = sqlite.prepare(query).run(...toParams(bound));
+        return {
+          results: [],
+          success: true,
+          meta: { changes: Number(info.changes ?? 0), last_row_id: Number(info.lastInsertRowid ?? 0) },
+        };
+      },
+    };
+    queryMap.set(stmtObj, query);
+    return stmtObj;
+  };
   return {
     sqlite,
     db: {
@@ -133,7 +143,14 @@ function createSqliteD1Adapter(): { db: D1Database; sqlite: DatabaseSync } {
         sqlite.exec('BEGIN');
         try {
           const out: D1Result<T>[] = [];
-          for (const s of stmts) out.push((await s.run()) as D1Result<T>);
+          for (const s of stmts) {
+            const sql = queryMap.get(s) ?? '';
+            if (/^\s*(SELECT|WITH|PRAGMA)\b/i.test(sql)) {
+              out.push(await s.all<T>());
+            } else {
+              out.push((await s.run()) as D1Result<T>);
+            }
+          }
           sqlite.exec('COMMIT');
           return out;
         } catch (err) {
@@ -510,6 +527,49 @@ async function main(): Promise<void> {
       params: { id: 'uvc_12345678-1234-1234-1234-1234567890ab' },
     });
     assert.equal(noteRes.status, 503);
+
+    const deleteRes = await handleAdminSubmissionDetailRequest({
+      request: makeRequest('/api/admin/submissions/uvc_12345678-1234-1234-1234-1234567890ab', 'DELETE', {
+        confirmId: 'uvc_12345678-1234-1234-1234-1234567890ab',
+        reason: 'test_data_cleanup',
+      }),
+      env: poisonedPreviewAdminEnv,
+      params: { id: 'uvc_12345678-1234-1234-1234-1234567890ab' },
+    });
+    assert.equal(deleteRes.status, 503);
+    assert.equal(((await deleteRes.json()) as Record<string, unknown>).code, 'ADMIN_UNAVAILABLE');
+
+    const holdRes = await handleAdminHoldUpdateRequest({
+      request: makeRequest('/api/admin/submissions/uvc_12345678-1234-1234-1234-1234567890ab/hold', 'PATCH', {
+        held: true,
+        reason: 'Testing fail closed hold',
+      }),
+      env: poisonedPreviewAdminEnv,
+      params: { id: 'uvc_12345678-1234-1234-1234-1234567890ab' },
+    });
+    assert.equal(holdRes.status, 503);
+    assert.equal(((await holdRes.json()) as Record<string, unknown>).code, 'ADMIN_UNAVAILABLE');
+
+    const summaryRes = await handleAdminRetentionSummaryRequest({
+      request: makeRequest('/api/admin/retention/summary', 'GET'),
+      env: poisonedPreviewAdminEnv,
+    });
+    assert.equal(summaryRes.status, 503);
+    assert.equal(((await summaryRes.json()) as Record<string, unknown>).code, 'ADMIN_UNAVAILABLE');
+
+    const candidatesRes = await handleAdminRetentionCandidatesRequest({
+      request: makeRequest('/api/admin/retention/candidates', 'GET'),
+      env: poisonedPreviewAdminEnv,
+    });
+    assert.equal(candidatesRes.status, 503);
+    assert.equal(((await candidatesRes.json()) as Record<string, unknown>).code, 'ADMIN_UNAVAILABLE');
+
+    const runsRes = await handleAdminRetentionRunsRequest({
+      request: makeRequest('/api/admin/retention/runs', 'GET'),
+      env: poisonedPreviewAdminEnv,
+    });
+    assert.equal(runsRes.status, 503);
+    assert.equal(((await runsRes.json()) as Record<string, unknown>).code, 'ADMIN_UNAVAILABLE');
   });
 
   console.log(`\nD1 isolation verification passed: ${passed} checks.`);

@@ -50,9 +50,11 @@ function createSqliteD1Adapter(): { db: D1Database; sqlite: DatabaseSync } {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON;');
   sqlite.exec(readFileSync(resolve('migrations/0001_admin_v1.sql'), 'utf8'));
+  sqlite.exec(readFileSync(resolve('migrations/0002_retention_and_deletion.sql'), 'utf8'));
+  const queryMap = new WeakMap<D1PreparedStatement, string>();
 
   function makeStatement(query: string, boundValues: unknown[] = []): D1PreparedStatement {
-    return {
+    const stmtObj: D1PreparedStatement = {
       bind(...values: unknown[]) {
         return makeStatement(query, values);
       },
@@ -80,6 +82,8 @@ function createSqliteD1Adapter(): { db: D1Database; sqlite: DatabaseSync } {
         };
       },
     };
+    queryMap.set(stmtObj, query);
+    return stmtObj;
   }
 
   const db: D1Database = {
@@ -90,7 +94,14 @@ function createSqliteD1Adapter(): { db: D1Database; sqlite: DatabaseSync } {
       sqlite.exec('BEGIN');
       try {
         const out: D1Result<T>[] = [];
-        for (const stmt of statements) out.push((await stmt.run()) as D1Result<T>);
+        for (const stmt of statements) {
+          const sql = queryMap.get(stmt) ?? '';
+          if (/^\s*(SELECT|WITH|PRAGMA)\b/i.test(sql)) {
+            out.push(await stmt.all<T>());
+          } else {
+            out.push((await stmt.run()) as D1Result<T>);
+          }
+        }
         sqlite.exec('COMMIT');
         return out;
       } catch (err) {
@@ -527,8 +538,14 @@ async function run(): Promise<void> {
       params: { id: contactId },
     });
     assert.equal(archiveRes.status, 200);
-    const archiveBody = (await archiveRes.json()) as { resolvedAt: string | null };
-    assert.equal(archiveBody.resolvedAt, null, 'archiving clears resolvedAt');
+    const archiveBody = (await archiveRes.json()) as {
+      resolvedAt: string | null;
+      archivedAt: string | null;
+      retentionAnchorAt: string | null;
+    };
+    assert.equal(archiveBody.resolvedAt, resolveBody.resolvedAt, 'archiving preserves resolvedAt');
+    assert.equal(archiveBody.retentionAnchorAt, resolveBody.resolvedAt, 'archiving preserves retentionAnchorAt');
+    assert.ok(archiveBody.archivedAt, 'archiving sets archivedAt');
 
     // Archived record hidden from active inbox and shown under archived
     const archivedList = await handleAdminSubmissionsListRequest({

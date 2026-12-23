@@ -402,3 +402,9 @@ export function isValidSubmissionId(id: string | undefined): id is string {
   if (!id) return false;
   return /^uv[cf]_[a-f0-9-]{8,36}$/i.test(id);
 }
+
+/** Strict canonical lowercase UUID format required for destructive and legal-hold endpoints. */
+export function isStrictSubmissionId(id: string | undefined): id is string {
+  if (!id) return false;
+  return /^uv[cf]_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
+}

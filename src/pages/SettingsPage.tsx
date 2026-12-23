@@ -739,7 +739,7 @@ export default function SettingsPage() {
           onChange={(e) =>
             updateSetting('defaultSearchScope', e.target.value as 'all' | CoreSpaceId)
           }
-          className="w-full sm:w-64 min-h-[42px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white"
+          className="w-full sm:w-64 min-h-[42px] px-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-sm text-[#0A1124] dark:text-white"
         >
           {SEARCH_SCOPES.map((s) => (
             <option key={s.id} value={s.id} className="bg-white dark:bg-[#0D1324]">
@@ -955,7 +955,7 @@ export default function SettingsPage() {
             onChange={(e) => setSettingsQuery(e.target.value)}
             placeholder="Find a setting (e.g. dock, motion, accent)…"
             aria-label="Search settings controls"
-            className="w-full min-h-[44px] pl-10 pr-9 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+            className="w-full min-h-[44px] pl-10 pr-9 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-sm text-[#0A1124] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
           />
           {settingsQuery && (
             <button

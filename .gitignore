@@ -35,3 +35,13 @@ test-results/
 uvora-contact-enquiry*.txt
 uvora-feedback-*.txt
 
+# Local Cloudflare / Wrangler state, secrets, and SQLite databases
+.wrangler/
+workers/**/.wrangler/
+.dev.vars*
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Container-generated lockfile (project standardizes on package-lock.json)
+bun.lock

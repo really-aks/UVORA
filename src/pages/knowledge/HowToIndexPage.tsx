@@ -61,7 +61,7 @@ export default function HowToIndexPage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search tutorials (PDF, SHA-256, CSV, WebP, AI)…"
               aria-label="Search How-To guides"
-              className="w-full min-h-[42px] pl-10 pr-3 rounded-[8px] bg-white dark:bg-[#121620] border border-[#141821]/14 dark:border-white/14 text-sm text-[#141821] dark:text-[#F2F4F7] placeholder:text-[#6B7384] dark:placeholder:text-[#7E8799] focus:outline-none focus:border-[#15803D] dark:focus:border-[#4ADE80] focus:ring-2 focus:ring-[#15803D]/15"
+              className="w-full min-h-[42px] pl-10 pr-3 rounded-[8px] bg-white dark:bg-[#121620] border border-[#141821]/14 dark:border-white/14 text-base sm:text-sm text-[#141821] dark:text-[#F2F4F7] placeholder:text-[#6B7384] dark:placeholder:text-[#7E8799] focus:outline-none focus:border-[#15803D] dark:focus:border-[#4ADE80] focus:ring-2 focus:ring-[#15803D]/15"
             />
           </div>
           <div className="md:col-span-3">
@@ -69,7 +69,7 @@ export default function HowToIndexPage() {
               aria-label="Filter by difficulty"
               value={difficulty}
               onChange={(e) => setDifficulty(e.target.value as 'all' | HowToDifficulty)}
-              className="w-full min-h-[42px] px-3.5 rounded-[8px] bg-white dark:bg-[#121620] border border-[#141821]/14 dark:border-white/14 text-xs sm:text-sm font-medium text-[#141821] dark:text-[#F2F4F7] focus:outline-none focus:border-[#15803D] dark:focus:border-[#4ADE80]"
+              className="w-full min-h-[42px] px-3.5 rounded-[8px] bg-white dark:bg-[#121620] border border-[#141821]/14 dark:border-white/14 text-base sm:text-sm font-medium text-[#141821] dark:text-[#F2F4F7] focus:outline-none focus:border-[#15803D] dark:focus:border-[#4ADE80]"
             >
               <option value="all">All levels</option>
               <option value="Beginner">Beginner</option>

@@ -67,6 +67,13 @@ export interface SubmissionListItem {
   createdAt: string;
   updatedAt: string;
   resolvedAt: string | null;
+  archivedAt: string | null;
+  reopenedAt: string | null;
+  retentionAnchorAt: string | null;
+  legalHold: boolean;
+  holdReason: string | null;
+  holdSetAt: string | null;
+  protectedByCategory: boolean;
 }
 
 export interface SubmissionNote {
@@ -93,6 +100,13 @@ export interface SubmissionDetail {
   createdAt: string;
   updatedAt: string;
   resolvedAt: string | null;
+  archivedAt: string | null;
+  reopenedAt: string | null;
+  retentionAnchorAt: string | null;
+  legalHold: boolean;
+  holdReason: string | null;
+  holdSetAt: string | null;
+  protectedByCategory: boolean;
   notes: SubmissionNote[];
 }
 
@@ -102,4 +116,78 @@ export interface SubmissionCounts {
   feedback: number;
   archived: number;
   newCount: number;
+}
+
+export interface CleanupRunSummary {
+  id: string;
+  mode: 'dry_run' | 'live';
+  status: 'running' | 'completed' | 'failed' | 'skipped_locked';
+  startedAt: string;
+  completedAt: string | null;
+  examinedCount: number;
+  eligibleCount: number;
+  deletedSubmissionsCount: number;
+  deletedNotesCount: number;
+  deletedSessionsCount: number;
+  deletedLoginAttemptsCount: number;
+  skippedProtectedCount: number;
+  skippedHeldCount: number;
+  skippedUnanchoredCount: number;
+  errorCode: string | null;
+}
+
+export interface RetentionSummary {
+  automaticDeletionEnabled: false;
+  retentionPolicyApproved: false;
+  generatedAt: string;
+  counts: {
+    totalSubmissions: number;
+    byStatus: {
+      new: number;
+      reviewing: number;
+      resolved: number;
+      archived: number;
+    };
+    byType: {
+      contact: number;
+      feedback: number;
+    };
+    protectedByCategory: number;
+    legalHoldActive: number;
+    withRetentionAnchor: number;
+    archivedWithoutResolution: number;
+    missingRetentionAnchor: number;
+    totalNotes: number;
+    deletionEventsCount: number;
+    governanceEventsCount: number;
+    cleanupRunsCount: number;
+  };
+  sessionStats: {
+    total: number;
+    expired: number;
+    revoked: number;
+  };
+  loginAttemptStats: {
+    total: number;
+  };
+}
+
+export interface RetentionCandidate {
+  id: string;
+  type: SubmissionType;
+  category: string;
+  status: SubmissionStatus;
+  createdAt: string;
+  resolvedAt: string | null;
+  archivedAt: string | null;
+  reopenedAt: string | null;
+  retentionAnchorAt: string | null;
+  legalHold: boolean;
+  protectedByCategory: boolean;
+  noteCount: number;
+  eligibility: {
+    eligible: boolean;
+    reason: string;
+    eligibleAt: string | null;
+  };
 }

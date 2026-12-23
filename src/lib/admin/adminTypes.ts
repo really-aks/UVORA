@@ -8,7 +8,7 @@ export type AdminSubmissionStatus = 'new' | 'reviewing' | 'resolved' | 'archived
 export type AdminNotificationStatus = 'not_configured' | 'accepted' | 'failed';
 export type AdminNotificationProvider = 'resend' | 'brevo';
 
-export type AdminViewSection = 'inbox' | 'contact' | 'feedback' | 'archived';
+export type AdminViewSection = 'inbox' | 'contact' | 'feedback' | 'archived' | 'retention';
 
 export interface AdminSubmissionListItem {
   id: string;
@@ -26,6 +26,13 @@ export interface AdminSubmissionListItem {
   createdAt: string;
   updatedAt: string;
   resolvedAt: string | null;
+  archivedAt?: string | null;
+  reopenedAt?: string | null;
+  retentionAnchorAt?: string | null;
+  legalHold?: boolean;
+  holdReason?: string | null;
+  holdSetAt?: string | null;
+  protectedByCategory?: boolean;
 }
 
 export interface AdminSubmissionNote {
@@ -52,6 +59,13 @@ export interface AdminSubmissionDetail {
   createdAt: string;
   updatedAt: string;
   resolvedAt: string | null;
+  archivedAt: string | null;
+  reopenedAt: string | null;
+  retentionAnchorAt: string | null;
+  legalHold: boolean;
+  holdReason: string | null;
+  holdSetAt: string | null;
+  protectedByCategory: boolean;
   notes: AdminSubmissionNote[];
 }
 
@@ -61,6 +75,88 @@ export interface AdminSubmissionCounts {
   feedback: number;
   archived: number;
   newCount: number;
+}
+
+export const ADMIN_DELETION_REASONS = [
+  'operator_manual_delete',
+  'spam_or_duplicate',
+  'erasure_request',
+  'test_data_cleanup',
+] as const;
+export type AdminDeletionReason = (typeof ADMIN_DELETION_REASONS)[number];
+
+export interface AdminRetentionSummary {
+  automaticDeletionEnabled: false;
+  retentionPolicyApproved: false;
+  generatedAt: string;
+  counts: {
+    totalSubmissions: number;
+    byStatus: {
+      new: number;
+      reviewing: number;
+      resolved: number;
+      archived: number;
+    };
+    byType: {
+      contact: number;
+      feedback: number;
+    };
+    protectedByCategory: number;
+    legalHoldActive: number;
+    withRetentionAnchor: number;
+    archivedWithoutResolution: number;
+    missingRetentionAnchor: number;
+    totalNotes: number;
+    deletionEventsCount: number;
+    governanceEventsCount: number;
+    cleanupRunsCount: number;
+  };
+  sessionStats: {
+    total: number;
+    expired: number;
+    revoked: number;
+  };
+  loginAttemptStats: {
+    total: number;
+  };
+}
+
+export interface AdminRetentionCandidate {
+  id: string;
+  type: AdminSubmissionType;
+  category: string;
+  status: AdminSubmissionStatus;
+  createdAt: string;
+  resolvedAt: string | null;
+  archivedAt: string | null;
+  reopenedAt: string | null;
+  retentionAnchorAt: string | null;
+  legalHold: boolean;
+  protectedByCategory: boolean;
+  noteCount: number;
+  eligibility: {
+    eligible: boolean;
+    reason: string;
+    eligibleAt: string | null;
+  };
+}
+
+export interface AdminCleanupRunSummary {
+  id: string;
+  mode: 'dry_run' | 'live';
+  status: 'running' | 'completed' | 'failed' | 'skipped_locked';
+  startedAt: string;
+  completedAt: string | null;
+  examinedCount: number;
+  eligibleCount: number;
+  deletedSubmissionsCount: number;
+  deletedNotesCount: number;
+  deletedSessionsCount: number;
+  deletedLoginAttemptsCount: number;
+  skippedProtectedCount: number;
+  skippedHeldCount: number;
+  skippedUnanchoredCount: number;
+  errorCode: string | null;
 }
 
 export const ADMIN_STATUS_OPTIONS: ReadonlyArray<{ value: AdminSubmissionStatus; label: string }> = [

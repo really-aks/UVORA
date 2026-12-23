@@ -189,6 +189,8 @@ function createSqliteD1Adapter(): D1Database {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON;');
   sqlite.exec(fs.readFileSync(path.resolve(ROOT, 'migrations/0001_admin_v1.sql'), 'utf8'));
+  sqlite.exec(fs.readFileSync(path.resolve(ROOT, 'migrations/0002_retention_and_deletion.sql'), 'utf8'));
+  const queryMap = new WeakMap<D1PreparedStatement, string>();
   const toParams = (values: unknown[]): SQLInputValue[] =>
     values.map((v) => {
       if (v === undefined || v === null) return null;
@@ -196,32 +198,43 @@ function createSqliteD1Adapter(): D1Database {
       if (v instanceof Uint8Array) return v;
       return String(v);
     });
-  const makeStmt = (query: string, bound: unknown[] = []): D1PreparedStatement => ({
-    bind: (...values: unknown[]) => makeStmt(query, values),
-    async first<T = Record<string, unknown>>(column?: string): Promise<T | null> {
-      const row = sqlite.prepare(query).get(...toParams(bound)) as Record<string, unknown> | undefined;
-      if (!row) return null;
-      return column ? ((row[column] as T) ?? null) : (row as T);
-    },
-    async all<T = Record<string, unknown>>(): Promise<D1Result<T>> {
-      return { results: sqlite.prepare(query).all(...toParams(bound)) as T[], success: true, meta: { changes: 0 } };
-    },
-    async run(): Promise<D1Result<Record<string, unknown>>> {
-      const info = sqlite.prepare(query).run(...toParams(bound));
-      return {
-        results: [],
-        success: true,
-        meta: { changes: Number(info.changes ?? 0), last_row_id: Number(info.lastInsertRowid ?? 0) },
-      };
-    },
-  });
+  const makeStmt = (query: string, bound: unknown[] = []): D1PreparedStatement => {
+    const stmtObj: D1PreparedStatement = {
+      bind: (...values: unknown[]) => makeStmt(query, values),
+      async first<T = Record<string, unknown>>(column?: string): Promise<T | null> {
+        const row = sqlite.prepare(query).get(...toParams(bound)) as Record<string, unknown> | undefined;
+        if (!row) return null;
+        return column ? ((row[column] as T) ?? null) : (row as T);
+      },
+      async all<T = Record<string, unknown>>(): Promise<D1Result<T>> {
+        return { results: sqlite.prepare(query).all(...toParams(bound)) as T[], success: true, meta: { changes: 0 } };
+      },
+      async run(): Promise<D1Result<Record<string, unknown>>> {
+        const info = sqlite.prepare(query).run(...toParams(bound));
+        return {
+          results: [],
+          success: true,
+          meta: { changes: Number(info.changes ?? 0), last_row_id: Number(info.lastInsertRowid ?? 0) },
+        };
+      },
+    };
+    queryMap.set(stmtObj, query);
+    return stmtObj;
+  };
   return {
     prepare: (q: string) => makeStmt(q),
     async batch<T = Record<string, unknown>>(stmts: D1PreparedStatement[]): Promise<D1Result<T>[]> {
       sqlite.exec('BEGIN');
       try {
         const out: D1Result<T>[] = [];
-        for (const s of stmts) out.push((await s.run()) as D1Result<T>);
+        for (const s of stmts) {
+          const sql = queryMap.get(s) ?? '';
+          if (/^\s*(SELECT|WITH|PRAGMA)\b/i.test(sql)) {
+            out.push(await s.all<T>());
+          } else {
+            out.push((await s.run()) as D1Result<T>);
+          }
+        }
         sqlite.exec('COMMIT');
         return out;
       } catch (err) {

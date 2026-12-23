@@ -101,7 +101,7 @@ export default function AnswersPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search questions…"
             aria-label="Search answers"
-            className="w-full min-h-[42px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-sm text-[#0A1124] dark:text-white"
+            className="w-full min-h-[42px] pl-10 pr-3 rounded-xl surface-subtle border border-slate-900/12 dark:border-white/12 text-base sm:text-sm text-[#0A1124] dark:text-white"
           />
         </div>
       </div>

@@ -211,8 +211,39 @@ export default function PrivacyPolicyPage() {
               <code className="font-mono text-xs">/admin</code>. An operator-configured transactional
               email provider (supported adapters: Resend or Brevo) may optionally send a plain-text
               notification after storage succeeds; optional bot verification may use Cloudflare
-              Turnstile if enabled. If neither D1 nor an email provider is configured on the host,
-              the endpoint returns HTTP 503 and preserves your draft locally.
+              Turnstile if enabled. On deployed Cloudflare Pages hosts,{' '}
+              <code className="font-mono text-xs">UVORA_DB</code> database storage is required —
+              there is no email-only or in-memory fallback. If{' '}
+              <code className="font-mono text-xs">UVORA_DB</code> is unbound (such as in Preview
+              deployments) or unavailable, the endpoint returns HTTP 503 (
+              <code className="font-mono text-xs">STORAGE_UNAVAILABLE</code>) before reading the
+              request body and preserves your draft locally. If storage succeeds and an optional
+              email notification fails, your saved submission remains in Cloudflare D1. Static or
+              local preview hosts (such as Google AI Studio preview) do not run Cloudflare Pages
+              Functions; drafts can still be copied or downloaded locally.
+            </li>
+            <li>
+              <strong className="text-[#0F141E] dark:text-[#F4F6F9]">
+                Operational governance &amp; deletion audit records:
+              </strong>{' '}
+              Once the operator applies UVORA’s lifecycle database schema in Production, manual
+              administrator actions record minimal operational logs in Cloudflare D1:{' '}
+              <code className="font-mono text-xs">deletion_events</code> (written on individual
+              record deletion) stores a SHA-256 hash of the submission ID (a hashed identifier,
+              not the raw ID), submission type, category, deleted note count, fixed action/reason
+              code, source (<code className="font-mono text-xs">admin_manual</code>), nullable run
+              reference, and timestamp; <code className="font-mono text-xs">governance_events</code>{' '}
+              (written when a legal hold is set or released) stores a SHA-256 hash of the
+              submission ID, type, category, action, sanitized operator-supplied hold reason
+              (operators are instructed not to enter personal data), source, and timestamp. Neither
+              table stores message text, names, emails, subjects, private notes, raw submission IDs,
+              or IP addresses. Two additional schema tables (
+              <code className="font-mono text-xs">cleanup_runs</code> and{' '}
+              <code className="font-mono text-xs">retention_locks</code>) exist for isolated
+              dry-run cleanup testing only; automatic scheduled cleanup is not connected to
+              Production and is not enabled. Because hashed identifiers and operator reason text
+              exist, these records are described as minimal operational/pseudonymous records rather
+              than anonymous data.
             </li>
             <li>
               <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Retention period:</strong>{' '}
