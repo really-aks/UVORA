@@ -70,13 +70,18 @@ export function useDocumentMetadata() {
       removeMeta('property', 'article:modified_time');
     }
 
+    const isNoIndex = /\bnoindex\b/i.test(meta.robots);
     let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (!canonical) {
-      canonical = document.createElement('link');
-      canonical.setAttribute('rel', 'canonical');
-      document.head.appendChild(canonical);
+    if (isNoIndex) {
+      canonical?.remove();
+    } else {
+      if (!canonical) {
+        canonical = document.createElement('link');
+        canonical.setAttribute('rel', 'canonical');
+        document.head.appendChild(canonical);
+      }
+      canonical.setAttribute('href', fullUrl);
     }
-    canonical.setAttribute('href', fullUrl);
 
     const scriptId = 'uvora-jsonld';
     let scriptEl = document.getElementById(scriptId) as HTMLScriptElement | null;

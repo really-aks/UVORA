@@ -1228,6 +1228,14 @@ async function runPhase545Checks(): Promise<void> {
     'IM-08: SettingsPage wires live state refresh for all restored stores without page reload'
   );
 
+  const docMetaSrc = readText('src/hooks/useDocumentMetadata.ts');
+  check(
+    docMetaSrc.includes('noindex') &&
+      docMetaSrc.includes('canonical?.remove()') &&
+      docMetaSrc.includes("canonical.setAttribute('href', fullUrl)"),
+    'SEO: useDocumentMetadata omits link[rel="canonical"] on noindex routes while retaining canonical URLs for indexable routes'
+  );
+
   console.log(`Security & release regression checks passed: ${passed} assertions verified.`);
 }
 
