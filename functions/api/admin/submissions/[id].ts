@@ -16,12 +16,42 @@ import {
 } from '../../../lib/adminSecurity';
 import { requireAdminSession } from '../../../lib/adminSession';
 import { deleteSubmissionAtomically, getSubmissionById } from '../../../lib/adminSubmissions';
-import { DELETION_REASONS, isDeletionReason } from '../../../lib/retentionPolicy';
+import {
+  DELETION_REASONS,
+  type ManualDeletionBlockReason,
+  MIN_POST_RESOLUTION_RETENTION_DAYS,
+  isDeletionReason,
+} from '../../../lib/retentionPolicy';
 
 export interface AdminSubmissionDetailContext {
   request: Request;
   env: AdminEnv;
   params?: { id?: string | string[] };
+}
+
+function formatRetentionBlockMessage(
+  reason: ManualDeletionBlockReason,
+  eligibleAt: string | null
+): string {
+  switch (reason) {
+    case 'within_min_retention_window':
+      return eligibleAt
+        ? `Submission cannot be deleted before its ${MIN_POST_RESOLUTION_RETENTION_DAYS}-day minimum post-resolution retention period ends (eligible for manual deletion on ${eligibleAt}).`
+        : `Submission cannot be deleted before its ${MIN_POST_RESOLUTION_RETENTION_DAYS}-day minimum post-resolution retention period ends.`;
+    case 'active_status':
+      return `Submission must be marked resolved and retained for at least ${MIN_POST_RESOLUTION_RETENTION_DAYS} days before manual deletion.`;
+    case 'archived_without_resolution':
+      return 'Submission was archived without a resolution timestamp and is not eligible for manual deletion without a valid retention anchor.';
+    case 'missing_retention_anchor':
+      return 'Submission lacks a valid retention anchor timestamp and cannot be deleted under the standard manual cleanup flow.';
+    case 'invalid_retention_anchor':
+      return 'Submission has an invalid or future retention anchor timestamp and cannot be deleted.';
+    case 'inconsistent_lifecycle':
+      return 'Submission has inconsistent lifecycle timestamps and cannot be deleted until reviewed.';
+    case 'protected_category':
+    case 'legal_hold':
+      return 'Submission cannot be deleted because it is under legal hold or in a protected category.';
+  }
 }
 
 function extractId(context: AdminSubmissionDetailContext): string | undefined {
@@ -92,6 +122,19 @@ export async function handleAdminSubmissionDetailRequest(
           409,
           'RECORD_PROTECTED',
           'Submission cannot be deleted because it is under legal hold or in a protected category.'
+        );
+      }
+      if (result.outcome === 'retention_locked') {
+        const message = formatRetentionBlockMessage(result.reason, result.eligibleAt);
+        return adminJson(
+          {
+            ok: false,
+            code: 'RETENTION_WINDOW_ACTIVE',
+            reason: result.reason,
+            eligibleAt: result.eligibleAt,
+            message,
+          },
+          409
         );
       }
       if (result.outcome === 'not_found') {

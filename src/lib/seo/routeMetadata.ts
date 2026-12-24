@@ -758,7 +758,7 @@ export function resolveRouteMetadata(
     '/contact': {
       title: 'Contact Us & Support · UVORA',
       description:
-        'Send a general enquiry, technical support request, partnership note, copyright notice, or privacy request to UVORA with local fallback draft export.',
+        'Contact UVORA via form or uvora.contact@gmail.com for support, privacy, grievance, copyright, or partnership requests with local draft export.',
       robots: 'index, follow',
       indexable: true,
     },
@@ -772,7 +772,7 @@ export function resolveRouteMetadata(
     '/whats-new': {
       title: "What's New in V1.0 · UVORA",
       description:
-        'Overview of implemented capabilities across File & Document Studio, Discover, How-To guides, Tech briefings, and Explainers in UVORA V1.0.',
+        'Overview of active capabilities across the 17 File & Document Studio tools, Discover, How-To guides, Tech briefings, and Explainers in UVORA V1.0.',
       robots: 'index, follow',
       indexable: true,
     },
@@ -786,21 +786,21 @@ export function resolveRouteMetadata(
     '/privacy': {
       title: 'Privacy Policy · UVORA',
       description:
-        'Plain-language disclosure of RAM-only file processing, exact browser storage keys, font requests, Contact/Feedback form handling, and analytics.',
+        'Plain-language disclosure of RAM-only file processing, storage keys, font requests, 28-day minimum post-resolution retention, and privacy requests.',
       robots: 'index, follow',
       indexable: true,
     },
     '/terms': {
       title: 'Terms of Use · UVORA',
       description:
-        'Usage guidelines for UVORA’s browser-local utilities and editorial ecosystem, including device limits and warranty disclaimers.',
+        'Usage guidelines for UVORA’s browser-local utilities, including liability limits, feedback terms, operator contact, and India governing law.',
       robots: 'index, follow',
       indexable: true,
     },
     '/legal/privacy': {
       title: 'Privacy Policy · UVORA',
       description:
-        'Plain-language disclosure of RAM-only file processing, exact browser storage keys, font requests, Contact/Feedback form handling, and analytics.',
+        'Plain-language disclosure of RAM-only file processing, storage keys, font requests, 28-day minimum post-resolution retention, and privacy requests.',
       canonicalPath: '/privacy',
       robots: 'noindex, follow',
       indexable: false,
@@ -808,7 +808,7 @@ export function resolveRouteMetadata(
     '/legal/terms': {
       title: 'Terms of Use · UVORA',
       description:
-        'Usage guidelines for UVORA’s browser-local utilities and editorial ecosystem, including device limits and warranty disclaimers.',
+        'Usage guidelines for UVORA’s browser-local utilities, including liability limits, feedback terms, operator contact, and India governing law.',
       canonicalPath: '/terms',
       robots: 'noindex, follow',
       indexable: false,
@@ -816,7 +816,7 @@ export function resolveRouteMetadata(
     '/copyright': {
       title: 'Copyright, Attribution & Takedown Policy · UVORA',
       description:
-        'Original content standards, factual third-party software naming, fair-dealing context, open-source notices, and rights-holder request instructions.',
+        'Original content standards, factual software naming, Section 52 context, open-source notices, and takedown requests via uvora.contact@gmail.com.',
       robots: 'index, follow',
       indexable: true,
     },

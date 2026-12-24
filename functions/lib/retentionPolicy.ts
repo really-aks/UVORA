@@ -5,6 +5,8 @@
  * IMPORTANT:
  * - No retention durations are approved or activated in this module.
  * - Automatic deletion remains disabled.
+ * - Contact and Feedback submissions cannot be manually deleted before 28 days after resolution.
+ * - No unapproved exceptions (e.g. erasure_request, spam_or_duplicate, test_data_cleanup) bypass this floor.
  * - `updated_at` is intentionally never accepted or inspected as a retention clock.
  */
 
@@ -23,9 +25,10 @@ export type DeletionReason = (typeof DELETION_REASONS)[number];
 
 export const MIN_HOLD_REASON_LENGTH = 5;
 export const MAX_HOLD_REASON_LENGTH = 240;
+export const MIN_POST_RESOLUTION_RETENTION_DAYS = 28;
 
 const CANONICAL_UTC_ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+export const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export function isProtectedCategory(category: string): category is ProtectedCategory {
   return (PROTECTED_CATEGORIES as readonly string[]).includes(category);
@@ -171,4 +174,81 @@ export function evaluateRetentionEligibility(
   }
 
   return { eligible: true, reason: 'eligible_for_review', eligibleAt };
+}
+
+export type ManualDeletionBlockReason =
+  | 'protected_category'
+  | 'legal_hold'
+  | 'active_status'
+  | 'archived_without_resolution'
+  | 'missing_retention_anchor'
+  | 'invalid_retention_anchor'
+  | 'inconsistent_lifecycle'
+  | 'within_min_retention_window';
+
+export interface ManualDeletionEligibilityResult {
+  allowed: boolean;
+  reason: ManualDeletionBlockReason | 'min_retention_met';
+  eligibleAt: string | null;
+}
+
+/**
+ * Evaluates whether a submission meets the mandatory 28-day minimum post-resolution retention
+ * requirement for manual deletion. Applies uniformly to all deletion reasons until legal counsel
+ * confirms any explicit exceptions.
+ *
+ * - Resolved records require `retention_anchor_at + 28 days <= now`.
+ * - Archived records with a valid original resolution anchor follow the same rule.
+ * - Active (new/reviewing) and unanchored records are blocked.
+ * - Reopening resets `resolved_at` and `retention_anchor_at`, restarting the clock upon re-resolution.
+ * - Legal holds and protected categories remain hard-blocked regardless of age.
+ */
+export function evaluateManualDeletionEligibility(
+  record: RetentionLifecycleInput,
+  nowMs = Date.now()
+): ManualDeletionEligibilityResult {
+  if (isProtectedCategory(record.category)) {
+    return { allowed: false, reason: 'protected_category', eligibleAt: null };
+  }
+  if (record.legalHold) {
+    return { allowed: false, reason: 'legal_hold', eligibleAt: null };
+  }
+  if (record.status === 'new' || record.status === 'reviewing') {
+    return { allowed: false, reason: 'active_status', eligibleAt: null };
+  }
+  if (record.status === 'archived' && !record.resolvedAt && !record.retentionAnchorAt) {
+    return { allowed: false, reason: 'archived_without_resolution', eligibleAt: null };
+  }
+  if (record.status === 'archived' && (!record.archivedAt || !isCanonicalUtcIso(record.archivedAt))) {
+    return { allowed: false, reason: 'inconsistent_lifecycle', eligibleAt: null };
+  }
+  if (record.status === 'resolved' && record.archivedAt !== null) {
+    return { allowed: false, reason: 'inconsistent_lifecycle', eligibleAt: null };
+  }
+  if (record.resolvedAt !== null && !isCanonicalUtcIso(record.resolvedAt)) {
+    return { allowed: false, reason: 'inconsistent_lifecycle', eligibleAt: null };
+  }
+  if (record.retentionAnchorAt !== null && record.resolvedAt !== record.retentionAnchorAt) {
+    return { allowed: false, reason: 'inconsistent_lifecycle', eligibleAt: null };
+  }
+  if (!record.retentionAnchorAt) {
+    return { allowed: false, reason: 'missing_retention_anchor', eligibleAt: null };
+  }
+  if (!isCanonicalUtcIso(record.retentionAnchorAt)) {
+    return { allowed: false, reason: 'invalid_retention_anchor', eligibleAt: null };
+  }
+  const anchorMs = Date.parse(record.retentionAnchorAt);
+  if (anchorMs > nowMs) {
+    return { allowed: false, reason: 'invalid_retention_anchor', eligibleAt: null };
+  }
+
+  const eligibleAtMs = anchorMs + MIN_POST_RESOLUTION_RETENTION_DAYS * MS_PER_DAY;
+  if (!Number.isFinite(eligibleAtMs)) {
+    return { allowed: false, reason: 'invalid_retention_anchor', eligibleAt: null };
+  }
+  const eligibleAt = new Date(eligibleAtMs).toISOString();
+  if (nowMs < eligibleAtMs) {
+    return { allowed: false, reason: 'within_min_retention_window', eligibleAt };
+  }
+  return { allowed: true, reason: 'min_retention_met', eligibleAt };
 }

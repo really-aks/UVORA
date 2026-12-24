@@ -10,7 +10,10 @@
 
 import type {
   AdminCleanupRunSummary,
+  AdminDeletionEvent,
   AdminDeletionReason,
+  AdminGovernanceEvent,
+  AdminNotificationStatus,
   AdminRetentionCandidate,
   AdminRetentionSummary,
   AdminSubmissionCounts,
@@ -121,9 +124,23 @@ export function logoutAdmin(): Promise<AdminApiResult<{ ok: true; authenticated:
   });
 }
 
+export function revokeAllAdminSessions(): Promise<
+  AdminApiResult<{ ok: true; authenticated: false; revokedCount: number }>
+> {
+  return requestJson('/api/admin/sessions/revoke-all', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      [ADMIN_CSRF_HEADER]: '1',
+    },
+    body: JSON.stringify({ confirm: true }),
+  });
+}
+
 export interface ListSubmissionsQuery {
   type: 'all' | AdminSubmissionType;
   status: 'all' | 'active' | AdminSubmissionStatus;
+  notificationStatus?: 'all' | AdminNotificationStatus;
   q: string;
   cursor?: string | null;
   limit?: number;
@@ -142,6 +159,9 @@ export function fetchAdminSubmissions(
   const params = new URLSearchParams();
   params.set('type', query.type);
   params.set('status', query.status);
+  if (query.notificationStatus && query.notificationStatus !== 'all') {
+    params.set('notificationStatus', query.notificationStatus);
+  }
   if (query.q.trim()) params.set('q', query.q.trim());
   if (query.cursor) params.set('cursor', query.cursor);
   params.set('limit', String(query.limit ?? 25));
@@ -284,4 +304,36 @@ export function fetchAdminRetentionRuns(
   params.set('limit', String(query.limit ?? 10));
   if (query.cursor) params.set('cursor', query.cursor);
   return requestJson(`/api/admin/retention/runs?${params.toString()}`, { method: 'GET' });
+}
+
+export function fetchAdminDeletionEvents(
+  query: { limit?: number; cursor?: string | null } = {}
+): Promise<
+  AdminApiResult<{
+    ok: true;
+    events: AdminDeletionEvent[];
+    nextCursor: string | null;
+  }>
+> {
+  const params = new URLSearchParams();
+  params.set('limit', String(query.limit ?? 10));
+  if (query.cursor) params.set('cursor', query.cursor);
+  return requestJson(`/api/admin/retention/deletions?${params.toString()}`, { method: 'GET' });
+}
+
+export function fetchAdminGovernanceEvents(
+  query: { limit?: number; cursor?: string | null } = {}
+): Promise<
+  AdminApiResult<{
+    ok: true;
+    events: AdminGovernanceEvent[];
+    nextCursor: string | null;
+  }>
+> {
+  const params = new URLSearchParams();
+  params.set('limit', String(query.limit ?? 10));
+  if (query.cursor) params.set('cursor', query.cursor);
+  return requestJson(`/api/admin/retention/governance-events?${params.toString()}`, {
+    method: 'GET',
+  });
 }

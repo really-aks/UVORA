@@ -18,9 +18,11 @@ import {
   patchAdminSubmissionHold,
 } from '../src/lib/admin/adminApi';
 import {
+  MIN_POST_RESOLUTION_RETENTION_DAYS,
   formatAdminTimestamp,
   getCandidateLifecycleNote,
   getEligibilityExplanation,
+  getManualDeletionStatus,
   getProtectionSummary,
   isRecordDeletionBlocked,
   validateDeletionConfirmation,
@@ -58,7 +60,7 @@ async function main() {
     assert.equal(getProtectionSummary({ legalHold: true, protectedByCategory: false }), 'Active legal hold');
     assert.equal(getProtectionSummary({ legalHold: false, protectedByCategory: false }), 'Not held or category-protected');
 
-    assert.match(getEligibilityExplanation('policy_not_approved'), /not approved/i);
+    assert.match(getEligibilityExplanation('policy_not_approved'), /28-day post-resolution minimum/i);
     assert.match(getEligibilityExplanation('protected_category'), /blocked/i);
     assert.match(getEligibilityExplanation('archived_without_resolution'), /never auto-deleted/i);
     assert.match(getEligibilityExplanation('custom_unknown_code'), /custom_unknown_code/);
@@ -99,6 +101,78 @@ async function main() {
     assert.deepEqual(
       validateDeletionConfirmation({ expectedId: id, enteredId: id, reason: 'erasure_request', blocked: false }),
       { ok: true, confirmId: id, reason: 'erasure_request' }
+    );
+    assert.equal(
+      validateDeletionConfirmation({
+        expectedId: id,
+        enteredId: id,
+        reason: 'erasure_request',
+        blocked: false,
+        retentionLocked: true,
+        retentionMessage: 'Locked until 28 days post-resolution.',
+      }).ok,
+      false
+    );
+
+    assert.equal(MIN_POST_RESOLUTION_RETENTION_DAYS, 28);
+    const nowMs = Date.parse('2026-12-23T00:00:00.000Z');
+    const resolved29d = '2026-11-24T00:00:00.000Z';
+    const resolved27d = '2026-11-26T00:00:00.000Z';
+    assert.equal(
+      getManualDeletionStatus(
+        { status: 'new', resolvedAt: null, retentionAnchorAt: null, legalHold: false, protectedByCategory: false },
+        nowMs
+      ).canDelete,
+      false
+    );
+    assert.equal(
+      getManualDeletionStatus(
+        { status: 'resolved', resolvedAt: resolved27d, retentionAnchorAt: resolved27d, legalHold: false, protectedByCategory: false },
+        nowMs
+      ).blockedByRetention,
+      true
+    );
+    assert.equal(
+      getManualDeletionStatus(
+        { status: 'resolved', resolvedAt: resolved29d, retentionAnchorAt: resolved29d, legalHold: false, protectedByCategory: false },
+        nowMs
+      ).canDelete,
+      true
+    );
+    assert.equal(
+      getManualDeletionStatus(
+        { status: 'archived', resolvedAt: resolved27d, archivedAt: '2026-12-01T00:00:00.000Z', retentionAnchorAt: resolved27d, legalHold: false, protectedByCategory: false },
+        nowMs
+      ).canDelete,
+      false
+    );
+    assert.equal(
+      getManualDeletionStatus(
+        { status: 'archived', resolvedAt: resolved29d, archivedAt: '2026-12-01T00:00:00.000Z', retentionAnchorAt: resolved29d, legalHold: false, protectedByCategory: false },
+        nowMs
+      ).canDelete,
+      true
+    );
+    assert.equal(
+      getManualDeletionStatus(
+        { status: 'archived', resolvedAt: null, retentionAnchorAt: null, legalHold: false, protectedByCategory: false },
+        nowMs
+      ).canDelete,
+      false
+    );
+    assert.equal(
+      getManualDeletionStatus(
+        { status: 'resolved', resolvedAt: resolved29d, retentionAnchorAt: resolved29d, legalHold: true, protectedByCategory: false },
+        nowMs
+      ).canDelete,
+      false
+    );
+    assert.equal(
+      getManualDeletionStatus(
+        { status: 'resolved', resolvedAt: resolved29d, retentionAnchorAt: resolved29d, legalHold: false, protectedByCategory: true },
+        nowMs
+      ).canDelete,
+      false
     );
   });
 
@@ -283,6 +357,26 @@ async function main() {
     assert.match(unprotectedHtml, /Deletion reason/);
     assert.match(unprotectedHtml, /Delete permanently/);
     assert.match(unprotectedHtml, /disabled=""/);
+
+    const retentionLockedHtml = renderToStaticMarkup(
+      createElement(AdminDeleteDialog, {
+        open: true,
+        submissionId: id,
+        legalHold: false,
+        protectedByCategory: false,
+        retentionLocked: true,
+        retentionEligibleAt: '2027-01-20T00:00:00.000Z',
+        retentionMessage: 'Locked until 28 days after being marked solved.',
+        noteCount: 1,
+        submitting: false,
+        error: null,
+        onCancel: () => undefined,
+        onConfirm: () => undefined,
+      })
+    );
+    assert.match(retentionLockedHtml, /role="alert"/);
+    assert.match(retentionLockedHtml, /28 days after being marked solved/);
+    assert.ok(!retentionLockedHtml.includes('Delete permanently'), 'Retention-locked dialog must never render delete button');
   });
 
   await check('AdminDashboardPage and AdminRetentionPanel render cleanly with zero fake stats and zero PII fields in retention view', () => {
@@ -310,6 +404,7 @@ async function main() {
     assert.match(panelHtml, /Automatic deletion is/);
     assert.match(panelHtml, /disabled/);
     assert.match(panelHtml, /not approved/);
+    assert.match(panelHtml, /28 days after being marked solved/i);
     assert.match(panelHtml, /Retention candidates/);
     assert.match(panelHtml, /No bulk deletion is available/i);
     assert.match(panelHtml, /Cleanup run history/);

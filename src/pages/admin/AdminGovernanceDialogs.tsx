@@ -1,4 +1,4 @@
-import { AlertCircle, Loader2, ShieldAlert, Trash2, X } from 'lucide-react';
+import { AlertCircle, Loader2, LogOut, ShieldAlert, Trash2, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import {
   ADMIN_DELETION_REASON_OPTIONS,
@@ -250,6 +250,9 @@ export interface AdminDeleteDialogProps {
   submissionId: string;
   legalHold: boolean;
   protectedByCategory: boolean;
+  retentionLocked?: boolean;
+  retentionEligibleAt?: string | null;
+  retentionMessage?: string | null;
   noteCount?: number;
   submitting: boolean;
   error: string | null;
@@ -258,14 +261,18 @@ export interface AdminDeleteDialogProps {
 }
 
 /**
- * Accessible dialog for permanently deleting a single unprotected, non-held submission.
- * Never permits bulk deletion and blocks held or category-protected records defensively.
+ * Accessible dialog for permanently deleting a single unprotected, non-held submission
+ * that has met the mandatory 28-day minimum post-resolution retention period.
+ * Never permits bulk deletion and blocks held, protected, or retention-locked records defensively.
  */
 export function AdminDeleteDialog({
   open,
   submissionId,
   legalHold,
   protectedByCategory,
+  retentionLocked = false,
+  retentionEligibleAt = null,
+  retentionMessage = null,
   noteCount = 0,
   submitting,
   error,
@@ -278,17 +285,18 @@ export function AdminDeleteDialog({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const blocked = isRecordDeletionBlocked({ legalHold, protectedByCategory });
+  const cannotDelete = blocked || retentionLocked;
 
   useEffect(() => {
     if (!open) return;
     setEnteredId('');
     setReason('');
     setLocalError(null);
-    if (!blocked) {
+    if (!cannotDelete) {
       const id = window.setTimeout(() => inputRef.current?.focus(), 20);
       return () => window.clearTimeout(id);
     }
-  }, [open, submissionId, blocked]);
+  }, [open, submissionId, cannotDelete]);
 
   useEffect(() => {
     if (!open) return;
@@ -305,7 +313,7 @@ export function AdminDeleteDialog({
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (submitting || blocked) return;
+    if (submitting || cannotDelete) return;
     setLocalError(null);
 
     const check = validateDeletionConfirmation({
@@ -313,6 +321,8 @@ export function AdminDeleteDialog({
       enteredId,
       reason,
       blocked,
+      retentionLocked,
+      retentionMessage: retentionMessage ?? undefined,
     });
     if (!check.ok) {
       setLocalError(check.error);
@@ -378,13 +388,20 @@ export function AdminDeleteDialog({
           <p className="text-slate-600 dark:text-slate-300">
             External copies, manual exports, email inbox copies, or retained infrastructure snapshots may not be erased by this action.
           </p>
+          {retentionEligibleAt && !cannotDelete && (
+            <p className="text-[#0B3D38] dark:text-[#99F6E4] font-medium">
+              28-day minimum post-resolution retention met (eligible since {retentionEligibleAt}).
+            </p>
+          )}
         </div>
 
-        {blocked ? (
+        {cannotDelete ? (
           <div className="space-y-4">
-            <p role="alert" className="text-xs font-medium text-[#78350F] dark:text-[#FDE68A]">
-              Deletion is blocked because this record is{' '}
-              {protectedByCategory ? 'in a protected category (privacy or copyright)' : 'under an active legal hold'}.
+            <p role="alert" className="text-xs font-medium text-[#78350F] dark:text-[#FDE68A] leading-relaxed">
+              {blocked
+                ? `Deletion is blocked because this record is ${protectedByCategory ? 'in a protected category (privacy or copyright)' : 'under an active legal hold'}.`
+                : retentionMessage ||
+                  'Deletion is blocked until at least 28 days after the issue is marked solved with a valid retention anchor.'}
             </p>
             <div className="flex justify-end">
               <button
@@ -483,6 +500,159 @@ export function AdminDeleteDialog({
             </div>
           </form>
         )}
+      </div>
+    </div>
+  );
+}
+
+export interface AdminRevokeSessionsDialogProps {
+  open: boolean;
+  submitting: boolean;
+  error: string | null;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+/**
+ * Accessible confirmation dialog before revoking every active administrator session in D1.
+ */
+export function AdminRevokeSessionsDialog({
+  open,
+  submitting,
+  error,
+  onCancel,
+  onConfirm,
+}: AdminRevokeSessionsDialogProps) {
+  const [confirmed, setConfirmed] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const checkboxRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setConfirmed(false);
+    setLocalError(null);
+    const id = window.setTimeout(() => checkboxRef.current?.focus(), 20);
+    return () => window.clearTimeout(id);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !submitting) {
+        onCancel();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, submitting, onCancel]);
+
+  if (!open) return null;
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (submitting) return;
+    setLocalError(null);
+    if (!confirmed) {
+      setLocalError('Confirm that you want to sign out every active administrator session.');
+      return;
+    }
+    onConfirm();
+  };
+
+  const displayError = localError || error;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55"
+      role="presentation"
+      onClick={() => {
+        if (!submitting) onCancel();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="admin-revoke-sessions-title"
+        aria-describedby="admin-revoke-sessions-desc"
+        className="w-full max-w-md rounded-[12px] border border-slate-200 dark:border-white/15 bg-white dark:bg-[#101622] p-5 sm:p-6 space-y-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <h2
+            id="admin-revoke-sessions-title"
+            className="font-display text-lg font-bold tracking-[-0.02em] text-[#7F1D1D] dark:text-[#FECACA] inline-flex items-center gap-2"
+          >
+            <LogOut className="w-4 h-4" aria-hidden="true" />
+            <span>Revoke all active sessions</span>
+          </h2>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={submitting}
+            aria-label="Close revoke sessions dialog"
+            className="min-w-[40px] min-h-[40px] rounded-[8px] border border-slate-200 dark:border-white/15 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.06] disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C23B2B]"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <p
+          id="admin-revoke-sessions-desc"
+          className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"
+        >
+          Every active administrator browser session stored in Cloudflare D1 —{' '}
+          <strong className="font-semibold text-[#0F141E] dark:text-white">
+            including this device
+          </strong>{' '}
+          — will be invalidated immediately. All devices will need to sign in again with the
+          administrator password.
+        </p>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+            <input
+              ref={checkboxRef}
+              type="checkbox"
+              checked={confirmed}
+              onChange={(e) => {
+                setConfirmed(e.target.checked);
+                if (localError) setLocalError(null);
+              }}
+              disabled={submitting}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-white/25 accent-[#C23B2B]"
+            />
+            <span>I want to revoke all active administrator sessions immediately.</span>
+          </label>
+
+          {displayError && (
+            <p
+              role="alert"
+              className="text-xs text-[#7F1D1D] dark:text-[#FECACA] bg-[#C23B2B]/10 border border-[#C23B2B]/30 rounded-[8px] p-3 flex items-start gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{displayError}</span>
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={submitting}
+              className="min-h-[44px] sm:min-h-[38px] px-4 rounded-[8px] border border-slate-300 dark:border-white/15 bg-white dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#2DD4BF]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting || !confirmed}
+              className="min-h-[44px] sm:min-h-[38px] px-4 rounded-[8px] bg-[#C23B2B] hover:bg-[#991B1B] text-white text-xs font-semibold inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C23B2B]"
+            >
+              {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+              <span>{submitting ? 'Revoking…' : 'Revoke all sessions'}</span>
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

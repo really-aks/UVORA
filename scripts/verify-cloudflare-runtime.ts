@@ -236,13 +236,14 @@ async function main(): Promise<void> {
             replyEmail: '',
             routePath: '/feedback',
             browserContext: '',
-            submittedAt: '2025-05-01T00:00:00.000Z',
+            submittedAt: '2025-03-31T00:00:00.000Z',
             idempotencyKey: '',
             turnstileToken: '',
           },
-          '2025-05-01T00:00:00.000Z'
+          '2025-03-31T00:00:00.000Z'
         );
-        await addSubmissionNote(db, sub.id, `Race note ${i}`, '2025-05-01T00:01:00.000Z');
+        await addSubmissionNote(db, sub.id, `Race note ${i}`, '2025-03-31T00:01:00.000Z');
+        await updateSubmissionStatus(db, sub.id, 'resolved', '2025-04-01T00:00:00.000Z');
 
         const [holdOutcome, delOutcome] = await Promise.all([
           setSubmissionLegalHold(db, sub.id, { held: true, reason: `Race hold ${i}` }, '2025-05-02T00:00:00.000Z'),

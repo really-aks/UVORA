@@ -141,6 +141,18 @@ export async function revokeAdminSession(
   return (res.meta?.changes ?? 0) > 0;
 }
 
+export async function revokeAllAdminSessions(
+  db: D1Database,
+  nowMs = Date.now()
+): Promise<number> {
+  const nowIso = new Date(nowMs).toISOString();
+  const res = await db
+    .prepare('UPDATE admin_sessions SET revoked_at = ? WHERE revoked_at IS NULL')
+    .bind(nowIso)
+    .run();
+  return Number(res.meta?.changes ?? 0);
+}
+
 export async function requireAdminSession(
   request: Request,
   env: AdminEnv

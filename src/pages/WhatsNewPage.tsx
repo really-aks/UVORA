@@ -1,81 +1,77 @@
 import {
   ArrowRight,
   Bookmark,
+  BookOpen,
   Compass,
   FileCode2,
-  LayoutGrid,
+  FolderOpen,
   Search,
   Settings,
   Sparkles,
-  Wrench,
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { SurfaceCard } from '../components/ui/SurfaceCard';
+import {
+  ACTIVE_FILE_STUDIO_PRODUCTS,
+  FILE_STUDIO_CATEGORIES,
+} from '../lib/files/core';
 
 const IMPLEMENTED_CAPABILITIES = [
   {
     icon: FileCode2,
-    title: 'Universal Local File Workspace',
+    title: `${ACTIVE_FILE_STUDIO_PRODUCTS.length} Browser-Local File & Document Studio Tools`,
     summary:
-      'Upload, inspect, edit, and export separate copies of TXT, MD, JSON, code files, CSV/XLSX tables, raster images (resize, rotate, flip, crop, format/quality), sandboxed SVG previews, PDFs (split/extract ranges, rotate, merge, page numbers, watermark), and DOCX/PPTX/RTF text extracts—entirely in your browser.',
-    to: '/spaces/tools/universal-file-workspace',
-    linkLabel: 'Launch File Workspace',
-  },
-  {
-    icon: Wrench,
-    title: '15 Client-Side Browser Utilities & Daily Studios',
-    summary:
-      'Includes Quick Notes & Scratchpad, Focus Timer & Task Board, QR Code Studio (URL/Wi-Fi/vCard/Email with PNG & SVG export), Web Crypto Password & Passphrase Generator, Regex Tester & Pattern Lab, World Clock & Timestamp Studio, Universal File Workspace, Text & Case Formatter, Text Compare Diff, Unit Converter, JSON Inspector, Hash/UUID Toolkit, Color & WCAG Contrast, Calculators, and Safe Markdown Preview.',
+      `Organized across ${FILE_STUDIO_CATEGORIES.length} categories: Text/Markdown/HTML Viewer & Editor, DOCX read-only Document Reader, Text Utilities, CSV/TSV Viewer & Editor, XLSX/ODS read-only Spreadsheet Viewer, PDF Viewer, PDF Organizer (merge, split, reorder), PDF Markup & Watermark, PDF Converter, Image Viewer & Inspector, Image Converter/Resize/Crop, ZIP Archive Inspector & Creator, File Inspector & Hash Calculator, Text & File Comparison, JSON Formatter & Validator, XML Formatter & Validator, and Base64 Text & File Utility.`,
     to: '/files/tools',
-    linkLabel: 'Open Tool Directory',
+    linkLabel: 'Browse All Studio Tools',
   },
   {
-    icon: Sparkles,
-    title: 'Interactive Study Flashcards in Education',
+    icon: FolderOpen,
+    title: 'Multi-File Studio Workflows',
     summary:
-      'Practice active recall directly inside the Education Space with built-in decks, flip animations, mastery tracking, and custom user-created flashcards saved locally.',
-    to: '/spaces/education',
-    linkLabel: 'Open Education Space',
+      'Run browser-local multi-file tasks without uploading documents to a UVORA server: merge multiple PDFs, convert images to PDF, bundle files into a ZIP archive, inspect and hash batches, and batch-convert raster images.',
+    to: '/files',
+    linkLabel: 'Open File Studio',
   },
   {
     icon: Compass,
-    title: 'Adaptive Liquid Glass Navigation',
+    title: 'Discover Directory',
     summary:
-      'Five balanced primary destinations in the expanded mobile dock with zero-jump continuous finger-tracking from anywhere on the dock, compressing on scroll into an active destination circle, a Universal Search pill, and route-safe contextual actions only when available.',
-    to: '/settings/personalisation',
-    linkLabel: 'Configure Dock Mode',
+      'Source-linked software and open-source project directory with factual descriptions, honest limitations, official documentation links, and verification dates — no paid placements or fake ratings.',
+    to: '/discover',
+    linkLabel: 'Open Discover',
+  },
+  {
+    icon: BookOpen,
+    title: 'How-To Guides, UVORA Tech & Explainers',
+    summary:
+      'Practical tutorials, curated technology briefings separating confirmed facts from unknowns, and evergreen reference explainers grounded in primary documentation and specifications.',
+    to: '/how-to',
+    linkLabel: 'Read How-To Guides',
   },
   {
     icon: Bookmark,
-    title: 'Personal Local Library & Workspace Files',
+    title: 'Personal Local Library',
     summary:
-      'Bookmark entries, organize custom collections, resume from automatic reading history, track completed Education lessons, and reopen locally saved text snapshots directly in Universal File Workspace.',
-    to: '/library?tab=files',
+      'Bookmark directory entries and articles, organize custom collections, and revisit local reading history stored strictly in your browser.',
+    to: '/library',
     linkLabel: 'Open Library',
   },
   {
-    icon: Settings,
-    title: 'Searchable Settings & Portable JSON Workspace Backup',
-    summary:
-      'Find any control via live Settings Search, preview your active theme/accent/scale/glass profile in real time, and export or restore your entire local workspace (Preferences, Library, Notes, Focus Tasks, Flashcards) as a portable .json file.',
-    to: '/settings/privacy',
-    linkLabel: 'Open Privacy & Backup',
-  },
-  {
-    icon: LayoutGrid,
-    title: 'Six Domain-Tailored Spaces & Curated Discover',
-    summary:
-      'Rebuilt Tools, Education, Technology, Explore, Answers, and Resources Spaces—each with bespoke visuals, outcome-driven layouts, copyable and downloadable Markdown kits, and zero internal developer noise.',
-    to: '/spaces',
-    linkLabel: 'Explore Spaces',
-  },
-  {
     icon: Search,
-    title: 'Unified Search Engine & Dedicated /search Route',
+    title: 'Unified Search Engine & /search Route',
     summary:
-      'One authoritative ranking engine powers both the Cmd/Ctrl+K Search Modal and the full /search page with Space, Entry Type, Category, and Status filters plus shareable URL query parameters.',
+      'One ranking engine powers both the Cmd/Ctrl+K Search Modal and the dedicated /search route with type, category, and shareable query-parameter filters.',
     to: '/search',
-    linkLabel: 'Open Full Search',
+    linkLabel: 'Open Search',
+  },
+  {
+    icon: Settings,
+    title: 'Privacy & Storage Controls',
+    summary:
+      'Inspect browser storage keys, adjust theme, reading, and accessibility preferences, and clear saved local data directly from Settings without creating an account.',
+    to: '/settings',
+    linkLabel: 'Open Settings',
   },
 ] as const;
 
@@ -91,7 +87,7 @@ export default function WhatsNewPage() {
           What’s Built in UVORA V1.0
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          An honest overview of the working capabilities currently active in this UVORA build.
+          An honest overview of the active capabilities currently shipped in UVORA V1.0.
         </p>
       </div>
 

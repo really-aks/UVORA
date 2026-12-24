@@ -63,6 +63,19 @@ export default function AdminRouteEntry() {
     navigate('/admin', { replace: true });
   }, [loggingOut, navigate]);
 
+  const handleSessionsRevoked = useCallback(
+    (revokedCount: number) => {
+      setAuthenticated(false);
+      setNotice(
+        `Revoked ${revokedCount} active administrator session${revokedCount === 1 ? '' : 's'}. Please sign in again.`
+      );
+      if (id) {
+        navigate('/admin', { replace: true });
+      }
+    },
+    [id, navigate]
+  );
+
   if (checking) {
     return (
       <AdminShell sectionLabel="Verifying session…">
@@ -95,7 +108,10 @@ export default function AdminRouteEntry() {
       {id ? (
         <AdminSubmissionPage submissionId={id} onUnauthorized={handleUnauthorized} />
       ) : (
-        <AdminDashboardPage onUnauthorized={handleUnauthorized} />
+        <AdminDashboardPage
+          onUnauthorized={handleUnauthorized}
+          onSessionsRevoked={handleSessionsRevoked}
+        />
       )}
     </AdminShell>
   );

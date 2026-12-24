@@ -2,6 +2,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Loader2,
+  LogOut,
   RefreshCw,
   ShieldAlert,
   Trash2,
@@ -10,33 +11,47 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import {
   deleteAdminSubmission,
+  fetchAdminDeletionEvents,
+  fetchAdminGovernanceEvents,
   fetchAdminRetentionCandidates,
   fetchAdminRetentionRuns,
   fetchAdminRetentionSummary,
   patchAdminSubmissionHold,
+  revokeAllAdminSessions,
 } from '../../lib/admin/adminApi';
 import {
   formatAdminTimestamp,
   getCandidateLifecycleNote,
   getEligibilityExplanation,
+  getManualDeletionStatus,
   getProtectionSummary,
   isRecordDeletionBlocked,
 } from '../../lib/admin/adminRetentionHelpers';
 import {
   ADMIN_CATEGORY_LABELS,
   type AdminCleanupRunSummary,
+  type AdminDeletionEvent,
   type AdminDeletionReason,
+  type AdminGovernanceEvent,
   type AdminRetentionCandidate,
   type AdminRetentionSummary,
   type AdminSubmissionType,
 } from '../../lib/admin/adminTypes';
-import { AdminDeleteDialog, AdminHoldDialog } from './AdminGovernanceDialogs';
+import {
+  AdminDeleteDialog,
+  AdminHoldDialog,
+  AdminRevokeSessionsDialog,
+} from './AdminGovernanceDialogs';
 
 interface AdminRetentionPanelProps {
   onUnauthorized: () => void;
+  onSessionsRevoked?: (revokedCount: number) => void;
 }
 
-export function AdminRetentionPanel({ onUnauthorized }: AdminRetentionPanelProps) {
+export function AdminRetentionPanel({
+  onUnauthorized,
+  onSessionsRevoked,
+}: AdminRetentionPanelProps) {
   const [summary, setSummary] = useState<AdminRetentionSummary | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryError, setSummaryError] = useState<string | null>(null);
@@ -54,6 +69,18 @@ export function AdminRetentionPanel({ onUnauthorized }: AdminRetentionPanelProps
   const [runsLoadingMore, setRunsLoadingMore] = useState(false);
   const [runsError, setRunsError] = useState<string | null>(null);
 
+  const [deletions, setDeletions] = useState<AdminDeletionEvent[]>([]);
+  const [deletionsCursor, setDeletionsCursor] = useState<string | null>(null);
+  const [deletionsLoading, setDeletionsLoading] = useState(true);
+  const [deletionsLoadingMore, setDeletionsLoadingMore] = useState(false);
+  const [deletionsError, setDeletionsError] = useState<string | null>(null);
+
+  const [governanceEvents, setGovernanceEvents] = useState<AdminGovernanceEvent[]>([]);
+  const [govCursor, setGovCursor] = useState<string | null>(null);
+  const [govLoading, setGovLoading] = useState(true);
+  const [govLoadingMore, setGovLoadingMore] = useState(false);
+  const [govError, setGovError] = useState<string | null>(null);
+
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   const [holdTarget, setHoldTarget] = useState<{
@@ -66,6 +93,10 @@ export function AdminRetentionPanel({ onUnauthorized }: AdminRetentionPanelProps
   const [deleteTarget, setDeleteTarget] = useState<AdminRetentionCandidate | null>(null);
   const [deleteSubmitting, setDeleteSubmitting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const [revokeOpen, setRevokeOpen] = useState(false);
+  const [revokeSubmitting, setRevokeSubmitting] = useState(false);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
 
   const loadSummary = useCallback(async () => {
     setSummaryLoading(true);
@@ -141,10 +172,72 @@ export function AdminRetentionPanel({ onUnauthorized }: AdminRetentionPanelProps
     [onUnauthorized]
   );
 
+  const loadDeletions = useCallback(
+    async (opts: { cursor?: string | null; append?: boolean } = {}) => {
+      if (opts.append) setDeletionsLoadingMore(true);
+      else setDeletionsLoading(true);
+      setDeletionsError(null);
+
+      const result = await fetchAdminDeletionEvents({
+        limit: 10,
+        cursor: opts.cursor ?? null,
+      });
+      if (!result.ok) {
+        if (result.status === 401) {
+          onUnauthorized();
+          return;
+        }
+        setDeletionsError(result.message);
+        setDeletionsLoading(false);
+        setDeletionsLoadingMore(false);
+        return;
+      }
+      setDeletionsCursor(result.data.nextCursor);
+      setDeletions((prev) =>
+        opts.append ? [...prev, ...result.data.events] : result.data.events
+      );
+      setDeletionsLoading(false);
+      setDeletionsLoadingMore(false);
+    },
+    [onUnauthorized]
+  );
+
+  const loadGovernanceEvents = useCallback(
+    async (opts: { cursor?: string | null; append?: boolean } = {}) => {
+      if (opts.append) setGovLoadingMore(true);
+      else setGovLoading(true);
+      setGovError(null);
+
+      const result = await fetchAdminGovernanceEvents({
+        limit: 10,
+        cursor: opts.cursor ?? null,
+      });
+      if (!result.ok) {
+        if (result.status === 401) {
+          onUnauthorized();
+          return;
+        }
+        setGovError(result.message);
+        setGovLoading(false);
+        setGovLoadingMore(false);
+        return;
+      }
+      setGovCursor(result.data.nextCursor);
+      setGovernanceEvents((prev) =>
+        opts.append ? [...prev, ...result.data.events] : result.data.events
+      );
+      setGovLoading(false);
+      setGovLoadingMore(false);
+    },
+    [onUnauthorized]
+  );
+
   useEffect(() => {
     void loadSummary();
     void loadRuns();
-  }, [loadSummary, loadRuns]);
+    void loadDeletions();
+    void loadGovernanceEvents();
+  }, [loadSummary, loadRuns, loadDeletions, loadGovernanceEvents]);
 
   useEffect(() => {
     void loadCandidates();
@@ -154,7 +247,34 @@ export function AdminRetentionPanel({ onUnauthorized }: AdminRetentionPanelProps
     void loadSummary();
     void loadCandidates();
     void loadRuns();
-  }, [loadSummary, loadCandidates, loadRuns]);
+    void loadDeletions();
+    void loadGovernanceEvents();
+  }, [loadSummary, loadCandidates, loadRuns, loadDeletions, loadGovernanceEvents]);
+
+  const handleConfirmRevokeAll = async () => {
+    if (revokeSubmitting) return;
+    setRevokeSubmitting(true);
+    setRevokeError(null);
+
+    const result = await revokeAllAdminSessions();
+    if (!result.ok) {
+      if (result.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      setRevokeError(result.message);
+      setRevokeSubmitting(false);
+      return;
+    }
+
+    setRevokeSubmitting(false);
+    setRevokeOpen(false);
+    if (onSessionsRevoked) {
+      onSessionsRevoked(result.data.revokedCount);
+    } else {
+      onUnauthorized();
+    }
+  };
 
   const handleConfirmHold = async (reason: string) => {
     if (!holdTarget || holdSubmitting) return;
@@ -186,6 +306,7 @@ export function AdminRetentionPanel({ onUnauthorized }: AdminRetentionPanelProps
     });
     void loadSummary();
     void loadCandidates();
+    void loadGovernanceEvents();
   };
 
   const handleConfirmDelete = async (confirmId: string, reason: AdminDeletionReason) => {
@@ -230,18 +351,22 @@ export function AdminRetentionPanel({ onUnauthorized }: AdminRetentionPanelProps
             Retention &amp; deletion governance
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-3xl">
-            Automatic deletion is <strong className="font-semibold text-[#0F141E] dark:text-slate-200">disabled</strong> and retention durations are <strong className="font-semibold text-[#0F141E] dark:text-slate-200">not approved</strong>. No submissions are eligible for automated removal. Archiving a record never deletes it.
+            Automatic deletion is <strong className="font-semibold text-[#0F141E] dark:text-slate-200">disabled</strong> and automated retention schedules are <strong className="font-semibold text-[#0F141E] dark:text-slate-200">not approved</strong>. Contact and Feedback submissions cannot be manually deleted until at least <strong className="font-semibold text-[#0F141E] dark:text-slate-200">28 days after being marked solved</strong> (a minimum floor, not an automatic deletion date). Archiving a record never deletes it.
           </p>
         </div>
 
         <button
           type="button"
           onClick={refreshAll}
-          disabled={summaryLoading || candLoading || runsLoading}
+          disabled={summaryLoading || candLoading || runsLoading || deletionsLoading || govLoading}
           className="min-h-[44px] sm:min-h-[38px] px-3.5 rounded-[8px] border border-slate-200 dark:border-white/15 bg-white dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#2DD4BF]"
         >
           <RefreshCw
-            className={`w-3.5 h-3.5 ${summaryLoading || candLoading || runsLoading ? 'animate-spin' : ''}`}
+            className={`w-3.5 h-3.5 ${
+              summaryLoading || candLoading || runsLoading || deletionsLoading || govLoading
+                ? 'animate-spin'
+                : ''
+            }`}
             aria-hidden="true"
           />
           <span>Refresh retention</span>
@@ -412,6 +537,9 @@ export function AdminRetentionPanel({ onUnauthorized }: AdminRetentionPanelProps
               <span>Hold audit events: {summary.counts.governanceEventsCount}</span>
               <span>Cleanup runs: {summary.counts.cleanupRunsCount}</span>
               <span>
+                Failed notifications: {summary.counts.failedNotificationsCount ?? 0}
+              </span>
+              <span>
                 Sessions: {summary.sessionStats.total} ({summary.sessionStats.expired} expired · {summary.sessionStats.revoked} revoked)
               </span>
               <span>Login throttle rows: {summary.loginAttemptStats.total}</span>
@@ -489,6 +617,7 @@ export function AdminRetentionPanel({ onUnauthorized }: AdminRetentionPanelProps
           <div className="divide-y divide-slate-200 dark:divide-white/10">
             {candidates.map((cand) => {
               const blocked = isRecordDeletionBlocked(cand);
+              const manualStatus = getManualDeletionStatus(cand);
               const categoryLabel = ADMIN_CATEGORY_LABELS[cand.category] || cand.category;
               return (
                 <article
@@ -554,7 +683,18 @@ export function AdminRetentionPanel({ onUnauthorized }: AdminRetentionPanelProps
                         <div className="text-slate-600 dark:text-slate-300">
                           {getCandidateLifecycleNote(cand)}
                         </div>
+                        {manualStatus.eligibleAt && (
+                          <div className="text-slate-700 dark:text-slate-200 font-medium">
+                            <dt className="inline">28d minimum met: </dt>
+                            <dd className="inline">{formatAdminTimestamp(manualStatus.eligibleAt)}</dd>
+                          </div>
+                        )}
                       </dl>
+                      {!manualStatus.canDelete && (
+                        <p className="text-[11px] text-[#78350F] dark:text-[#FDE68A] leading-relaxed">
+                          {manualStatus.explanation}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -580,9 +720,9 @@ export function AdminRetentionPanel({ onUnauthorized }: AdminRetentionPanelProps
                         <span>{cand.legalHold ? 'Release hold' : 'Set hold'}</span>
                       </button>
 
-                      {blocked ? (
+                      {!manualStatus.canDelete ? (
                         <span className="text-[11px] font-medium text-[#78350F] dark:text-[#FDE68A] px-1 whitespace-nowrap">
-                          {cand.protectedByCategory ? 'Protected — deletion blocked' : 'Held — deletion blocked'}
+                          {manualStatus.shortLabel}
                         </span>
                       ) : (
                         <button
@@ -727,6 +867,244 @@ export function AdminRetentionPanel({ onUnauthorized }: AdminRetentionPanelProps
         )}
       </section>
 
+      {/* D. Deletion Audit Log (Non-PII) */}
+      <section
+        aria-labelledby="retention-deletions-heading"
+        className="rounded-[12px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#101622] overflow-hidden"
+      >
+        <div className="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-white/10 space-y-0.5">
+          <h3
+            id="retention-deletions-heading"
+            className="font-display text-sm sm:text-base font-bold text-[#0F141E] dark:text-white"
+          >
+            Deletion audit log
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Non-PII audit trail of permanent record deletions. Shows only hashed IDs, category, note count, reason code, source, and timestamp.
+          </p>
+        </div>
+
+        {deletionsLoading && (
+          <div role="status" className="px-5 py-8 flex items-center justify-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            <span>Loading deletion audit log…</span>
+          </div>
+        )}
+
+        {!deletionsLoading && deletionsError && (
+          <div role="alert" className="p-5 flex items-start gap-3 text-sm text-[#7F1D1D] dark:text-[#FECACA] bg-[#C23B2B]/10">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <p className="font-semibold">Unable to load deletion audit log</p>
+              <p className="text-xs">{deletionsError}</p>
+            </div>
+          </div>
+        )}
+
+        {!deletionsLoading && !deletionsError && deletions.length === 0 && (
+          <div className="px-5 py-8 text-center space-y-1">
+            <p className="font-display text-sm font-semibold text-[#0F141E] dark:text-white">
+              No deletion events recorded
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              No permanent deletions have been logged in this database.
+            </p>
+          </div>
+        )}
+
+        {!deletionsLoading && !deletionsError && deletions.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#F8F9FB] dark:bg-[#090D14] text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-white/10">
+                <tr>
+                  <th className="py-2.5 px-4 font-semibold whitespace-nowrap">Timestamp</th>
+                  <th className="py-2.5 px-4 font-semibold whitespace-nowrap">Hashed ID</th>
+                  <th className="py-2.5 px-4 font-semibold whitespace-nowrap">Type / category</th>
+                  <th className="py-2.5 px-4 font-semibold whitespace-nowrap">Reason</th>
+                  <th className="py-2.5 px-4 font-semibold whitespace-nowrap">Source</th>
+                  <th className="py-2.5 px-4 font-semibold text-right whitespace-nowrap">Notes</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-white/10 tabular-nums">
+                {deletions.map((ev) => (
+                  <tr key={ev.id} className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02]">
+                    <td className="py-3 px-4 whitespace-nowrap text-slate-700 dark:text-slate-300">
+                      {formatAdminTimestamp(ev.deletedAt)}
+                    </td>
+                    <td
+                      className="py-3 px-4 font-mono text-[11px] text-[#0F141E] dark:text-white whitespace-nowrap"
+                      title={ev.submissionIdHash}
+                    >
+                      {ev.submissionIdHash.slice(0, 12)}…
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap text-slate-700 dark:text-slate-300">
+                      <span className="capitalize">{ev.submissionType}</span> ·{' '}
+                      {ADMIN_CATEGORY_LABELS[ev.submissionCategory] || ev.submissionCategory}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                      {ev.reason}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap text-slate-600 dark:text-slate-400">
+                      {ev.source === 'admin_manual' ? 'Manual admin' : 'Retention cleanup'}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono">{ev.deletedNoteCount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {!deletionsLoading && !deletionsError && deletionsCursor && (
+          <div className="px-4 py-4 border-t border-slate-200 dark:border-white/10 flex justify-center">
+            <button
+              type="button"
+              disabled={deletionsLoadingMore}
+              onClick={() => void loadDeletions({ cursor: deletionsCursor, append: true })}
+              className="min-h-[44px] sm:min-h-[38px] px-5 rounded-[8px] border border-slate-300 dark:border-white/15 bg-white dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              {deletionsLoadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+              <span>{deletionsLoadingMore ? 'Loading more…' : 'Load older deletion events'}</span>
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* E. Legal-Hold Governance Audit Log (Non-PII) */}
+      <section
+        aria-labelledby="retention-governance-heading"
+        className="rounded-[12px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#101622] overflow-hidden"
+      >
+        <div className="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-white/10 space-y-0.5">
+          <h3
+            id="retention-governance-heading"
+            className="font-display text-sm sm:text-base font-bold text-[#0F141E] dark:text-white"
+          >
+            Legal-hold audit log
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Non-PII audit trail of legal hold placements and releases. Shows only hashed IDs, category, action, sanitized hold reason, source, and timestamp.
+          </p>
+        </div>
+
+        {govLoading && (
+          <div role="status" className="px-5 py-8 flex items-center justify-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            <span>Loading legal-hold audit log…</span>
+          </div>
+        )}
+
+        {!govLoading && govError && (
+          <div role="alert" className="p-5 flex items-start gap-3 text-sm text-[#7F1D1D] dark:text-[#FECACA] bg-[#C23B2B]/10">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <p className="font-semibold">Unable to load legal-hold audit log</p>
+              <p className="text-xs">{govError}</p>
+            </div>
+          </div>
+        )}
+
+        {!govLoading && !govError && governanceEvents.length === 0 && (
+          <div className="px-5 py-8 text-center space-y-1">
+            <p className="font-display text-sm font-semibold text-[#0F141E] dark:text-white">
+              No legal-hold events recorded
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Legal hold placements and releases will appear here once recorded.
+            </p>
+          </div>
+        )}
+
+        {!govLoading && !govError && governanceEvents.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#F8F9FB] dark:bg-[#090D14] text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-white/10">
+                <tr>
+                  <th className="py-2.5 px-4 font-semibold whitespace-nowrap">Timestamp</th>
+                  <th className="py-2.5 px-4 font-semibold whitespace-nowrap">Hashed ID</th>
+                  <th className="py-2.5 px-4 font-semibold whitespace-nowrap">Type / category</th>
+                  <th className="py-2.5 px-4 font-semibold whitespace-nowrap">Action</th>
+                  <th className="py-2.5 px-4 font-semibold whitespace-nowrap">Source</th>
+                  <th className="py-2.5 px-4 font-semibold">Reason</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-white/10 tabular-nums">
+                {governanceEvents.map((ev) => (
+                  <tr key={ev.id} className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02]">
+                    <td className="py-3 px-4 whitespace-nowrap text-slate-700 dark:text-slate-300">
+                      {formatAdminTimestamp(ev.createdAt)}
+                    </td>
+                    <td
+                      className="py-3 px-4 font-mono text-[11px] text-[#0F141E] dark:text-white whitespace-nowrap"
+                      title={ev.submissionIdHash}
+                    >
+                      {ev.submissionIdHash.slice(0, 12)}…
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap text-slate-700 dark:text-slate-300">
+                      <span className="capitalize">{ev.submissionType}</span> ·{' '}
+                      {ADMIN_CATEGORY_LABELS[ev.submissionCategory] || ev.submissionCategory}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap font-medium text-[#0F141E] dark:text-slate-200">
+                      {ev.action === 'hold_set' ? 'Hold placed' : 'Hold released'}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap text-slate-600 dark:text-slate-400">
+                      {ev.source === 'admin_manual' ? 'Manual admin' : 'System'}
+                    </td>
+                    <td className="py-3 px-4 text-slate-600 dark:text-slate-300 break-words max-w-[260px]">
+                      {ev.reason}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {!govLoading && !govError && govCursor && (
+          <div className="px-4 py-4 border-t border-slate-200 dark:border-white/10 flex justify-center">
+            <button
+              type="button"
+              disabled={govLoadingMore}
+              onClick={() => void loadGovernanceEvents({ cursor: govCursor, append: true })}
+              className="min-h-[44px] sm:min-h-[38px] px-5 rounded-[8px] border border-slate-300 dark:border-white/15 bg-white dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              {govLoadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+              <span>{govLoadingMore ? 'Loading more…' : 'Load older hold events'}</span>
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* F. Session Security */}
+      <section
+        aria-labelledby="admin-session-security-heading"
+        className="rounded-[12px] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#101622] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <div className="space-y-1">
+          <h3
+            id="admin-session-security-heading"
+            className="font-display text-sm sm:text-base font-bold text-[#0F141E] dark:text-white"
+          >
+            Session security
+          </h3>
+          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl">
+            Immediately invalidate every active administrator cookie stored in Cloudflare D1 — including this browser. Use this if a device or session may be compromised, or immediately after rotating administrator secrets.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setRevokeError(null);
+            setRevokeOpen(true);
+          }}
+          className="min-h-[44px] sm:min-h-[38px] px-4 rounded-[8px] border border-[#C23B2B]/40 bg-white dark:bg-transparent hover:bg-[#C23B2B]/10 text-xs font-semibold text-[#C23B2B] dark:text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C23B2B]"
+        >
+          <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Sign out all devices</span>
+        </button>
+      </section>
+
       <AdminHoldDialog
         open={Boolean(holdTarget)}
         submissionId={holdTarget?.candidate.id ?? ''}
@@ -740,18 +1118,40 @@ export function AdminRetentionPanel({ onUnauthorized }: AdminRetentionPanelProps
         onConfirm={(reason) => void handleConfirmHold(reason)}
       />
 
-      <AdminDeleteDialog
-        open={Boolean(deleteTarget)}
-        submissionId={deleteTarget?.id ?? ''}
-        legalHold={deleteTarget?.legalHold ?? false}
-        protectedByCategory={deleteTarget?.protectedByCategory ?? false}
-        noteCount={deleteTarget?.noteCount ?? 0}
-        submitting={deleteSubmitting}
-        error={deleteError}
+      {(() => {
+        const targetManualStatus = deleteTarget ? getManualDeletionStatus(deleteTarget) : null;
+        return (
+          <AdminDeleteDialog
+            open={Boolean(deleteTarget)}
+            submissionId={deleteTarget?.id ?? ''}
+            legalHold={deleteTarget?.legalHold ?? false}
+            protectedByCategory={deleteTarget?.protectedByCategory ?? false}
+            retentionLocked={Boolean(targetManualStatus?.blockedByRetention)}
+            retentionEligibleAt={
+              targetManualStatus?.eligibleAt
+                ? formatAdminTimestamp(targetManualStatus.eligibleAt)
+                : null
+            }
+            retentionMessage={targetManualStatus?.explanation ?? null}
+            noteCount={deleteTarget?.noteCount ?? 0}
+            submitting={deleteSubmitting}
+            error={deleteError}
+            onCancel={() => {
+              if (!deleteSubmitting) setDeleteTarget(null);
+            }}
+            onConfirm={(confirmId, reason) => void handleConfirmDelete(confirmId, reason)}
+          />
+        );
+      })()}
+
+      <AdminRevokeSessionsDialog
+        open={revokeOpen}
+        submitting={revokeSubmitting}
+        error={revokeError}
         onCancel={() => {
-          if (!deleteSubmitting) setDeleteTarget(null);
+          if (!revokeSubmitting) setRevokeOpen(false);
         }}
-        onConfirm={(confirmId, reason) => void handleConfirmDelete(confirmId, reason)}
+        onConfirm={() => void handleConfirmRevokeAll()}
       />
     </div>
   );

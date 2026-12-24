@@ -36,7 +36,7 @@ export function Footer() {
               Browser-local File &amp; Document Studio paired with an independent directory, practical guides, and source-linked technology publishing.
             </p>
             <p className="font-mono text-[11px] text-[#0F766E] dark:text-[#2DD4BF] tabular-nums pt-0.5">
-              Browser-local RAM · 0 bytes uploaded
+              Files processed locally · 0 file bytes uploaded
             </p>
           </div>
 

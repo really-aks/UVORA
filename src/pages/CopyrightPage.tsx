@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { MetaLine, SectionBackLink } from '../components/knowledge/KnowledgeShared';
 
-const COPYRIGHT_POLICY_UPDATED_DATE = '2026-12-19';
+const COPYRIGHT_POLICY_UPDATED_DATE = '2026-12-23';
 
 export default function CopyrightPage() {
   return (
@@ -91,13 +91,22 @@ export default function CopyrightPage() {
         <p>
           If you are a rights holder or maker and believe a UVORA page misstates factual
           information, uses protected material improperly, or needs removal or updated attribution,
-          prepare a structured request via our Contact &amp; Feedback builder. Include the exact URL,
-          the nature of your claim, and the preferred correction or official replacement link.
+          email{' '}
+          <a
+            href="mailto:uvora.contact@gmail.com"
+            className="font-semibold text-[#3730A3] dark:text-[#A5B4FC] underline underline-offset-4 hover:opacity-85"
+          >
+            uvora.contact@gmail.com
+          </a>{' '}
+          or prepare a structured request via our Contact Us form. Include the exact URL, the nature
+          of your claim, and the preferred correction or official replacement link.
         </p>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Use the Contact Us form (category: “Copyright or content concern”). A dedicated public
-          legal email address is not yet published. If the submission service is unavailable on this
-          host, you can copy or download your structured notice locally.
+          Direct email (<code className="font-mono">uvora.contact@gmail.com</code>) is UVORA’s
+          dedicated public contact address for copyright, attribution, and takedown notices,
+          separate from any optional server notification email service. You may also use the Contact
+          Us form (category: “Copyright or content concern”); if the submission service is
+          unavailable on this host, you can copy or download your structured notice locally.
         </p>
         <Link
           to="/contact?from=/copyright"

@@ -12,6 +12,8 @@
 import type {
   CleanupRunSummary,
   D1Database,
+  DeletionEventRecord,
+  GovernanceEventRecord,
   NotificationProvider,
   NotificationStatus,
   RetentionCandidate,
@@ -26,6 +28,10 @@ import type {
 import { escapeSqlLikePattern, sha256Hex } from './adminSecurity';
 import {
   type DeletionReason,
+  type ManualDeletionBlockReason,
+  MIN_POST_RESOLUTION_RETENTION_DAYS,
+  MS_PER_DAY,
+  evaluateManualDeletionEligibility,
   evaluateRetentionEligibility,
   isProtectedCategory,
 } from './retentionPolicy';
@@ -256,6 +262,7 @@ export async function updateSubmissionNotificationStatus(
 export interface ListSubmissionsParams {
   type: 'all' | SubmissionType;
   status: 'all' | 'active' | SubmissionStatus;
+  notificationStatus?: 'all' | NotificationStatus;
   query: string;
   cursor: string | null;
   limit: number;
@@ -285,6 +292,11 @@ export async function listSubmissions(
   } else if (params.status !== 'all') {
     where.push('s.status = ?');
     binds.push(params.status);
+  }
+
+  if (params.notificationStatus && params.notificationStatus !== 'all') {
+    where.push('s.notification_status = ?');
+    binds.push(params.notificationStatus);
   }
 
   if (params.query) {
@@ -364,7 +376,8 @@ export async function listSubmissions(
         SUM(CASE WHEN type = 'contact' AND status != 'archived' THEN 1 ELSE 0 END) AS contact,
         SUM(CASE WHEN type = 'feedback' AND status != 'archived' THEN 1 ELSE 0 END) AS feedback,
         SUM(CASE WHEN status = 'archived' THEN 1 ELSE 0 END) AS archived,
-        SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END) AS new_count
+        SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END) AS new_count,
+        SUM(CASE WHEN notification_status = 'failed' THEN 1 ELSE 0 END) AS failed_notifications
        FROM submissions`
     )
     .first<{
@@ -373,6 +386,7 @@ export async function listSubmissions(
       feedback: number | null;
       archived: number | null;
       new_count: number | null;
+      failed_notifications: number | null;
     }>();
 
   return {
@@ -384,6 +398,7 @@ export async function listSubmissions(
       feedback: Number(countRow?.feedback ?? 0),
       archived: Number(countRow?.archived ?? 0),
       newCount: Number(countRow?.new_count ?? 0),
+      failedNotifications: Number(countRow?.failed_notifications ?? 0),
     },
   };
 }
@@ -641,13 +656,73 @@ export async function setSubmissionLegalHold(
 export type AtomicDeleteResult =
   | { outcome: 'deleted'; id: string; deletedNotes: number }
   | { outcome: 'protected'; id: string; legalHold: boolean; protectedByCategory: boolean }
+  | {
+      outcome: 'retention_locked';
+      id: string;
+      reason: ManualDeletionBlockReason;
+      eligibleAt: string | null;
+    }
   | { outcome: 'not_found'; id: string };
+
+interface DeleteGuardRow {
+  id: string;
+  type: SubmissionType;
+  category: string;
+  status: SubmissionStatus;
+  resolved_at: string | null;
+  archived_at: string | null;
+  reopened_at: string | null;
+  retention_anchor_at: string | null;
+  legal_hold: number;
+}
+
+function classifyDeleteBlock(row: DeleteGuardRow, nowMs: number): AtomicDeleteResult {
+  const protectedByCategory = isProtectedCategory(row.category);
+  if (Boolean(row.legal_hold) || protectedByCategory) {
+    return {
+      outcome: 'protected',
+      id: row.id,
+      legalHold: Boolean(row.legal_hold),
+      protectedByCategory,
+    };
+  }
+  const check = evaluateManualDeletionEligibility(
+    {
+      type: row.type,
+      category: row.category,
+      status: row.status,
+      resolvedAt: row.resolved_at ?? null,
+      archivedAt: row.archived_at ?? null,
+      reopenedAt: row.reopened_at ?? null,
+      retentionAnchorAt: row.retention_anchor_at ?? null,
+      legalHold: Boolean(row.legal_hold),
+    },
+    nowMs
+  );
+  if (
+    !check.allowed &&
+    check.reason !== 'protected_category' &&
+    check.reason !== 'legal_hold' &&
+    check.reason !== 'min_retention_met'
+  ) {
+    return {
+      outcome: 'retention_locked',
+      id: row.id,
+      reason: check.reason,
+      eligibleAt: check.eligibleAt,
+    };
+  }
+  return { outcome: 'not_found', id: row.id };
+}
 
 /**
  * Atomically records a non-PII deletion_events audit row, deletes child submission_notes,
  * and deletes the parent submission inside a single D1 batch transaction.
+ * Enforces legal holds, protected categories, valid resolution anchor, and the mandatory
+ * 28-day minimum post-resolution retention floor atomically on every statement.
+ * Applies uniformly to all deletion reasons until legal counsel confirms any exceptions.
  * Never relies on SQLite changes() or PRAGMA foreign_keys for correctness.
- * Safe against concurrent legal holds and concurrent double-deletes.
+ * Safe against concurrent legal holds, status reopenings, and double-deletes.
  */
 export async function deleteSubmissionAtomically(
   db: D1Database,
@@ -655,8 +730,63 @@ export async function deleteSubmissionAtomically(
   reason: DeletionReason,
   nowIso = new Date().toISOString()
 ): Promise<AtomicDeleteResult> {
+  const nowMs = Date.parse(nowIso);
+  if (!Number.isFinite(nowMs)) {
+    return {
+      outcome: 'retention_locked',
+      id,
+      reason: 'invalid_retention_anchor',
+      eligibleAt: null,
+    };
+  }
+
+  // Pre-check catches non-calendar rollover dates (e.g. Feb 31) that SQL GLOB alone cannot reject.
+  const preRow = await db
+    .prepare(
+      `SELECT id, type, category, status, resolved_at, archived_at, reopened_at, retention_anchor_at, legal_hold
+       FROM submissions
+       WHERE id = ?`
+    )
+    .bind(id)
+    .first<DeleteGuardRow>();
+
+  if (!preRow) {
+    return { outcome: 'not_found', id };
+  }
+
+  const preCheck = evaluateManualDeletionEligibility(
+    {
+      type: preRow.type,
+      category: preRow.category,
+      status: preRow.status,
+      resolvedAt: preRow.resolved_at ?? null,
+      archivedAt: preRow.archived_at ?? null,
+      reopenedAt: preRow.reopened_at ?? null,
+      retentionAnchorAt: preRow.retention_anchor_at ?? null,
+      legalHold: Boolean(preRow.legal_hold),
+    },
+    nowMs
+  );
+  if (!preCheck.allowed) {
+    return classifyDeleteBlock(preRow, nowMs);
+  }
+
+  const cutoffIso = new Date(nowMs - MIN_POST_RESOLUTION_RETENTION_DAYS * MS_PER_DAY).toISOString();
   const idHash = await sha256Hex(id);
   const eventId = `uvd_${crypto.randomUUID()}`;
+
+  const eligibilityPredicate = `
+    legal_hold = 0
+    AND category NOT IN ('privacy_request', 'copyright_content')
+    AND (
+      (status = 'resolved' AND archived_at IS NULL)
+      OR (status = 'archived' AND archived_at IS NOT NULL AND archived_at GLOB '????-??-??T??:??:??.???Z')
+    )
+    AND resolved_at IS NOT NULL
+    AND retention_anchor_at IS NOT NULL
+    AND resolved_at = retention_anchor_at
+    AND retention_anchor_at GLOB '????-??-??T??:??:??.???Z'
+    AND retention_anchor_at <= ?`;
 
   const results = await db.batch([
     db
@@ -670,10 +800,9 @@ export async function deleteSubmissionAtomically(
            'admin_manual', ?, NULL, ?
          FROM submissions s
          WHERE s.id = ?
-           AND s.legal_hold = 0
-           AND s.category NOT IN ('privacy_request', 'copyright_content')`
+           AND ${eligibilityPredicate.replace(/\b(legal_hold|category|status|archived_at|resolved_at|retention_anchor_at)\b/g, 's.$1')}`
       )
-      .bind(eventId, idHash, reason, nowIso, id),
+      .bind(eventId, idHash, reason, nowIso, id, cutoffIso),
     db
       .prepare(
         `DELETE FROM submission_notes
@@ -681,20 +810,18 @@ export async function deleteSubmissionAtomically(
            AND EXISTS (
              SELECT 1 FROM submissions s
              WHERE s.id = ?
-               AND s.legal_hold = 0
-               AND s.category NOT IN ('privacy_request', 'copyright_content')
+               AND ${eligibilityPredicate.replace(/\b(legal_hold|category|status|archived_at|resolved_at|retention_anchor_at)\b/g, 's.$1')}
            )`
       )
-      .bind(id, id),
+      .bind(id, id, cutoffIso),
     db
       .prepare(
         `DELETE FROM submissions
          WHERE id = ?
-           AND legal_hold = 0
-           AND category NOT IN ('privacy_request', 'copyright_content')
+           AND ${eligibilityPredicate}
            AND EXISTS (SELECT 1 FROM deletion_events e WHERE e.id = ?)`
       )
-      .bind(id, eventId),
+      .bind(id, cutoffIso, eventId),
   ]);
 
   const deletedSubmissions = results[2]?.meta?.changes ?? 0;
@@ -706,22 +833,18 @@ export async function deleteSubmissionAtomically(
     };
   }
 
-  // Re-read to distinguish protected/held rows from missing or already-deleted rows.
+  // Re-read to distinguish protected/held or retention-locked rows from missing/already-deleted rows.
   const existing = await db
-    .prepare('SELECT id, category, legal_hold FROM submissions WHERE id = ?')
+    .prepare(
+      `SELECT id, type, category, status, resolved_at, archived_at, reopened_at, retention_anchor_at, legal_hold
+       FROM submissions
+       WHERE id = ?`
+    )
     .bind(id)
-    .first<{ id: string; category: string; legal_hold: number }>();
+    .first<DeleteGuardRow>();
 
   if (existing) {
-    const protectedByCategory = isProtectedCategory(existing.category);
-    if (Boolean(existing.legal_hold) || protectedByCategory) {
-      return {
-        outcome: 'protected',
-        id,
-        legalHold: Boolean(existing.legal_hold),
-        protectedByCategory,
-      };
-    }
+    return classifyDeleteBlock(existing, nowMs);
   }
 
   return { outcome: 'not_found', id };
@@ -799,7 +922,8 @@ export async function getRetentionSummary(
           SUM(CASE WHEN legal_hold = 1 THEN 1 ELSE 0 END) AS legal_hold_active,
           SUM(CASE WHEN retention_anchor_at IS NOT NULL THEN 1 ELSE 0 END) AS with_retention_anchor,
           SUM(CASE WHEN status = 'archived' AND resolved_at IS NULL AND retention_anchor_at IS NULL THEN 1 ELSE 0 END) AS archived_without_resolution,
-          SUM(CASE WHEN retention_anchor_at IS NULL THEN 1 ELSE 0 END) AS missing_retention_anchor
+          SUM(CASE WHEN retention_anchor_at IS NULL THEN 1 ELSE 0 END) AS missing_retention_anchor,
+          SUM(CASE WHEN notification_status = 'failed' THEN 1 ELSE 0 END) AS failed_notifications_count
          FROM submissions`
       )
       .first<Record<string, number | null>>(),
@@ -852,6 +976,7 @@ export async function getRetentionSummary(
       deletionEventsCount: Number(auxStats?.deletion_events_count ?? 0),
       governanceEventsCount: Number(auxStats?.governance_events_count ?? 0),
       cleanupRunsCount: Number(auxStats?.cleanup_runs_count ?? 0),
+      failedNotificationsCount: Number(subStats?.failed_notifications_count ?? 0),
     },
     sessionStats: {
       total: Number(sessionStats?.total ?? 0),
@@ -1032,5 +1157,161 @@ export async function listCleanupRuns(
   return {
     runs,
     nextCursor: hasMore && lastRow ? encodeRunCursor(lastRow.started_at, lastRow.id) : null,
+  };
+}
+
+function encodeAuditCursor(timestamp: string, id: string): string {
+  return btoa(JSON.stringify({ t: timestamp, i: id }))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/g, '');
+}
+
+function decodeAuditCursor(
+  raw: string | null,
+  idPattern: RegExp
+): { timestamp: string; id: string } | null {
+  if (!raw || raw.length > 200 || !/^[A-Za-z0-9_-]+$/.test(raw)) return null;
+  try {
+    const padded = raw + '='.repeat((4 - (raw.length % 4)) % 4);
+    const json = atob(padded.replace(/-/g, '+').replace(/_/g, '/'));
+    const parsed = JSON.parse(json) as { t?: unknown; i?: unknown };
+    if (typeof parsed.t !== 'string' || typeof parsed.i !== 'string') return null;
+    if (!/^\d{4}-\d{2}-\d{2}T/.test(parsed.t)) return null;
+    if (!idPattern.test(parsed.i)) return null;
+    return { timestamp: parsed.t, id: parsed.i };
+  } catch {
+    return null;
+  }
+}
+
+const DELETION_EVENT_ID_RE = /^uvd_[a-zA-Z0-9_-]{4,64}$/;
+const GOVERNANCE_EVENT_ID_RE = /^uvg_[a-zA-Z0-9_-]{4,64}$/;
+
+/**
+ * Returns non-PII deletion_events audit records in reverse chronological order.
+ * Never selects raw submission IDs, visitor PII, messages, or notes.
+ */
+export async function listDeletionEvents(
+  db: D1Database,
+  params: { limit: number; cursor: string | null }
+): Promise<{ events: DeletionEventRecord[]; nextCursor: string | null }> {
+  const safeLimit = Math.min(Math.max(1, params.limit || DEFAULT_PAGE_LIMIT), MAX_PAGE_LIMIT);
+  const where: string[] = [];
+  const binds: unknown[] = [];
+
+  const decodedCursor = decodeAuditCursor(params.cursor, DELETION_EVENT_ID_RE);
+  if (decodedCursor) {
+    where.push('(deleted_at < ? OR (deleted_at = ? AND id < ?))');
+    binds.push(decodedCursor.timestamp, decodedCursor.timestamp, decodedCursor.id);
+  }
+
+  const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+  const result = await db
+    .prepare(
+      `SELECT
+        id, submission_id_hash, submission_type, submission_category,
+        deleted_note_count, source, reason, cleanup_run_id, deleted_at
+       FROM deletion_events
+       ${whereSql}
+       ORDER BY deleted_at DESC, id DESC
+       LIMIT ?`
+    )
+    .bind(...binds, safeLimit + 1)
+    .all<{
+      id: string;
+      submission_id_hash: string;
+      submission_type: SubmissionType;
+      submission_category: string;
+      deleted_note_count: number;
+      source: 'admin_manual' | 'retention_cleanup';
+      reason: string;
+      cleanup_run_id: string | null;
+      deleted_at: string;
+    }>();
+
+  const rows = result.results || [];
+  const hasMore = rows.length > safeLimit;
+  const pageRows = hasMore ? rows.slice(0, safeLimit) : rows;
+  const lastRow = pageRows[pageRows.length - 1];
+
+  const events: DeletionEventRecord[] = pageRows.map((row) => ({
+    id: row.id,
+    submissionIdHash: row.submission_id_hash,
+    submissionType: row.submission_type,
+    submissionCategory: row.submission_category,
+    deletedNoteCount: Number(row.deleted_note_count ?? 0),
+    source: row.source,
+    reason: row.reason,
+    cleanupRunId: row.cleanup_run_id ?? null,
+    deletedAt: row.deleted_at,
+  }));
+
+  return {
+    events,
+    nextCursor: hasMore && lastRow ? encodeAuditCursor(lastRow.deleted_at, lastRow.id) : null,
+  };
+}
+
+/**
+ * Returns non-PII governance_events audit records in reverse chronological order.
+ * Never selects raw submission IDs, visitor emails, messages, or private notes.
+ */
+export async function listGovernanceEvents(
+  db: D1Database,
+  params: { limit: number; cursor: string | null }
+): Promise<{ events: GovernanceEventRecord[]; nextCursor: string | null }> {
+  const safeLimit = Math.min(Math.max(1, params.limit || DEFAULT_PAGE_LIMIT), MAX_PAGE_LIMIT);
+  const where: string[] = [];
+  const binds: unknown[] = [];
+
+  const decodedCursor = decodeAuditCursor(params.cursor, GOVERNANCE_EVENT_ID_RE);
+  if (decodedCursor) {
+    where.push('(created_at < ? OR (created_at = ? AND id < ?))');
+    binds.push(decodedCursor.timestamp, decodedCursor.timestamp, decodedCursor.id);
+  }
+
+  const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+  const result = await db
+    .prepare(
+      `SELECT
+        id, submission_id_hash, submission_type, submission_category,
+        action, reason, source, created_at
+       FROM governance_events
+       ${whereSql}
+       ORDER BY created_at DESC, id DESC
+       LIMIT ?`
+    )
+    .bind(...binds, safeLimit + 1)
+    .all<{
+      id: string;
+      submission_id_hash: string;
+      submission_type: SubmissionType;
+      submission_category: string;
+      action: 'hold_set' | 'hold_released';
+      reason: string;
+      source: 'admin_manual' | 'system_auto';
+      created_at: string;
+    }>();
+
+  const rows = result.results || [];
+  const hasMore = rows.length > safeLimit;
+  const pageRows = hasMore ? rows.slice(0, safeLimit) : rows;
+  const lastRow = pageRows[pageRows.length - 1];
+
+  const events: GovernanceEventRecord[] = pageRows.map((row) => ({
+    id: row.id,
+    submissionIdHash: row.submission_id_hash,
+    submissionType: row.submission_type,
+    submissionCategory: row.submission_category,
+    action: row.action,
+    reason: row.reason,
+    source: row.source,
+    createdAt: row.created_at,
+  }));
+
+  return {
+    events,
+    nextCursor: hasMore && lastRow ? encodeAuditCursor(lastRow.created_at, lastRow.id) : null,
   };
 }

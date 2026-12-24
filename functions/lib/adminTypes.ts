@@ -48,7 +48,8 @@ export type SubmissionType = (typeof SUBMISSION_TYPES)[number];
 export const SUBMISSION_STATUSES = ['new', 'reviewing', 'resolved', 'archived'] as const;
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
 
-export type NotificationStatus = 'not_configured' | 'accepted' | 'failed';
+export const NOTIFICATION_STATUSES = ['not_configured', 'accepted', 'failed'] as const;
+export type NotificationStatus = (typeof NOTIFICATION_STATUSES)[number];
 export type NotificationProvider = 'resend' | 'brevo';
 
 export interface SubmissionListItem {
@@ -116,6 +117,7 @@ export interface SubmissionCounts {
   feedback: number;
   archived: number;
   newCount: number;
+  failedNotifications: number;
 }
 
 export interface CleanupRunSummary {
@@ -161,6 +163,7 @@ export interface RetentionSummary {
     deletionEventsCount: number;
     governanceEventsCount: number;
     cleanupRunsCount: number;
+    failedNotificationsCount: number;
   };
   sessionStats: {
     total: number;
@@ -190,4 +193,27 @@ export interface RetentionCandidate {
     reason: string;
     eligibleAt: string | null;
   };
+}
+
+export interface DeletionEventRecord {
+  id: string;
+  submissionIdHash: string;
+  submissionType: SubmissionType;
+  submissionCategory: string;
+  deletedNoteCount: number;
+  source: 'admin_manual' | 'retention_cleanup';
+  reason: string;
+  cleanupRunId: string | null;
+  deletedAt: string;
+}
+
+export interface GovernanceEventRecord {
+  id: string;
+  submissionIdHash: string;
+  submissionType: SubmissionType;
+  submissionCategory: string;
+  action: 'hold_set' | 'hold_released';
+  reason: string;
+  source: 'admin_manual' | 'system_auto';
+  createdAt: string;
 }

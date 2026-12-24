@@ -633,6 +633,7 @@ async function main() {
     const { token } = await createAdminSession(db);
     const cookie = `${ADMIN_SESSION_COOKIE_NAME}=${token}`;
 
+    const resolved29dAgo = new Date(Date.now() - 29 * 86_400_000).toISOString();
     const target = await persistContactSubmission(db, {
       kind: 'contact',
       name: 'Secret Name 99',
@@ -643,7 +644,8 @@ async function main() {
       routePath: '/contact',
       idempotencyKey: '',
       turnstileToken: '',
-    });
+    }, new Date(Date.now() - 30 * 86_400_000).toISOString());
+    await updateSubmissionStatus(db, target.id, 'resolved', resolved29dAgo);
     await addSubmissionNote(db, target.id, 'Note 1 sensitive text');
     await addSubmissionNote(db, target.id, 'Note 2 sensitive text');
     await addSubmissionNote(db, target.id, 'Note 3 sensitive text');
@@ -740,7 +742,8 @@ async function main() {
       routePath: '/contact',
       idempotencyKey: '',
       turnstileToken: '',
-    });
+    }, new Date(Date.now() - 30 * 86_400_000).toISOString());
+    await updateSubmissionStatus(db, raceSub.id, 'resolved', resolved29dAgo);
     const [holdRes, delRes] = await Promise.all([
       handleAdminHoldUpdateRequest({
         request: makeAdminRequest(`/api/admin/submissions/${raceSub.id}/hold`, { method: 'PATCH', cookie, body: { held: true, reason: 'Concurrent preservation hold' } }),
@@ -763,6 +766,189 @@ async function main() {
       assert.equal(delRes.status, 200);
       assert.equal(raceStillExists, null);
     }
+  });
+
+  // 6b. Uniform 28-day minimum post-resolution retention guard across all deletion reasons & states
+  await check('DELETE /:id uniformly enforces 28-day minimum post-resolution retention with zero silent exceptions', async () => {
+    const { db, sqlite } = createSqliteD1Adapter();
+    const env: AdminEnv = { UVORA_DB: db };
+    const { token } = await createAdminSession(db);
+    const cookie = `${ADMIN_SESSION_COOKIE_NAME}=${token}`;
+    const allReasons = ['operator_manual_delete', 'erasure_request', 'spam_or_duplicate', 'test_data_cleanup'];
+
+    // Active (new & reviewing) blocked for every deletion reason
+    const activeSub = await persistContactSubmission(db, {
+      kind: 'contact',
+      name: 'Active User',
+      email: 'active@example.invalid',
+      category: 'general',
+      subject: 'Active',
+      message: 'Unresolved submission must never be manually deleted.',
+      routePath: '/contact',
+      idempotencyKey: '',
+      turnstileToken: '',
+    }, new Date(Date.now() - 40 * 86_400_000).toISOString());
+    for (const reason of allReasons) {
+      const res = await handleAdminSubmissionDetailRequest({
+        request: makeAdminRequest(`/api/admin/submissions/${activeSub.id}`, { method: 'DELETE', cookie, body: { confirmId: activeSub.id, reason } }),
+        env,
+        params: { id: activeSub.id },
+      });
+      assert.equal(res.status, 409, `Expected 409 for active record with reason ${reason}`);
+      const json = (await res.json()) as { code: string; reason: string };
+      assert.equal(json.code, 'RETENTION_WINDOW_ACTIVE');
+      assert.equal(json.reason, 'active_status');
+    }
+
+    // Resolved <28 days ago (27 days) blocked for EVERY deletion reason
+    const recentSub = await persistContactSubmission(db, {
+      kind: 'contact',
+      name: 'Recent User',
+      email: 'recent@example.invalid',
+      category: 'general',
+      subject: 'Recent',
+      message: 'Resolved 27 days ago must remain locked.',
+      routePath: '/contact',
+      idempotencyKey: '',
+      turnstileToken: '',
+    }, new Date(Date.now() - 40 * 86_400_000).toISOString());
+    const resolved27dAgo = new Date(Date.now() - 27 * 86_400_000).toISOString();
+    await updateSubmissionStatus(db, recentSub.id, 'resolved', resolved27dAgo);
+    for (const reason of allReasons) {
+      const res = await handleAdminSubmissionDetailRequest({
+        request: makeAdminRequest(`/api/admin/submissions/${recentSub.id}`, { method: 'DELETE', cookie, body: { confirmId: recentSub.id, reason } }),
+        env,
+        params: { id: recentSub.id },
+      });
+      assert.equal(res.status, 409, `Expected 409 for <28d record with reason ${reason}`);
+      const json = (await res.json()) as { code: string; reason: string; eligibleAt: string | null };
+      assert.equal(json.code, 'RETENTION_WINDOW_ACTIVE');
+      assert.equal(json.reason, 'within_min_retention_window');
+      assert.ok(json.eligibleAt, 'eligibleAt should be returned for retention_window_active');
+    }
+
+    // Archived with original resolution anchor <28 days ago remains locked
+    await updateSubmissionStatus(db, recentSub.id, 'archived', new Date(Date.now() - 26 * 86_400_000).toISOString());
+    const archivedYoung = await handleAdminSubmissionDetailRequest({
+      request: makeAdminRequest(`/api/admin/submissions/${recentSub.id}`, { method: 'DELETE', cookie, body: { confirmId: recentSub.id, reason: 'spam_or_duplicate' } }),
+      env,
+      params: { id: recentSub.id },
+    });
+    assert.equal(archivedYoung.status, 409);
+    assert.equal(((await archivedYoung.json()) as { code: string; reason: string }).reason, 'within_min_retention_window');
+
+    // Reopening a 35-day-old resolved submission clears anchor and blocks deletion again
+    const reopenedSub = await persistContactSubmission(db, {
+      kind: 'contact',
+      name: 'Reopen User',
+      email: 'reopen@example.invalid',
+      category: 'general',
+      subject: 'Reopen',
+      message: 'Reopened submission must restart the 28-day clock.',
+      routePath: '/contact',
+      idempotencyKey: '',
+      turnstileToken: '',
+    }, new Date(Date.now() - 40 * 86_400_000).toISOString());
+    await updateSubmissionStatus(db, reopenedSub.id, 'resolved', new Date(Date.now() - 35 * 86_400_000).toISOString());
+    await updateSubmissionStatus(db, reopenedSub.id, 'reviewing', new Date().toISOString());
+    const reopenedDel = await handleAdminSubmissionDetailRequest({
+      request: makeAdminRequest(`/api/admin/submissions/${reopenedSub.id}`, { method: 'DELETE', cookie, body: { confirmId: reopenedSub.id, reason: 'operator_manual_delete' } }),
+      env,
+      params: { id: reopenedSub.id },
+    });
+    assert.equal(reopenedDel.status, 409);
+    assert.equal(((await reopenedDel.json()) as { reason: string }).reason, 'active_status');
+
+    // Archived without resolution timestamp blocked
+    const archNoRes = await persistContactSubmission(db, {
+      kind: 'contact',
+      name: 'Arch User',
+      email: 'arch@example.invalid',
+      category: 'general',
+      subject: 'Arch',
+      message: 'Archived directly without resolved timestamp.',
+      routePath: '/contact',
+      idempotencyKey: '',
+      turnstileToken: '',
+    }, new Date(Date.now() - 60 * 86_400_000).toISOString());
+    await updateSubmissionStatus(db, archNoRes.id, 'archived', new Date(Date.now() - 50 * 86_400_000).toISOString());
+    const archNoResDel = await handleAdminSubmissionDetailRequest({
+      request: makeAdminRequest(`/api/admin/submissions/${archNoRes.id}`, { method: 'DELETE', cookie, body: { confirmId: archNoRes.id, reason: 'operator_manual_delete' } }),
+      env,
+      params: { id: archNoRes.id },
+    });
+    assert.equal(archNoResDel.status, 409);
+    assert.equal(((await archNoResDel.json()) as { reason: string }).reason, 'archived_without_resolution');
+
+    // Invalid rollover date (Feb 31) blocked by pre-check
+    const badDateSub = await persistContactSubmission(db, {
+      kind: 'contact',
+      name: 'Bad Date',
+      email: 'baddate@example.invalid',
+      category: 'general',
+      subject: 'Bad Date',
+      message: 'Rollover timestamp must be rejected.',
+      routePath: '/contact',
+      idempotencyKey: '',
+      turnstileToken: '',
+    }, '2025-01-01T00:00:00.000Z');
+    sqlite.prepare(
+      `UPDATE submissions SET status = 'resolved', resolved_at = '2025-02-31T00:00:00.000Z', retention_anchor_at = '2025-02-31T00:00:00.000Z' WHERE id = ?`
+    ).run(badDateSub.id);
+    const badDateDel = await handleAdminSubmissionDetailRequest({
+      request: makeAdminRequest(`/api/admin/submissions/${badDateSub.id}`, { method: 'DELETE', cookie, body: { confirmId: badDateSub.id, reason: 'operator_manual_delete' } }),
+      env,
+      params: { id: badDateSub.id },
+    });
+    assert.equal(badDateDel.status, 409);
+    assert.equal(((await badDateDel.json()) as { code: string; reason: string }).code, 'RETENTION_WINDOW_ACTIVE');
+
+    // Resolved >=28 days ago AND archived with >=28d anchor succeeds (200)
+    const oldArchSub = await persistContactSubmission(db, {
+      kind: 'contact',
+      name: 'Old Arch',
+      email: 'oldarch@example.invalid',
+      category: 'general',
+      subject: 'Old Arch',
+      message: 'Old archived submission with >=28d resolution anchor.',
+      routePath: '/contact',
+      idempotencyKey: '',
+      turnstileToken: '',
+    }, new Date(Date.now() - 60 * 86_400_000).toISOString());
+    await updateSubmissionStatus(db, oldArchSub.id, 'resolved', new Date(Date.now() - 29 * 86_400_000).toISOString());
+    await updateSubmissionStatus(db, oldArchSub.id, 'archived', new Date(Date.now() - 2 * 86_400_000).toISOString());
+    const oldArchDel = await handleAdminSubmissionDetailRequest({
+      request: makeAdminRequest(`/api/admin/submissions/${oldArchSub.id}`, { method: 'DELETE', cookie, body: { confirmId: oldArchSub.id, reason: 'operator_manual_delete' } }),
+      env,
+      params: { id: oldArchSub.id },
+    });
+    assert.equal(oldArchDel.status, 200);
+
+    // Legal hold still returns 409 RECORD_PROTECTED even after 28+ days
+    const oldHeldSub = await persistContactSubmission(db, {
+      kind: 'contact',
+      name: 'Old Held',
+      email: 'oldheld@example.invalid',
+      category: 'general',
+      subject: 'Old Held',
+      message: 'Old held submission must remain protected.',
+      routePath: '/contact',
+      idempotencyKey: '',
+      turnstileToken: '',
+    }, new Date(Date.now() - 60 * 86_400_000).toISOString());
+    await updateSubmissionStatus(db, oldHeldSub.id, 'resolved', new Date(Date.now() - 40 * 86_400_000).toISOString());
+    await handleAdminHoldUpdateRequest({
+      request: makeAdminRequest(`/api/admin/submissions/${oldHeldSub.id}/hold`, { method: 'PATCH', cookie, body: { held: true, reason: 'Active hold beyond 28 days' } }),
+      env,
+      params: { id: oldHeldSub.id },
+    });
+    const oldHeldDel = await handleAdminSubmissionDetailRequest({
+      request: makeAdminRequest(`/api/admin/submissions/${oldHeldSub.id}`, { method: 'DELETE', cookie, body: { confirmId: oldHeldSub.id, reason: 'operator_manual_delete' } }),
+      env,
+      params: { id: oldHeldSub.id },
+    });
+    assert.equal(oldHeldDel.status, 409);
+    assert.equal(((await oldHeldDel.json()) as { code: string }).code, 'RECORD_PROTECTED');
   });
 
   // 7. Read-only Retention APIs + zero-PII enforcement + no bulk delete

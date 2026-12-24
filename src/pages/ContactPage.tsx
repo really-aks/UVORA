@@ -465,9 +465,25 @@ export default function ContactPage() {
               On deployed Cloudflare Pages with the required <code className="font-mono">UVORA_DB</code> database bound, your message is saved in UVORA’s private Cloudflare D1 database (and may optionally trigger a plain-text email notification if enabled). There is no email-only fallback if database storage is unavailable. No credentials live in browser code.
             </p>
             <p>
-              A fixed retention schedule has not yet been established, and automatic deletion is
-              disabled. On static or local preview environments without serverless API support, use
-              Copy Draft or Download .txt to save your enquiry.
+              Contact submissions are kept in Cloudflare D1 for a{' '}
+              <strong className="text-[#0F141E] dark:text-[#F4F6F9]">
+                minimum of 28 days after an issue is marked solved
+              </strong>
+              . This is a minimum commitment, not an automatic deletion date — automatic deletion is
+              disabled, and legal holds or legal requirements continue to apply. On static or local
+              preview environments without serverless API support, use Copy Draft or Download .txt
+              to save your enquiry.
+            </p>
+            <p>
+              Direct email:{' '}
+              <a
+                href="mailto:uvora.contact@gmail.com"
+                className="font-semibold text-[#0F766E] dark:text-[#2DD4BF] underline underline-offset-4"
+              >
+                uvora.contact@gmail.com
+              </a>{' '}
+              (for general support, privacy, grievance, copyright, and takedown requests). Direct
+              email is separate from optional outbound server notifications triggered by this form.
             </p>
             <Link
               to="/privacy"

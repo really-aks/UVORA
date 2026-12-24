@@ -69,7 +69,7 @@ export default function PrivacyPolicyPage() {
     <article className="w-full max-w-3xl space-y-8 pb-14 uv-enter">
       <header className="border-t-2 border-[#0F766E] dark:border-[#2DD4BF] border-b border-b-slate-200 dark:border-b-white/10 pt-5 pb-6 space-y-2">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0F766E] dark:text-[#2DD4BF]">
-          Effective December 19, 2026
+          Effective December 23, 2026
         </p>
         <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9]">
           Privacy Policy
@@ -81,9 +81,16 @@ export default function PrivacyPolicyPage() {
       </header>
 
       <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed border-l-2 border-slate-300 dark:border-white/20 pl-3.5">
-        This policy describes how UVORA handles data in practice. It has not been reviewed by legal
-        counsel, and formal operator entity details, governing jurisdiction, and a dedicated privacy
-        email address are not yet published.
+        UVORA is operated independently under the public name UVORA (“the Operator”) and applies the
+        laws of India, subject to legally required jurisdictional exceptions. For privacy, grievance,
+        or data requests, email{' '}
+        <a
+          href="mailto:uvora.contact@gmail.com"
+          className="font-semibold text-[#0F766E] dark:text-[#2DD4BF] underline underline-offset-4"
+        >
+          uvora.contact@gmail.com
+        </a>
+        . This policy describes actual product practices.
       </p>
 
       <div className="space-y-8 text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
@@ -245,19 +252,45 @@ export default function PrivacyPolicyPage() {
             </li>
             <li>
               <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Retention period:</strong>{' '}
-              A fixed retention schedule has not yet been established. Submissions remain in
-              Cloudflare D1 (and, if optional email notifications are enabled, inside the operator’s
-              mailbox and provider logs) until archived or deleted manually. Automatic deletion is
-              disabled.
+              Contact and Feedback submissions stored in Cloudflare D1 are kept for a{' '}
+              <strong className="text-[#0F141E] dark:text-[#F4F6F9]">
+                minimum of 28 days after an issue is marked solved
+              </strong>
+              . This 28-day period is a minimum retention commitment — not an automatic deletion
+              date. Automatic deletion remains disabled, and records stay stored until reviewed and
+              manually removed after the minimum period. Legal holds, protected categories (privacy
+              and copyright submissions), and applicable legal obligations are preserved. Inbound
+              emails sent directly to{' '}
+              <code className="font-mono text-xs">uvora.contact@gmail.com</code> (and any optional
+              outbound server notification emails or provider logs, if enabled separately) are
+              governed by the respective mailbox and provider retention settings outside D1.
             </li>
             <li>
-              <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Privacy requests:</strong>{' '}
-              You may submit a privacy request using the{' '}
+              <strong className="text-[#0F141E] dark:text-[#F4F6F9]">
+                Privacy &amp; grievance requests:
+              </strong>{' '}
+              You may submit a privacy, data, or grievance request by emailing{' '}
+              <a
+                href="mailto:uvora.contact@gmail.com"
+                className="font-semibold text-[#0F766E] dark:text-[#2DD4BF] underline underline-offset-4"
+              >
+                uvora.contact@gmail.com
+              </a>{' '}
+              or using the{' '}
               <Link to="/contact?from=/privacy" className="underline underline-offset-4">
                 Contact Us form
               </Link>{' '}
-              (select “Privacy request”) when the submission service is active. A dedicated public
-              privacy email address and formal operator identity are not yet published.
+              (select “Privacy request”) when the submission service is active. Direct email is a
+              separate inbound channel from optional automated notification emails sent by the
+              server.
+            </li>
+            <li>
+              <strong className="text-[#0F141E] dark:text-[#F4F6F9]">
+                Governing law &amp; jurisdiction:
+              </strong>{' '}
+              This policy is governed by the laws of India. Subject to legally required
+              jurisdictional exceptions, privacy-related disputes fall under the jurisdiction of the
+              courts in Chennai, Tamil Nadu, India.
             </li>
           </ul>
         </section>

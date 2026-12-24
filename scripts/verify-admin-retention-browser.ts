@@ -40,6 +40,8 @@ import { handleAdminHoldUpdateRequest } from '../functions/api/admin/submissions
 import { handleAdminRetentionSummaryRequest } from '../functions/api/admin/retention/summary';
 import { handleAdminRetentionCandidatesRequest } from '../functions/api/admin/retention/candidates';
 import { handleAdminRetentionRunsRequest } from '../functions/api/admin/retention/runs';
+import { handleAdminRetentionDeletionsRequest } from '../functions/api/admin/retention/deletions';
+import { handleAdminRetentionGovernanceRequest } from '../functions/api/admin/retention/governance-events';
 
 const DIST_DIR = resolve('dist');
 const CHROME_EXEC = '/ms-playwright/chromium_headless_shell-1247/chrome-headless-shell-linux64/chrome-headless-shell';
@@ -225,6 +227,23 @@ async function main(): Promise<void> {
     '2025-01-05T00:00:00.000Z'
   );
 
+  const recentResolved = await persistContactSubmission(
+    db,
+    {
+      kind: 'contact',
+      name: 'RECENT_SECRET_NAME',
+      email: 'recent.secret@example.invalid',
+      category: 'general',
+      subject: 'Recent Resolved Subject',
+      message: 'RECENT_SECRET_BODY',
+      routePath: '/contact',
+      idempotencyKey: '',
+      turnstileToken: '',
+    },
+    new Date(Date.now() - 2 * 86_400_000).toISOString()
+  );
+  await updateSubmissionStatus(db, recentResolved.id, 'resolved', new Date(Date.now() - 1 * 86_400_000).toISOString());
+
   for (let i = 0; i < 22; i += 1) {
     const day = String(6 + i).padStart(2, '0');
     await persistFeedbackSubmission(
@@ -315,6 +334,10 @@ async function main(): Promise<void> {
         webRes = await handleAdminRetentionCandidatesRequest({ request: webReq, env });
       } else if (path === '/api/admin/retention/runs') {
         webRes = await handleAdminRetentionRunsRequest({ request: webReq, env });
+      } else if (path === '/api/admin/retention/deletions') {
+        webRes = await handleAdminRetentionDeletionsRequest({ request: webReq, env });
+      } else if (path === '/api/admin/retention/governance-events') {
+        webRes = await handleAdminRetentionGovernanceRequest({ request: webReq, env });
       } else if (/^\/api\/admin\/submissions\/[^/]+\/hold$/.test(path)) {
         const id = path.split('/')[4];
         webRes = await handleAdminHoldUpdateRequest({ request: webReq, env, params: { id } });
@@ -382,18 +405,22 @@ async function main(): Promise<void> {
     await loadMoreBtn.click();
     await page.waitForFunction((prev) => document.querySelectorAll('article').length > prev, countBefore);
     const countAfter = await page.locator('article').count();
-    assert.ok(countAfter >= 24, `Expected >= 24 candidate articles after pagination, got ${countAfter}`);
+    assert.ok(countAfter >= 25, `Expected >= 25 candidate articles after pagination, got ${countAfter}`);
 
     await page.locator('#retention-type-filter').selectOption('contact');
-    await page.waitForFunction(() => document.querySelectorAll('article').length === 2);
+    await page.waitForFunction(() => document.querySelectorAll('article').length === 3);
     await page.getByText(general.id).waitFor({ timeout: 5_000 });
     await page.getByText(priv.id).waitFor({ timeout: 5_000 });
+    await page.getByText(recentResolved.id).waitFor({ timeout: 5_000 });
     pass('Candidate pagination (Load more candidates) and Contact type filter work interactively');
 
-    // 6. Verify protected category hides delete button on Retention view.
+    // 6. Verify protected category AND <28d resolved record hide Delete button on Retention view.
     const privCard = page.locator('article').filter({ hasText: priv.id });
     assert.equal(await privCard.getByRole('button', { name: /^Delete$/i }).count(), 0, 'Protected record must never show Delete button');
-    pass('Protected category hides Delete button in Retention candidates view');
+    const recentCard = page.locator('article').filter({ hasText: recentResolved.id });
+    assert.equal(await recentCard.getByRole('button', { name: /^Delete$/i }).count(), 0, 'Record resolved <28 days ago must never show Delete button');
+    await recentCard.getByText(/Retained until/i).first().waitFor({ timeout: 5_000 });
+    pass('Protected category and <28d resolved record hide Delete button in Retention candidates view');
 
     // 7. Legal-hold creation, short-reason validation, Escape keyboard close, and release confirmation.
     const generalCard = page.locator('article').filter({ hasText: general.id });

@@ -549,10 +549,17 @@ export default function FeedbackPage() {
               <code className="font-mono">/api/feedback</code>. Uploaded file contents, filenames, document data, and passwords are never collected.
             </p>
             <p>
-              On deployed Cloudflare Pages, <code className="font-mono">UVORA_DB</code> (Cloudflare D1) storage is required — there is no email-only fallback if storage is unavailable. If optional email notifications are enabled and fail, a saved report remains stored in D1. A fixed retention schedule has not yet been established, and automatic deletion is disabled.
+              On deployed Cloudflare Pages, <code className="font-mono">UVORA_DB</code> (Cloudflare D1) storage is required — there is no email-only fallback if storage is unavailable. If optional server email notifications are enabled separately and fail, a saved report remains stored in D1. Feedback submissions are kept for a <strong className="text-[#0F141E] dark:text-[#F4F6F9]">minimum of 28 days after an issue is marked solved</strong>; this is not an automatic deletion date, and automatic deletion remains disabled (legal holds and applicable legal requirements continue to apply).
             </p>
             <p>
-              On static or local preview environments without serverless API support, use Copy Draft or Download .txt to save your report.
+              On static or local preview environments without serverless API support, use Copy Draft or Download .txt to save your report, or email{' '}
+              <a
+                href="mailto:uvora.contact@gmail.com"
+                className="font-semibold text-[#6D28D9] dark:text-[#A78BFA] underline underline-offset-4"
+              >
+                uvora.contact@gmail.com
+              </a>
+              .
             </p>
             <Link
               to="/privacy"

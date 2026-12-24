@@ -8,7 +8,12 @@ import {
   patchAdminSubmissionStatus,
   postAdminSubmissionNote,
 } from '../../lib/admin/adminApi';
-import { getProtectionSummary, isRecordDeletionBlocked } from '../../lib/admin/adminRetentionHelpers';
+import {
+  formatAdminTimestamp,
+  getManualDeletionStatus,
+  getProtectionSummary,
+  isRecordDeletionBlocked,
+} from '../../lib/admin/adminRetentionHelpers';
 import {
   ADMIN_CATEGORY_LABELS,
   ADMIN_STATUS_OPTIONS,
@@ -41,11 +46,11 @@ function formatLocalDate(iso: string | null): string {
 function formatNotificationLabel(detail: AdminSubmissionDetail): string {
   if (detail.notificationStatus === 'accepted') {
     return detail.notificationProvider
-      ? `Email notification accepted (${detail.notificationProvider})`
-      : 'Email notification accepted';
+      ? `Accepted by ${detail.notificationProvider} (inbox placement depends on provider filtering)`
+      : 'Accepted by email provider (inbox placement depends on provider filtering)';
   }
   if (detail.notificationStatus === 'failed') {
-    return 'Optional email notification failed (record is saved in D1)';
+    return 'Email notification failed — submission is safely stored in D1';
   }
   return 'No email notification configured (saved in D1 only)';
 }
@@ -523,9 +528,22 @@ export function AdminSubmissionPage({
                 </div>
                 <div>
                   <dt className="text-slate-500 dark:text-slate-400">Email notification</dt>
-                  <dd className="text-[#0F141E] dark:text-slate-100 mt-0.5">
+                  <dd
+                    className={`mt-0.5 ${
+                      detail.notificationStatus === 'failed'
+                        ? 'font-medium text-[#7F1D1D] dark:text-[#FECACA]'
+                        : 'text-[#0F141E] dark:text-slate-100'
+                    }`}
+                  >
                     {formatNotificationLabel(detail)}
                   </dd>
+                  {detail.notificationStatus === 'failed' && (
+                    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                      Blind in-app retry is intentionally disabled because the email adapter has no
+                      idempotency key or persisted provider message ID to prevent duplicates. Check
+                      the provider dashboard logs before contacting the sender.
+                    </p>
+                  )}
                 </div>
               </dl>
             </section>
@@ -589,31 +607,34 @@ export function AdminSubmissionPage({
               >
                 Permanent deletion
               </h2>
-              {isRecordDeletionBlocked(detail) ? (
-                <p className="text-xs text-[#78350F] dark:text-[#FDE68A] leading-relaxed">
-                  Deletion is blocked for this record because it is{' '}
-                  {detail.protectedByCategory
-                    ? 'in a protected category (privacy or copyright)'
-                    : 'under an active legal hold'}.
-                </p>
-              ) : (
-                <>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    Removes this submission and its private notes permanently from the active database. Automatic deletion is disabled.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDeleteError(null);
-                      setDeleteDialogOpen(true);
-                    }}
-                    className="w-full min-h-[44px] sm:min-h-[38px] px-3.5 rounded-[8px] border border-[#C23B2B]/35 bg-white dark:bg-transparent hover:bg-[#C23B2B]/10 text-xs font-semibold text-[#C23B2B] dark:text-[#FCA5A5] inline-flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C23B2B]"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Delete submission…</span>
-                  </button>
-                </>
-              )}
+              {(() => {
+                const manualStatus = getManualDeletionStatus(detail);
+                if (!manualStatus.canDelete) {
+                  return (
+                    <p className="text-xs text-[#78350F] dark:text-[#FDE68A] leading-relaxed">
+                      {manualStatus.explanation}
+                    </p>
+                  );
+                }
+                return (
+                  <>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {manualStatus.explanation} Removes this submission and its private notes permanently from the active database.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleteDialogOpen(true);
+                      }}
+                      className="w-full min-h-[44px] sm:min-h-[38px] px-3.5 rounded-[8px] border border-[#C23B2B]/35 bg-white dark:bg-transparent hover:bg-[#C23B2B]/10 text-xs font-semibold text-[#C23B2B] dark:text-[#FCA5A5] inline-flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C23B2B]"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Delete submission…</span>
+                    </button>
+                  </>
+                );
+              })()}
             </section>
           </aside>
         </div>
@@ -635,19 +656,29 @@ export function AdminSubmissionPage({
             onConfirm={(reason) => void handleConfirmHold(reason)}
           />
 
-          <AdminDeleteDialog
-            open={deleteDialogOpen}
-            submissionId={detail.id}
-            legalHold={detail.legalHold}
-            protectedByCategory={detail.protectedByCategory}
-            noteCount={detail.notes.length}
-            submitting={deleteSubmitting}
-            error={deleteError}
-            onCancel={() => {
-              if (!deleteSubmitting) setDeleteDialogOpen(false);
-            }}
-            onConfirm={(confirmId, reason) => void handleConfirmDelete(confirmId, reason)}
-          />
+          {(() => {
+            const manualStatus = getManualDeletionStatus(detail);
+            return (
+              <AdminDeleteDialog
+                open={deleteDialogOpen}
+                submissionId={detail.id}
+                legalHold={detail.legalHold}
+                protectedByCategory={detail.protectedByCategory}
+                retentionLocked={manualStatus.blockedByRetention}
+                retentionEligibleAt={
+                  manualStatus.eligibleAt ? formatAdminTimestamp(manualStatus.eligibleAt) : null
+                }
+                retentionMessage={manualStatus.explanation}
+                noteCount={detail.notes.length}
+                submitting={deleteSubmitting}
+                error={deleteError}
+                onCancel={() => {
+                  if (!deleteSubmitting) setDeleteDialogOpen(false);
+                }}
+                onConfirm={(confirmId, reason) => void handleConfirmDelete(confirmId, reason)}
+              />
+            );
+          })()}
         </>
       )}
     </div>

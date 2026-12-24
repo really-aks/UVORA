@@ -75,6 +75,7 @@ export interface AdminSubmissionCounts {
   feedback: number;
   archived: number;
   newCount: number;
+  failedNotifications?: number;
 }
 
 export const ADMIN_DELETION_REASONS = [
@@ -110,6 +111,7 @@ export interface AdminRetentionSummary {
     deletionEventsCount: number;
     governanceEventsCount: number;
     cleanupRunsCount: number;
+    failedNotificationsCount?: number;
   };
   sessionStats: {
     total: number;
@@ -159,11 +161,44 @@ export interface AdminCleanupRunSummary {
   errorCode: string | null;
 }
 
+export interface AdminDeletionEvent {
+  id: string;
+  submissionIdHash: string;
+  submissionType: AdminSubmissionType;
+  submissionCategory: string;
+  deletedNoteCount: number;
+  source: 'admin_manual' | 'retention_cleanup';
+  reason: string;
+  cleanupRunId: string | null;
+  deletedAt: string;
+}
+
+export interface AdminGovernanceEvent {
+  id: string;
+  submissionIdHash: string;
+  submissionType: AdminSubmissionType;
+  submissionCategory: string;
+  action: 'hold_set' | 'hold_released';
+  reason: string;
+  source: 'admin_manual' | 'system_auto';
+  createdAt: string;
+}
+
 export const ADMIN_STATUS_OPTIONS: ReadonlyArray<{ value: AdminSubmissionStatus; label: string }> = [
   { value: 'new', label: 'New' },
   { value: 'reviewing', label: 'Reviewing' },
   { value: 'resolved', label: 'Resolved' },
   { value: 'archived', label: 'Archived' },
+];
+
+export const ADMIN_NOTIFICATION_STATUS_OPTIONS: ReadonlyArray<{
+  value: 'all' | AdminNotificationStatus;
+  label: string;
+}> = [
+  { value: 'all', label: 'All email statuses' },
+  { value: 'failed', label: 'Email failed' },
+  { value: 'accepted', label: 'Accepted by provider' },
+  { value: 'not_configured', label: 'No email sent' },
 ];
 
 export const ADMIN_CATEGORY_LABELS: Record<string, string> = {

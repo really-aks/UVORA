@@ -16,7 +16,9 @@ import { Link } from 'react-router';
 import { fetchAdminSubmissions } from '../../lib/admin/adminApi';
 import {
   ADMIN_CATEGORY_LABELS,
+  ADMIN_NOTIFICATION_STATUS_OPTIONS,
   ADMIN_STATUS_OPTIONS,
+  type AdminNotificationStatus,
   type AdminSubmissionCounts,
   type AdminSubmissionListItem,
   type AdminSubmissionStatus,
@@ -26,6 +28,7 @@ import { AdminRetentionPanel } from './AdminRetentionPanel';
 
 interface AdminDashboardPageProps {
   onUnauthorized: () => void;
+  onSessionsRevoked?: (revokedCount: number) => void;
 }
 
 const SECTION_ITEMS: ReadonlyArray<{
@@ -68,9 +71,13 @@ function getSectionIcon(id: AdminViewSection) {
   return <Inbox className="w-4 h-4" aria-hidden="true" />;
 }
 
-export function AdminDashboardPage({ onUnauthorized }: AdminDashboardPageProps) {
+export function AdminDashboardPage({
+  onUnauthorized,
+  onSessionsRevoked,
+}: AdminDashboardPageProps) {
   const [section, setSection] = useState<AdminViewSection>('inbox');
   const [statusFilter, setStatusFilter] = useState<'active' | 'all' | AdminSubmissionStatus>('active');
+  const [notificationFilter, setNotificationFilter] = useState<'all' | AdminNotificationStatus>('all');
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
 
@@ -81,6 +88,7 @@ export function AdminDashboardPage({ onUnauthorized }: AdminDashboardPageProps) 
     feedback: 0,
     archived: 0,
     newCount: 0,
+    failedNotifications: 0,
   });
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -101,6 +109,7 @@ export function AdminDashboardPage({ onUnauthorized }: AdminDashboardPageProps) 
       const result = await fetchAdminSubmissions({
         type: typeParam,
         status: statusParam,
+        notificationStatus: notificationFilter,
         q: appliedSearch,
         cursor: opts.cursor ?? null,
         limit: 25,
@@ -123,7 +132,7 @@ export function AdminDashboardPage({ onUnauthorized }: AdminDashboardPageProps) 
       setLoading(false);
       setLoadingMore(false);
     },
-    [section, statusFilter, appliedSearch, onUnauthorized]
+    [section, statusFilter, notificationFilter, appliedSearch, onUnauthorized]
   );
 
   useEffect(() => {
@@ -147,11 +156,15 @@ export function AdminDashboardPage({ onUnauthorized }: AdminDashboardPageProps) 
   const handleClearFilters = () => {
     setSearchInput('');
     setAppliedSearch('');
+    setNotificationFilter('all');
     setStatusFilter(section === 'archived' ? 'archived' : 'active');
   };
 
   const hasActiveFilters =
-    Boolean(appliedSearch) || (section !== 'archived' && statusFilter !== 'active');
+    Boolean(appliedSearch) ||
+    notificationFilter !== 'all' ||
+    (section !== 'archived' && statusFilter !== 'active');
+  const failedNotificationsCount = counts.failedNotifications ?? 0;
 
   return (
     <div className="space-y-5">
@@ -228,9 +241,42 @@ export function AdminDashboardPage({ onUnauthorized }: AdminDashboardPageProps) 
       </nav>
 
       {section === 'retention' ? (
-        <AdminRetentionPanel onUnauthorized={onUnauthorized} />
+        <AdminRetentionPanel
+          onUnauthorized={onUnauthorized}
+          onSessionsRevoked={onSessionsRevoked}
+        />
       ) : (
         <>
+          {failedNotificationsCount > 0 && (
+            <div
+              role="status"
+              className="rounded-[12px] border border-[#B45309]/35 bg-[#B45309]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#78350F] dark:text-[#FDE68A]"
+            >
+              <div className="flex items-start gap-2 min-w-0">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <p className="leading-relaxed">
+                  <strong className="font-semibold tabular-nums">
+                    {failedNotificationsCount}
+                  </strong>{' '}
+                  submission{failedNotificationsCount === 1 ? '' : 's'} had a failed optional email
+                  notification. All records remain safely stored in Cloudflare D1.
+                </p>
+              </div>
+              {notificationFilter !== 'failed' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSection('inbox');
+                    setStatusFilter('all');
+                    setNotificationFilter('failed');
+                  }}
+                  className="min-h-[36px] px-3 rounded-[8px] border border-[#B45309]/40 bg-white/80 dark:bg-black/20 hover:bg-white dark:hover:bg-black/35 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  View failed emails
+                </button>
+              )}
+            </div>
+          )}
       {/* Search & Status Filter */}
       <form
         onSubmit={handleSearchSubmit}
@@ -277,6 +323,26 @@ export function AdminDashboardPage({ onUnauthorized }: AdminDashboardPageProps) 
             </select>
           </div>
         )}
+
+        <div className="sm:w-44">
+          <label htmlFor="admin-notification-filter" className="sr-only">
+            Filter by email notification status
+          </label>
+          <select
+            id="admin-notification-filter"
+            value={notificationFilter}
+            onChange={(e) =>
+              setNotificationFilter(e.target.value as 'all' | AdminNotificationStatus)
+            }
+            className="w-full min-h-[44px] sm:min-h-[40px] px-3 rounded-[8px] border border-slate-300 dark:border-white/15 bg-[#F8F9FB] dark:bg-[#090D14] text-base sm:text-sm text-[#0F141E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]"
+          >
+            {ADMIN_NOTIFICATION_STATUS_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <div className="flex items-center gap-2">
           <button
@@ -375,6 +441,11 @@ export function AdminDashboardPage({ onUnauthorized }: AdminDashboardPageProps) 
                       {(item.legalHold || item.protectedByCategory) && (
                         <span className="font-medium text-[#78350F] dark:text-[#FDE68A]">
                           · {item.protectedByCategory ? 'Protected category' : 'Legal hold'}
+                        </span>
+                      )}
+                      {item.notificationStatus === 'failed' && (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-[4px] border border-[#C23B2B]/35 bg-[#C23B2B]/10 text-[10px] font-semibold text-[#7F1D1D] dark:text-[#FECACA]">
+                          Email failed
                         </span>
                       )}
                     </div>

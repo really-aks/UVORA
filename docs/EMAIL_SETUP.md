@@ -17,7 +17,9 @@
 | `RESEND_API_KEY` | Not configured in Cloudflare Pages | **USER INPUT REQUIRED** |
 | Cloudflare Turnstile (`TURNSTILE_SECRET_KEY`) | **Leave blank** until frontend widget + CSP updates are implemented | **NOT ENABLED** |
 
-> **Important:** Do **not** fabricate a verified sender address or set `CONTACT_FROM_EMAIL` to `@gmail.com` — Resend rejects unverified sender domains and Gmail inbox placement requires SPF/DKIM/DMARC verification on a domain you own.
+> **Inbound vs. outbound separation:** The public inbound contact email published on UVORA is **`uvora.contact@gmail.com`** (used for direct visitor support, privacy, grievance, copyright, and takedown emails). It is **separate** from the optional server-side outbound notification system described below (`EMAIL_PROVIDER`, `RESEND_API_KEY`/`BREVO_API_KEY`, `CONTACT_FROM_EMAIL`, `CONTACT_RECIPIENT_EMAIL`). Publishing `uvora.contact@gmail.com` does **not** configure or verify Resend/Brevo sending.
+>
+> **Important:** Do **not** fabricate a verified sender address or set `CONTACT_FROM_EMAIL` to `@gmail.com` — Resend rejects unverified sender domains and inbox placement requires SPF/DKIM/DMARC verification on a domain you own.
 
 ---
 

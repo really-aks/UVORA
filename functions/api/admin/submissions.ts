@@ -5,6 +5,8 @@
 
 import {
   type AdminEnv,
+  NOTIFICATION_STATUSES,
+  type NotificationStatus,
   SUBMISSION_STATUSES,
   SUBMISSION_TYPES,
   type SubmissionStatus,
@@ -34,6 +36,9 @@ export async function handleAdminSubmissionsListRequest(
   const url = new URL(request.url);
   const rawType = (url.searchParams.get('type') || 'all').trim().toLowerCase();
   const rawStatus = (url.searchParams.get('status') || 'all').trim().toLowerCase();
+  const rawNotificationStatus = (url.searchParams.get('notificationStatus') || 'all')
+    .trim()
+    .toLowerCase();
   const rawLimit = url.searchParams.get('limit');
   const cursor = url.searchParams.get('cursor');
   const query = sanitizeAdminSearchQuery(url.searchParams.get('q'));
@@ -62,6 +67,14 @@ export async function handleAdminSubmissionsListRequest(
     return adminError(400, 'INVALID_FILTER', 'Invalid submission status filter.');
   }
 
+  if (
+    rawNotificationStatus !== 'all' &&
+    !NOTIFICATION_STATUSES.includes(rawNotificationStatus as NotificationStatus)
+  ) {
+    return adminError(400, 'INVALID_FILTER', 'Invalid notification status filter.');
+  }
+  const notificationStatus = rawNotificationStatus as 'all' | NotificationStatus;
+
   let limit = DEFAULT_PAGE_LIMIT;
   if (rawLimit !== null && rawLimit.trim() !== '') {
     const trimmedLimit = rawLimit.trim();
@@ -76,7 +89,14 @@ export async function handleAdminSubmissionsListRequest(
   }
 
   try {
-    const result = await listSubmissions(auth.db, { type, status, query, cursor, limit });
+    const result = await listSubmissions(auth.db, {
+      type,
+      status,
+      notificationStatus,
+      query,
+      cursor,
+      limit,
+    });
     return adminJson({
       ok: true,
       items: result.items,

@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { MetaLine, SectionBackLink } from '../components/knowledge/KnowledgeShared';
 import { TECH_ARTICLES } from '../data/knowledge';
 
-const EDITORIAL_POLICY_REVIEWED_DATE = '2026-12-19';
+const EDITORIAL_POLICY_REVIEWED_DATE = '2026-12-23';
 const EDITORIAL_LAUNCH_DATE = '2026-12-19';
 
 export default function EditorialPolicyPage() {
@@ -95,11 +95,16 @@ export default function EditorialPolicyPage() {
         <h2 className="font-display text-xl font-bold text-[#0F141E] dark:text-[#F4F6F9]">
           Public Corrections Log
         </h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          Scope note: In V1.0, this automated log reads correction entries attached to UVORA Tech
+          briefings. Factual corrections across Discover, How-To guides, and Explainers are also
+          updated directly on the affected page when verified.
+        </p>
         {allCorrections.length === 0 ? (
           <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            No substantive editorial corrections have been logged since the V1 Knowledge &amp;
-            Discovery launch ({EDITORIAL_LAUNCH_DATE}). When factual updates or link fixes are
-            made, they are recorded transparently here and on the affected page.
+            No substantive editorial corrections have been logged on UVORA Tech briefings since the
+            V1 launch ({EDITORIAL_LAUNCH_DATE}). When factual updates or link fixes are made, they
+            are recorded transparently here and on the affected page.
           </p>
         ) : (
           <ul className="divide-y divide-slate-200 dark:divide-white/10 border-t border-b border-slate-200 dark:border-white/10 text-sm">
@@ -117,13 +122,19 @@ export default function EditorialPolicyPage() {
             ))}
           </ul>
         )}
-        <div className="pt-2">
+        <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
           <Link
             to="/contact?from=/editorial-policy"
             className="text-sm font-semibold text-[#3730A3] dark:text-[#A5B4FC] hover:underline underline-offset-4"
           >
             Report an error or outdated source →
           </Link>
+          <a
+            href="mailto:uvora.contact@gmail.com"
+            className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:underline underline-offset-4"
+          >
+            uvora.contact@gmail.com
+          </a>
         </div>
       </section>
     </article>

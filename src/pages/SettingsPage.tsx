@@ -1249,7 +1249,7 @@ export default function SettingsPage() {
                     Local Browser Storage Summary
                   </h2>
                   <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    UVORA stores preferences, Library bookmarks, collections, reading history, Quick Notes, Focus Tasks, Education Flashcards, optional text file snapshots ({savedSnapshotsCount} saved / {recentFiles.length} recent), and optional search history exclusively inside your browser’s localStorage. Uploaded binary files (PDF, DOCX, XLSX, PPTX, images) are processed strictly in temporary browser RAM.
+                    UVORA stores preferences, Library bookmarks, collections, reading history, Quick Notes, Focus Tasks, Education Flashcards, optional text file snapshots ({savedSnapshotsCount} saved / {recentFiles.length} recent), and optional search history exclusively inside your browser’s localStorage. Uploaded binary files (PDF, DOCX, XLSX, images) are processed strictly in temporary browser RAM.
                   </p>
                 </div>
 
