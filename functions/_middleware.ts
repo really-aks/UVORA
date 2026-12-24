@@ -108,22 +108,22 @@ export async function handlePagesMiddlewareRequest(
     return context.next();
   }
 
-  // 1b. Exact Google Search Console verification file: serve static asset directly without SPA 404 or noindex header.
+  // 1b. Exact Google Search Console verification file: respond directly before context.next()
+  // so Cloudflare Pages pretty-URL canonicalization cannot emit a 308 stripping ".html".
   if (isGoogleSiteVerificationPath(url.pathname)) {
-    const verifyRes = await context.next();
-    if (verifyRes.status !== 200) {
-      return verifyRes;
-    }
-    const headers = copySafeHeaders(verifyRes.headers);
-    headers.delete('X-Robots-Tag');
-    if (request.method === 'HEAD') {
-      return new Response(null, { status: 200, headers });
-    }
-    const body = await verifyRes.text();
-    if (body !== GOOGLE_SITE_VERIFICATION_CONTENT) {
-      return buildNotFoundAssetResponse(request.method);
-    }
-    return new Response(body, { status: 200, headers });
+    const headers = new Headers({
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'public, max-age=0, must-revalidate',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'SAMEORIGIN',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+      'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    });
+    return new Response(request.method === 'HEAD' ? null : GOOGLE_SITE_VERIFICATION_CONTENT, {
+      status: 200,
+      headers,
+    });
   }
 
   // 2. Static assets: pass through, but prevent SPA HTML fallback from masking missing assets as 200.
