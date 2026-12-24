@@ -17,9 +17,12 @@ import {
   DISCOVER_SLUGS,
   EXACT_APP_ROUTES,
   EXPLAINER_SLUGS,
+  GOOGLE_SITE_VERIFICATION_CONTENT,
+  GOOGLE_SITE_VERIFICATION_PATH,
   HOW_TO_SLUGS,
   LEGACY_REDIRECTS,
   TECH_SLUGS,
+  isGoogleSiteVerificationPath,
   isKnownAppRoute,
   resolveLegacyRedirect,
 } from '../functions/lib/routeManifest';
@@ -321,6 +324,84 @@ async function run(): Promise<void> {
     nextBody: 'console.log(1);',
   });
   check(realJs.res.status === 200 && realJs.res.headers.get('x-test-next') === '1', 'Middleware serves real static assets cleanly');
+
+  // Google Search Console HTML verification exact-path allowlist & regression checks
+  check(
+    isGoogleSiteVerificationPath(GOOGLE_SITE_VERIFICATION_PATH) === true,
+    'isGoogleSiteVerificationPath accepts exact verification path'
+  );
+  for (const rejectedHtmlPath of [
+    '/other.html',
+    '/google7c6e43b8b93d01f1.html/',
+    '/GOOGLE7C6E43B8B93D01F1.HTML',
+    '/sub/google7c6e43b8b93d01f1.html',
+  ]) {
+    check(
+      isGoogleSiteVerificationPath(rejectedHtmlPath) === false,
+      `isGoogleSiteVerificationPath rejects non-exact HTML path ${rejectedHtmlPath}`
+    );
+  }
+  const verifyPublicPath = path.resolve(ROOT, 'public/google7c6e43b8b93d01f1.html');
+  check(fs.existsSync(verifyPublicPath), 'public/google7c6e43b8b93d01f1.html exists');
+  const verifyPublicBuf = fs.readFileSync(verifyPublicPath);
+  check(
+    verifyPublicBuf.length === 53 && verifyPublicBuf.toString('utf8') === GOOGLE_SITE_VERIFICATION_CONTENT,
+    'public/google7c6e43b8b93d01f1.html has exact 53-byte verification content'
+  );
+  const gscGet = await handlePagesMiddlewareRequest({
+    request: new Request(`${SITE_ORIGIN}${GOOGLE_SITE_VERIFICATION_PATH}`, { method: 'GET' }),
+    env: makeEnv(),
+    next: async () =>
+      new Response(verifyPublicBuf, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Robots-Tag': 'noindex, nofollow',
+        },
+      }),
+  });
+  const gscBody = await gscGet.text();
+  check(
+    gscGet.status === 200 &&
+      Buffer.byteLength(gscBody, 'utf8') === 53 &&
+      gscBody === GOOGLE_SITE_VERIFICATION_CONTENT &&
+      gscGet.headers.get('x-robots-tag') === null,
+    'Middleware serves GET /google7c6e43b8b93d01f1.html as HTTP 200 with exact 53-byte content and no X-Robots-Tag'
+  );
+  const gscHead = await handlePagesMiddlewareRequest({
+    request: new Request(`${SITE_ORIGIN}${GOOGLE_SITE_VERIFICATION_PATH}`, { method: 'HEAD' }),
+    env: makeEnv(),
+    next: async () =>
+      new Response(null, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Robots-Tag': 'noindex, nofollow',
+        },
+      }),
+  });
+  check(
+    gscHead.status === 200 &&
+      (await gscHead.text()) === '' &&
+      gscHead.headers.get('x-robots-tag') === null,
+    'Middleware serves HEAD /google7c6e43b8b93d01f1.html as HTTP 200 with empty body and no X-Robots-Tag'
+  );
+  const gscSpaFallback = await invoke(`${SITE_ORIGIN}${GOOGLE_SITE_VERIFICATION_PATH}`, {
+    nextStatus: 200,
+    nextContentType: 'text/html; charset=utf-8',
+    nextBody: spaShellHtml,
+  });
+  check(
+    gscSpaFallback.res.status === 404 &&
+      gscSpaFallback.res.headers.get('content-type')?.includes('text/plain') === true,
+    'Middleware refuses to serve SPA HTML fallback on verification path'
+  );
+  const arbitraryHtml = await invoke(`${SITE_ORIGIN}/arbitrary-file.html`);
+  check(
+    arbitraryHtml.res.status === 404 &&
+      arbitraryHtml.res.headers.get('x-robots-tag') === 'noindex, nofollow',
+    'Middleware still returns HTTP 404 + noindex for arbitrary .html paths'
+  );
 
   console.log(`SEO ROUTING VERIFICATION SUITE PASSED: ${passed} assertions verified.`);
 }

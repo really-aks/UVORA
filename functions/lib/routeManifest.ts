@@ -268,6 +268,13 @@ export function isAdminRoutePath(pathname: string): boolean {
   return normalized === '/admin' || normalized.startsWith('/admin/');
 }
 
+export const GOOGLE_SITE_VERIFICATION_PATH = '/google7c6e43b8b93d01f1.html';
+export const GOOGLE_SITE_VERIFICATION_CONTENT = 'google-site-verification: google7c6e43b8b93d01f1.html';
+
+export function isGoogleSiteVerificationPath(pathname: string): boolean {
+  return pathname === GOOGLE_SITE_VERIFICATION_PATH;
+}
+
 export function isStaticAssetPath(pathname: string): boolean {
   if (pathname.startsWith('/assets/') || pathname.startsWith('/fonts/')) {
     return true;

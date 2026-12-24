@@ -14,8 +14,10 @@
  */
 
 import {
+  GOOGLE_SITE_VERIFICATION_CONTENT,
   isAdminRoutePath,
   isApiPath,
+  isGoogleSiteVerificationPath,
   isKnownAppRoute,
   isStaticAssetPath,
   normalizeRoutePath,
@@ -104,6 +106,24 @@ export async function handlePagesMiddlewareRequest(
   // Only inspect safe navigation/retrieval methods.
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return context.next();
+  }
+
+  // 1b. Exact Google Search Console verification file: serve static asset directly without SPA 404 or noindex header.
+  if (isGoogleSiteVerificationPath(url.pathname)) {
+    const verifyRes = await context.next();
+    if (verifyRes.status !== 200) {
+      return verifyRes;
+    }
+    const headers = copySafeHeaders(verifyRes.headers);
+    headers.delete('X-Robots-Tag');
+    if (request.method === 'HEAD') {
+      return new Response(null, { status: 200, headers });
+    }
+    const body = await verifyRes.text();
+    if (body !== GOOGLE_SITE_VERIFICATION_CONTENT) {
+      return buildNotFoundAssetResponse(request.method);
+    }
+    return new Response(body, { status: 200, headers });
   }
 
   // 2. Static assets: pass through, but prevent SPA HTML fallback from masking missing assets as 200.
