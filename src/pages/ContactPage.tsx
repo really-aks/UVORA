@@ -465,7 +465,9 @@ export default function ContactPage() {
               On deployed Cloudflare Pages with the required <code className="font-mono">UVORA_DB</code> database bound, your message is saved in UVORA’s private Cloudflare D1 database (and may optionally trigger a plain-text email notification if enabled). There is no email-only fallback if database storage is unavailable. No credentials live in browser code.
             </p>
             <p>
-              Retention periods are not yet finalized and automatic deletion is not enabled. Static/local preview hosts (such as Google AI Studio preview) do not run Cloudflare Pages Functions; use Copy Draft or Download .txt there.
+              A fixed retention schedule has not yet been established, and automatic deletion is
+              disabled. On static or local preview environments without serverless API support, use
+              Copy Draft or Download .txt to save your enquiry.
             </p>
             <Link
               to="/privacy"

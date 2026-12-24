@@ -80,12 +80,11 @@ export default function PrivacyPolicyPage() {
         </p>
       </header>
 
-      <div className="rounded-[10px] border border-[#B45309]/30 dark:border-[#FBBF24]/30 border-t-2 border-t-[#B45309] dark:border-t-[#FBBF24] bg-white dark:bg-[#11151E] px-4 py-3.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-        <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Informational draft notice:</strong>{' '}
-        This policy documents UVORA’s actual client-side implementation as of V1.0. Operator entity
-        details, governing jurisdiction, and a verified privacy contact channel must be supplied and
-        reviewed with qualified legal counsel before operating under regulated jurisdictions.
-      </div>
+      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed border-l-2 border-slate-300 dark:border-white/20 pl-3.5">
+        This policy describes how UVORA handles data in practice. It has not been reviewed by legal
+        counsel, and formal operator entity details, governing jurisdiction, and a dedicated privacy
+        email address are not yet published.
+      </p>
 
       <div className="space-y-8 text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
         <section className="space-y-2">
@@ -219,15 +218,14 @@ export default function PrivacyPolicyPage() {
               <code className="font-mono text-xs">STORAGE_UNAVAILABLE</code>) before reading the
               request body and preserves your draft locally. If storage succeeds and an optional
               email notification fails, your saved submission remains in Cloudflare D1. Static or
-              local preview hosts (such as Google AI Studio preview) do not run Cloudflare Pages
-              Functions; drafts can still be copied or downloaded locally.
+              local preview environments without serverless API support do not run Cloudflare Pages
+              Functions; messages can still be copied or downloaded locally.
             </li>
             <li>
               <strong className="text-[#0F141E] dark:text-[#F4F6F9]">
                 Operational governance &amp; deletion audit records:
               </strong>{' '}
-              Once the operator applies UVORA’s lifecycle database schema in Production, manual
-              administrator actions record minimal operational logs in Cloudflare D1:{' '}
+              Manual administrator actions record minimal operational logs in Cloudflare D1:{' '}
               <code className="font-mono text-xs">deletion_events</code> (written on individual
               record deletion) stores a SHA-256 hash of the submission ID (a hashed identifier,
               not the raw ID), submission type, category, deleted note count, fixed action/reason
@@ -247,10 +245,10 @@ export default function PrivacyPolicyPage() {
             </li>
             <li>
               <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Retention period:</strong>{' '}
-              Not yet finalized by the site operator. Submissions remain in Cloudflare D1 (and, if
-              optional email notifications are enabled, inside the operator’s mailbox and provider
-              logs) until archived or deleted under a retention schedule approved by the operator
-              and legal counsel. Automatic deletion is not yet enabled.
+              A fixed retention schedule has not yet been established. Submissions remain in
+              Cloudflare D1 (and, if optional email notifications are enabled, inside the operator’s
+              mailbox and provider logs) until archived or deleted manually. Automatic deletion is
+              disabled.
             </li>
             <li>
               <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Privacy requests:</strong>{' '}
@@ -258,9 +256,8 @@ export default function PrivacyPolicyPage() {
               <Link to="/contact?from=/privacy" className="underline underline-offset-4">
                 Contact Us form
               </Link>{' '}
-              (select “Privacy request”) when the submission service is active. A verified public
-              privacy email address and legal operator identity will be published here once
-              finalized by the operator.
+              (select “Privacy request”) when the submission service is active. A dedicated public
+              privacy email address and formal operator identity are not yet published.
             </li>
           </ul>
         </section>

@@ -145,7 +145,7 @@ const MORE_GROUPS = [
       },
       {
         label: 'Terms of Use',
-        description: 'Draft usage guidelines for client-side tools and editorial content',
+        description: 'Usage guidelines for client-side tools and editorial content',
         to: '/terms',
         icon: FileText,
         accent: 'text-[#4C5565] dark:text-[#CBD5E1]',

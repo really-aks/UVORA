@@ -22,7 +22,7 @@ export function HomeStandardsBand() {
     {
       index: '03',
       title: 'Transparent limits',
-      body: 'Every File Studio tool documents accepted formats and known browser constraints up front. Legal draft notices remain visible until operator review is complete.',
+      body: 'Every File Studio tool documents accepted formats and known browser constraints up front, alongside plain-language privacy and usage policies.',
     },
   ];
 

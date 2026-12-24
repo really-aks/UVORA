@@ -549,10 +549,10 @@ export default function FeedbackPage() {
               <code className="font-mono">/api/feedback</code>. Uploaded file contents, filenames, document data, and passwords are never collected.
             </p>
             <p>
-              On deployed Cloudflare Pages, <code className="font-mono">UVORA_DB</code> (Cloudflare D1) storage is required — there is no email-only fallback if storage is unavailable. If optional email notifications are enabled and fail, a saved report remains stored in D1. Retention periods are not yet finalized and automatic deletion is not enabled.
+              On deployed Cloudflare Pages, <code className="font-mono">UVORA_DB</code> (Cloudflare D1) storage is required — there is no email-only fallback if storage is unavailable. If optional email notifications are enabled and fail, a saved report remains stored in D1. A fixed retention schedule has not yet been established, and automatic deletion is disabled.
             </p>
             <p>
-              Static or local preview hosts (such as Google AI Studio preview) do not run Cloudflare Pages Functions; use Copy Draft or Download .txt there.
+              On static or local preview environments without serverless API support, use Copy Draft or Download .txt to save your report.
             </p>
             <Link
               to="/privacy"

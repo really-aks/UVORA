@@ -20,10 +20,6 @@ export default function CopyrightPage() {
             How UVORA creates original content, references third-party software factually, handles
             attributions, and responds to rights-holder requests.
           </p>
-          <p className="text-xs text-[#92400E] dark:text-[#FBBF24]">
-            Draft notice: This policy outlines UVORA’s operational practices and should be reviewed
-            by qualified legal counsel before commercial launch.
-          </p>
         </header>
       </div>
 
@@ -99,10 +95,9 @@ export default function CopyrightPage() {
           the nature of your claim, and the preferred correction or official replacement link.
         </p>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Note: UVORA intentionally omits placeholder legal email addresses until the operator
-          publishes a verified contact channel. Use the Contact Us form (category: “Copyright or
-          content concern”) — if server delivery is not yet configured on this host, you can copy or
-          download your structured notice locally.
+          Use the Contact Us form (category: “Copyright or content concern”). A dedicated public
+          legal email address is not yet published. If the submission service is unavailable on this
+          host, you can copy or download your structured notice locally.
         </p>
         <Link
           to="/contact?from=/copyright"

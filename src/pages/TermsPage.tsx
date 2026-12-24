@@ -5,7 +5,7 @@ export default function TermsPage() {
     <article className="w-full max-w-3xl space-y-8 pb-14 uv-enter">
       <header className="border-t-2 border-[#3730A3] dark:border-[#A5B4FC] border-b border-b-[#141821]/[0.12] dark:border-b-white/10 pt-5 pb-6 space-y-2">
         <p className="text-xs font-semibold text-[#3730A3] dark:text-[#A5B4FC]">
-          Draft Terms · Owner / Legal Review Required
+          Policy &amp; Usage Guidelines
         </p>
         <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0F141E] dark:text-[#F4F6F9]">
           Terms of Use
@@ -15,13 +15,11 @@ export default function TermsPage() {
         </p>
       </header>
 
-      <div className="rounded-[10px] border border-[#B45309]/30 dark:border-[#FBBF24]/30 border-t-2 border-t-[#B45309] dark:border-t-[#FBBF24] bg-white dark:bg-[#11151E] px-4 py-3.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-        <strong className="text-[#0F141E] dark:text-[#F4F6F9]">Draft requiring review:</strong> These
-        Terms of Use are a plain-language draft for the UVORA V1.0 workspace. They have{' '}
-        <strong className="text-[#0F141E] dark:text-[#F4F6F9]">not</strong> been reviewed by legal
-        counsel and must be reviewed and finalized by the site owner (including entity name, contact
-        details, and governing law) before formal public launch.
-      </div>
+      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed border-l-2 border-slate-300 dark:border-white/20 pl-3.5">
+        These plain-language terms describe general usage expectations for UVORA. They have not been
+        reviewed by legal counsel, and formal operator entity and governing-law details are not yet
+        published.
+      </p>
 
       <div className="space-y-8 text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
         <section className="space-y-2">

@@ -130,12 +130,12 @@ async function postSubmission(
     });
 
     const contentType = (response.headers.get('content-type') || '').toLowerCase();
-    // Static preview (e.g. Google AI Studio preview) or Vite dev without Cloudflare Pages Functions returns SPA HTML.
+    // Static preview or local Vite dev without Cloudflare Pages Functions returns SPA HTML.
     if (!contentType.includes('application/json')) {
       return {
         status: 'unconfigured',
         message:
-          'No live Cloudflare Pages Functions submission API is reachable on this host (typical in Google AI Studio preview or local Vite dev). Your draft is preserved below so you can copy or download it.',
+          'No live Cloudflare Pages Functions submission API is reachable on this host (for example, on a static preview or local dev host). Your draft is preserved below so you can copy or download it.',
         missingKeys: ['Cloudflare Pages Functions (/api/contact, /api/feedback)'],
       };
     }

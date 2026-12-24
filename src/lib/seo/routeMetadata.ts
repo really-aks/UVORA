@@ -793,7 +793,7 @@ export function resolveRouteMetadata(
     '/terms': {
       title: 'Terms of Use · UVORA',
       description:
-        'Usage guidelines for UVORA’s browser-local utilities and editorial ecosystem, including device limits and warranty disclaimers (draft pending review).',
+        'Usage guidelines for UVORA’s browser-local utilities and editorial ecosystem, including device limits and warranty disclaimers.',
       robots: 'index, follow',
       indexable: true,
     },
@@ -808,7 +808,7 @@ export function resolveRouteMetadata(
     '/legal/terms': {
       title: 'Terms of Use · UVORA',
       description:
-        'Usage guidelines for UVORA’s browser-local utilities and editorial ecosystem, including device limits and warranty disclaimers (draft pending review).',
+        'Usage guidelines for UVORA’s browser-local utilities and editorial ecosystem, including device limits and warranty disclaimers.',
       canonicalPath: '/terms',
       robots: 'noindex, follow',
       indexable: false,
