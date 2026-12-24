@@ -82,7 +82,6 @@ const indexablePaths = [
   '/terms',
   '/copyright',
   '/editorial-policy',
-  '/corrections',
   ...ACTIVE_FILE_STUDIO_PRODUCTS.map((t) => t.routePath),
   ...DISCOVER_TOOLS.map((d) => `/discover/${d.slug}`),
   ...HOW_TO_GUIDES.map((g) => `/how-to/${g.slug}`),
@@ -121,6 +120,7 @@ for (const [route, expectedRobots, expectedCanonical] of [
   ['/legal/privacy', 'noindex, follow', '/privacy'],
   ['/legal/terms', 'noindex, follow', '/terms'],
   ['/about/editorial-policy', 'noindex, follow', '/editorial-policy'],
+  ['/corrections', 'noindex, follow', '/editorial-policy'],
   ['/non-existent-page-404', 'noindex, nofollow', '/non-existent-page-404'],
 ] as const) {
   const m = resolveRouteMetadata(route.split('?')[0], route.includes('?') ? '?' + route.split('?')[1] : '');
@@ -141,6 +141,10 @@ check(!locs.includes(`${SITE_ORIGIN}/library`), 'Sitemap: excludes /library');
 check(!locs.includes(`${SITE_ORIGIN}/settings`), 'Sitemap: excludes /settings');
 check(!locs.includes(`${SITE_ORIGIN}/spaces/tools`), 'Sitemap: excludes redirect /spaces/tools');
 check(!locs.includes(`${SITE_ORIGIN}/explore`), 'Sitemap: excludes redirect /explore');
+check(!locs.includes(`${SITE_ORIGIN}/corrections`), 'Sitemap: excludes redirect /corrections');
+check(!locs.includes(`${SITE_ORIGIN}/legal/privacy`), 'Sitemap: excludes redirect /legal/privacy');
+check(!locs.includes(`${SITE_ORIGIN}/legal/terms`), 'Sitemap: excludes redirect /legal/terms');
+check(!locs.includes(`${SITE_ORIGIN}/about/editorial-policy`), 'Sitemap: excludes redirect /about/editorial-policy');
 check(!locs.includes(`${SITE_ORIGIN}/feedback`), 'Sitemap: excludes noindex /feedback');
 check(robotsTxt.includes(`Sitemap: ${SITE_ORIGIN}/sitemap.xml`), 'Robots: advertises canonical sitemap');
 check(robotsTxt.includes('Disallow: /api/'), 'Robots: disallows /api/');

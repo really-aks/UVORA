@@ -475,22 +475,8 @@ export function AppRoutes() {
             </Suspense>
           }
         />
-        <Route
-          path="legal/privacy"
-          element={
-            <Suspense fallback={<RouteFallback />}>
-              <PrivacyPolicyPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="legal/terms"
-          element={
-            <Suspense fallback={<RouteFallback />}>
-              <TermsPage />
-            </Suspense>
-          }
-        />
+        <Route path="legal/privacy" element={<Navigate to="/privacy" replace />} />
+        <Route path="legal/terms" element={<Navigate to="/terms" replace />} />
         <Route
           path="copyright"
           element={
@@ -509,19 +495,11 @@ export function AppRoutes() {
         />
         <Route
           path="about/editorial-policy"
-          element={
-            <Suspense fallback={<RouteFallback />}>
-              <EditorialPolicyPage />
-            </Suspense>
-          }
+          element={<Navigate to="/editorial-policy" replace />}
         />
         <Route
           path="corrections"
-          element={
-            <Suspense fallback={<RouteFallback />}>
-              <EditorialPolicyPage />
-            </Suspense>
-          }
+          element={<Navigate to="/editorial-policy#corrections" replace />}
         />
 
         <Route

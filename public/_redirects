@@ -1,0 +1,17 @@
+# UVORA permanent HTTP 301 redirects (Cloudflare Pages).
+# Note: Do NOT add a catch-all /* /index.html 200 rule here, because that would
+# override genuine HTTP 404 responses handled by functions/_middleware.ts.
+# Cloudflare Pages automatically preserves incoming query strings on 301 redirects.
+
+/corrections /editorial-policy#corrections 301
+/corrections/ /editorial-policy#corrections 301
+/explore /explainers 301
+/explore/ /explainers 301
+/spaces/tools /files/tools 301
+/spaces/tools/ /files/tools 301
+/legal/privacy /privacy 301
+/legal/privacy/ /privacy 301
+/legal/terms /terms 301
+/legal/terms/ /terms 301
+/about/editorial-policy /editorial-policy 301
+/about/editorial-policy/ /editorial-policy 301

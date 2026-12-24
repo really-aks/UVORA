@@ -1,4 +1,5 @@
-import { Link } from 'react-router';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router';
 import { MetaLine, SectionBackLink } from '../components/knowledge/KnowledgeShared';
 import { TECH_ARTICLES } from '../data/knowledge';
 
@@ -6,6 +7,7 @@ const EDITORIAL_POLICY_REVIEWED_DATE = '2026-12-23';
 const EDITORIAL_LAUNCH_DATE = '2026-12-19';
 
 export default function EditorialPolicyPage() {
+  const { hash } = useLocation();
   const allCorrections = TECH_ARTICLES.flatMap((art) =>
     art.correctionLog.map((c) => ({
       date: c.date,
@@ -14,6 +16,16 @@ export default function EditorialPolicyPage() {
       to: `/tech/${art.slug}`,
     }))
   );
+
+  useEffect(() => {
+    if (hash !== '#corrections') return;
+    const target = document.getElementById('corrections');
+    if (!target) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
+  }, [hash]);
 
   return (
     <article className="w-full max-w-3xl pb-14 space-y-8 uv-enter">

@@ -23,10 +23,44 @@ export const DEFAULT_TITLE = 'UVORA — File Studio & Knowledge Ecosystem';
 export const DEFAULT_DESCRIPTION =
   'Browser-local File & Document Studio paired with a source-verified Discover directory, practical How-To guides, Tech briefings, and evergreen Explainers.';
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-image.png`;
+export const DEFAULT_OG_IMAGE_TYPE = 'image/png';
 export const DEFAULT_OG_IMAGE_WIDTH = '1200';
 export const DEFAULT_OG_IMAGE_HEIGHT = '630';
 export const DEFAULT_OG_IMAGE_ALT =
   'UVORA — One place. Endless possibilities. Browser-local File & Document Studio, Discover, How-To, Tech, and Explainers.';
+
+const HOW_TO_SEO_TITLES: Readonly<Record<string, string>> = {
+  'merge-and-split-pdfs-locally': 'Merge, Split & Reorder PDFs Locally · UVORA',
+  'inspect-file-before-opening': 'Inspect File Type & SHA-256 Hash Safely · UVORA',
+  'inspect-zip-archive-safely': 'Inspect & Extract ZIP Archives Safely · UVORA',
+  'open-and-inspect-csv-safely': 'Open & Export CSV/TSV Without Errors · UVORA',
+  'format-and-validate-json': 'Format, Validate & Debug JSON Files · UVORA',
+  'choose-image-formats-web': 'Resize & Choose PNG, JPEG, WebP or SVG · UVORA',
+  'compare-text-files-locally': 'Compare Text, Code & Config Files Locally · UVORA',
+  'format-and-inspect-markdown': 'Write & Preview Markdown and HTML Safely · UVORA',
+  'verify-ai-research-claims': 'Verify AI Research & Source Claims · UVORA',
+  'verify-software-downloads': 'Verify Software Downloads & Installers · UVORA',
+  'protect-private-files-online': 'Check If Online File Tools Upload Files · UVORA',
+};
+
+const TECH_SEO_TITLES: Readonly<Record<string, string>> = {
+  'browser-local-file-tools-web-platform': 'Browser APIs for Local-First File Tools · UVORA',
+  'passkeys-replacing-shared-passwords': 'Passkeys & WebAuthn: Practical Status · UVORA',
+  'evaluating-ai-generated-citations-and-sources': 'Verifying AI Citations & Web Sources · UVORA',
+  'why-open-document-and-pdf-standards-endure': 'Open Document Formats & Long-Term Access · UVORA',
+  'rise-of-local-first-open-source-developer-utilities': 'Local-First Dev Tools Over Cloud Lock-In · UVORA',
+  'india-digital-publishing-privacy-and-copyright-basics': 'India Privacy & Copyright for Publishers · UVORA',
+};
+
+const EXPLAINER_SEO_TITLES: Readonly<Record<string, string>> = {
+  'local-vs-cloud-file-processing': 'Local vs Cloud File Processing Explained · UVORA',
+  'what-happens-when-you-upload-a-file': 'What Happens When You Upload a File · UVORA',
+  'how-ai-assistants-make-mistakes': 'How AI Assistants Make Mistakes · UVORA',
+  'how-apis-work': 'How APIs, JSON, Status Codes & Auth Work · UVORA',
+  'how-passkeys-work': 'How Passkeys Work Without Passwords · UVORA',
+  'how-image-formats-differ': 'PNG, JPEG, WebP, AVIF & SVG Compared · UVORA',
+  'how-open-source-licenses-work': 'Open-Source Licences: MIT, GPL & More · UVORA',
+};
 
 export type RobotsDirective =
   | 'index, follow'
@@ -39,6 +73,7 @@ export interface ResolvedRouteMetadata {
   canonicalPath: string;
   ogType: 'website' | 'article';
   ogImage: string;
+  ogImageType: string;
   ogImageAlt: string;
   robots: RobotsDirective;
   indexable: boolean;
@@ -92,6 +127,7 @@ export function resolveRouteMetadata(
   const canonicalBase = (path: string) => `${SITE_ORIGIN}${path === '/' ? '/' : path}`;
   const baseImage = {
     ogImage: DEFAULT_OG_IMAGE,
+    ogImageType: DEFAULT_OG_IMAGE_TYPE,
     ogImageAlt: DEFAULT_OG_IMAGE_ALT,
   };
 
@@ -216,9 +252,12 @@ export function resolveRouteMetadata(
     const slug = normalized.replace('/discover/', '').split('/')[0];
     const tool = getDiscoverToolBySlug(slug);
     if (tool) {
+      const rawDesc = `${tool.name}: ${tool.tagline} Platforms: ${tool.platforms.join(', ')}.`;
+      const enrichedDesc =
+        rawDesc.length < 110 ? `${rawDesc} Pricing, sources & alternatives.` : rawDesc;
       return {
-        title: `${tool.name} — Profile & Alternatives · Discover · UVORA`,
-        description: truncateDescription(`${tool.name}: ${tool.tagline} Platforms: ${tool.platforms.join(', ')}.`),
+        title: `${tool.name} — Profile & Alternatives · UVORA`,
+        description: truncateDescription(enrichedDesc),
         canonicalPath: `/discover/${tool.slug}`,
         ogType: 'website',
         ...baseImage,
@@ -292,7 +331,7 @@ export function resolveRouteMetadata(
     const guide = getHowToGuideBySlug(slug);
     if (guide) {
       return {
-        title: `${guide.title} · How-To · UVORA`,
+        title: HOW_TO_SEO_TITLES[guide.slug] ?? `${guide.title} · UVORA`,
         description: truncateDescription(guide.shortAnswer),
         canonicalPath: `/how-to/${guide.slug}`,
         ogType: 'article',
@@ -374,7 +413,7 @@ export function resolveRouteMetadata(
     const article = getTechArticleBySlug(slug);
     if (article) {
       return {
-        title: `${article.headline} · Tech · UVORA`,
+        title: TECH_SEO_TITLES[article.slug] ?? `${article.headline} · UVORA`,
         description: truncateDescription(article.dek),
         canonicalPath: `/tech/${article.slug}`,
         ogType: 'article',
@@ -453,7 +492,7 @@ export function resolveRouteMetadata(
     const explainer = getExplainerBySlug(slug);
     if (explainer) {
       return {
-        title: `${explainer.title} · Explainers · UVORA`,
+        title: EXPLAINER_SEO_TITLES[explainer.slug] ?? `${explainer.title} · UVORA`,
         description: truncateDescription(explainer.subtitle || explainer.abstract),
         canonicalPath: `/explainers/${explainer.slug}`,
         ogType: 'article',
@@ -749,14 +788,14 @@ export function resolveRouteMetadata(
       indexable: false,
     },
     '/help': {
-      title: 'Help Centre & FAQs · UVORA',
+      title: 'Help Centre, Limits & FAQs · UVORA',
       description:
         'Searchable answers covering browser-local file privacy, supported formats, device memory limits, keyboard shortcuts, and troubleshooting.',
       robots: 'index, follow',
       indexable: true,
     },
     '/contact': {
-      title: 'Contact Us & Support · UVORA',
+      title: 'Contact Support, Privacy & Requests · UVORA',
       description:
         'Contact UVORA via form or uvora.contact@gmail.com for support, privacy, grievance, copyright, or partnership requests with local draft export.',
       robots: 'index, follow',
@@ -770,7 +809,7 @@ export function resolveRouteMetadata(
       indexable: false,
     },
     '/whats-new': {
-      title: "What's New in V1.0 · UVORA",
+      title: "What's New in V1.0 — Studio & Guides · UVORA",
       description:
         'Overview of active capabilities across the 17 File & Document Studio tools, Discover, How-To guides, Tech briefings, and Explainers in UVORA V1.0.',
       robots: 'index, follow',
@@ -784,14 +823,14 @@ export function resolveRouteMetadata(
       indexable: true,
     },
     '/privacy': {
-      title: 'Privacy Policy · UVORA',
+      title: 'Privacy Policy & Local Storage · UVORA',
       description:
         'Plain-language disclosure of RAM-only file processing, storage keys, font requests, 28-day minimum post-resolution retention, and privacy requests.',
       robots: 'index, follow',
       indexable: true,
     },
     '/terms': {
-      title: 'Terms of Use · UVORA',
+      title: 'Terms of Use & Legal Notices · UVORA',
       description:
         'Usage guidelines for UVORA’s browser-local utilities, including liability limits, feedback terms, operator contact, and India governing law.',
       robots: 'index, follow',
@@ -839,8 +878,9 @@ export function resolveRouteMetadata(
       title: 'Public Corrections Log · UVORA',
       description:
         'Transparent log of factual updates, link repairs, and substantive editorial corrections across UVORA publications.',
-      robots: 'index, follow',
-      indexable: true,
+      canonicalPath: '/editorial-policy',
+      robots: 'noindex, follow',
+      indexable: false,
     },
   };
 

@@ -126,7 +126,7 @@ export function Footer() {
             <Link to="/terms" className="hover:text-[#141821] dark:hover:text-white transition-colors">
               Terms of Use
             </Link>
-            <Link to="/corrections" className="hover:text-[#141821] dark:hover:text-white transition-colors">
+            <Link to="/editorial-policy#corrections" className="hover:text-[#141821] dark:hover:text-white transition-colors">
               Corrections Log
             </Link>
             <a

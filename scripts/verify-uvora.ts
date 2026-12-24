@@ -4824,13 +4824,19 @@ async function runSuite(): Promise<void> {
   );
 
   // 15C. Cloudflare Pages asset 404 fallback & caching rules
-  const redirectsExists = fs.existsSync(path.resolve(process.cwd(), 'public/_redirects'));
+  const redirectsPath = path.resolve(process.cwd(), 'public/_redirects');
+  const redirectsContent = fs.existsSync(redirectsPath) ? fs.readFileSync(redirectsPath, 'utf8') : '';
+  const hasCatchAllRedirect = redirectsContent
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#'))
+    .some((l) => l.startsWith('/*') || /\b200\b$/.test(l));
   const root404Exists = fs.existsSync(path.resolve(process.cwd(), 'public/404.html'));
   const assets404Exists = fs.existsSync(path.resolve(process.cwd(), 'public/assets/404.html'));
   const fonts404Exists = fs.existsSync(path.resolve(process.cwd(), 'public/fonts/404.html'));
   const headersContent = fs.readFileSync(path.resolve(process.cwd(), 'public/_headers'), 'utf8');
   check(
-    !redirectsExists &&
+    !hasCatchAllRedirect &&
       !root404Exists &&
       assets404Exists &&
       fonts404Exists &&

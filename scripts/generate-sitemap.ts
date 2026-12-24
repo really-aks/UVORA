@@ -61,7 +61,6 @@ export function buildSitemapEntries(): SitemapEntry[] {
     '/terms',
     '/copyright',
     '/editorial-policy',
-    '/corrections',
   ];
   for (const r of coreRoutes) {
     pushEntry(entries, r);

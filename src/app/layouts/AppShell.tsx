@@ -22,7 +22,7 @@ import { ErrorBoundary } from './ErrorBoundary';
  */
 export function AppShell() {
   useDocumentMetadata();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const prefersReducedMotion = useReducedMotion();
   const { theme, toggleTheme, openSearch } = useAppUI();
   const [isPageExiting, setIsPageExiting] = useState(getNavExiting);
@@ -32,6 +32,7 @@ export function AppShell() {
   }, []);
 
   useEffect(() => {
+    if (hash) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,7 +40,7 @@ export function AppShell() {
       top: 0,
       behavior: prefersReduced ? 'auto' : ('instant' as ScrollBehavior),
     });
-  }, [pathname]);
+  }, [pathname, hash]);
 
   return (
     <div className="relative min-h-screen flex flex-col overflow-x-clip text-[#0F141E] dark:text-[#F4F6F9]">

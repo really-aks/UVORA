@@ -49,6 +49,7 @@ export function useDocumentMetadata() {
     upsertMeta('property', 'og:url', fullUrl);
     upsertMeta('property', 'og:locale', 'en_US');
     upsertMeta('property', 'og:image', meta.ogImage);
+    upsertMeta('property', 'og:image:type', meta.ogImageType);
     upsertMeta('property', 'og:image:width', DEFAULT_OG_IMAGE_WIDTH);
     upsertMeta('property', 'og:image:height', DEFAULT_OG_IMAGE_HEIGHT);
     upsertMeta('property', 'og:image:alt', meta.ogImageAlt);
