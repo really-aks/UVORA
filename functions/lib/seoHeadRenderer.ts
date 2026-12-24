@@ -116,6 +116,21 @@ export function replaceSeoHeadBlock(html: string, payload: SeoHeadPayload): stri
   );
 }
 
+export const PRERENDER_ROOT_START = '<!-- uvora-prerender-start -->';
+export const PRERENDER_ROOT_END = '<!-- uvora-prerender-end -->';
+
+export function clearPrerenderRootBlock(html: string): string {
+  const startIdx = html.indexOf(PRERENDER_ROOT_START);
+  const endIdx = html.indexOf(PRERENDER_ROOT_END);
+  if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) {
+    return html;
+  }
+  return (
+    html.slice(0, startIdx) +
+    html.slice(endIdx + PRERENDER_ROOT_END.length)
+  );
+}
+
 export function buildNoIndexHeadPayload(
   title: string,
   description: string,

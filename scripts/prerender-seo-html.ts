@@ -23,6 +23,7 @@ import {
   resolveRouteMetadata,
 } from '../src/lib/seo/routeMetadata';
 import { replaceSeoHeadBlock } from '../functions/lib/seoHeadRenderer';
+import { injectSemanticRootHtml, resolveSemanticRouteContent } from './prerender-content';
 
 const ROOT = process.cwd();
 const DIST_DIR = path.resolve(ROOT, 'dist');
@@ -54,10 +55,14 @@ function routeToOutputFile(routePath: string): string {
   return path.join(DIST_DIR, `${clean}.html`);
 }
 
-function writeRouteHtml(templateHtml: string, routePath: string): string {
+function writeRouteHtml(
+  templateHtml: string,
+  routePath: string,
+  includeSemanticContent: boolean
+): string {
   const meta = resolveRouteMetadata(routePath, '');
   const fullUrl = `${SITE_ORIGIN}${meta.canonicalPath}`;
-  const rendered = replaceSeoHeadBlock(templateHtml, {
+  let rendered = replaceSeoHeadBlock(templateHtml, {
     title: meta.title,
     description: meta.description,
     canonicalUrl: fullUrl,
@@ -72,6 +77,14 @@ function writeRouteHtml(templateHtml: string, routePath: string): string {
     modifiedTime: meta.modifiedTime,
     jsonLd: meta.jsonLd,
   });
+
+  if (includeSemanticContent) {
+    const content = resolveSemanticRouteContent(routePath);
+    if (!content) {
+      throw new Error(`Missing semantic prerender content for canonical route: ${routePath}`);
+    }
+    rendered = injectSemanticRootHtml(rendered, content);
+  }
 
   const outPath = routeToOutputFile(routePath);
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
@@ -95,13 +108,13 @@ export function prerenderAllRoutes(): { indexableCount: number; noindexCount: nu
   // Render homepage last or from original template buffer (templateHtml is immutable in memory).
   let indexableCount = 0;
   for (const routePath of canonicalRoutes) {
-    writeRouteHtml(templateHtml, routePath);
+    writeRouteHtml(templateHtml, routePath, true);
     indexableCount += 1;
   }
 
   let noindexCount = 0;
   for (const routePath of STATIC_NOINDEX_ROUTES) {
-    writeRouteHtml(templateHtml, routePath);
+    writeRouteHtml(templateHtml, routePath, false);
     noindexCount += 1;
   }
 

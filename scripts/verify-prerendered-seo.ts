@@ -14,6 +14,7 @@ import path from 'node:path';
 import { handlePagesMiddlewareRequest } from '../functions/_middleware';
 import { ACTIVE_FILE_STUDIO_PRODUCTS } from '../src/lib/files/core/capabilityRegistry';
 import { SITE_ORIGIN, resolveRouteMetadata } from '../src/lib/seo/routeMetadata';
+import { PRERENDER_ROOT_START, resolveSemanticRouteContent } from './prerender-content';
 
 const ROOT = process.cwd();
 const DIST = path.resolve(ROOT, 'dist');
@@ -57,6 +58,12 @@ function getAllCanonicals(html: string): string[] {
     const m = t.match(/href="([^"]*)"|href='([^']*)'/i);
     return m ? decodeHtmlEntities(m[1] ?? m[2] ?? '') : '';
   });
+}
+
+function getAllH1Texts(html: string): string[] {
+  return [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map((m) =>
+    decodeHtmlEntities(m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim())
+  );
 }
 
 function getAllJsonLd(html: string): Array<{ id: string; raw: string; parsed: Record<string, unknown> }> {
@@ -238,8 +245,24 @@ async function run(): Promise<void> {
       check(getAllMeta(html, 'name', 'twitter:description')[0] === expected.description && getAllMeta(html, 'name', 'twitter:description').length === 1, `Single twitter:description on ${routePath}`);
       check(getAllMeta(html, 'name', 'twitter:image')[0] === `${SITE_ORIGIN}/og-image.png`, `twitter:image on ${routePath}`);
 
-      // Ensure NO homepage metadata leak on non-home routes
+      // Semantic prerendered root HTML checks (visible H1 & intro before JS executes)
+      const semantic = resolveSemanticRouteContent(routePath);
+      check(semantic !== null, `Semantic content resolved for ${routePath}`);
+      const h1s = getAllH1Texts(html);
+      check(
+        html.includes(PRERENDER_ROOT_START) && html.includes('<main '),
+        `Prerendered <main> present before JS on ${routePath}`
+      );
+      check(
+        h1s.length === 1 && h1s[0] === semantic?.h1,
+        `Exactly 1 raw-HTML <h1> matching source copy on ${routePath} (got ${JSON.stringify(h1s)})`
+      );
+      check(!/<noscript\b/i.test(html), `No <noscript> hack used on ${routePath}`);
+
+      // Ensure NO homepage metadata or H1 leak on non-home routes
       if (routePath !== '/') {
+        const homeH1 = resolveSemanticRouteContent('/')?.h1;
+        check(h1s[0] !== homeH1, `No homepage H1 leak on ${routePath}`);
         check(titles[0] !== homeMeta.title, `No homepage title leak on ${routePath}`);
         check(descs[0] !== homeMeta.description, `No homepage description leak on ${routePath}`);
         check(canonicals[0] !== `${SITE_ORIGIN}/`, `No homepage canonical leak on ${routePath}`);
@@ -297,6 +320,7 @@ async function run(): Promise<void> {
       check(getAllCanonicals(html).length === 0, `Noindex raw HTML omits canonical on ${p}`);
       check(getAllTitles(html)[0] !== homeMeta.title, `Noindex raw HTML does not leak homepage title on ${p}`);
       check(getAllJsonLd(html).length === 1 && getAllJsonLd(html)[0].id === 'uvora-jsonld', `Noindex route has single #uvora-jsonld on ${p}`);
+      check(getAllH1Texts(html).length === 0 && !html.includes(PRERENDER_ROOT_START), `Noindex route has no prerendered homepage H1 leak on ${p}`);
     }
 
     // 6. Redirect, 404, missing asset & API regression checks over raw HTTP
@@ -321,8 +345,10 @@ async function run(): Promise<void> {
         getAllMeta(html404, 'name', 'robots')[0] === 'noindex, nofollow' &&
         getAllCanonicals(html404).length === 0 &&
         getAllTitles(html404)[0] === 'Page Not Found · UVORA' &&
-        getAllJsonLd(html404).length === 1,
-      'Unknown route returns raw HTTP 404 with Page Not Found noindex HTML and zero homepage leak'
+        getAllJsonLd(html404).length === 1 &&
+        getAllH1Texts(html404).length === 0 &&
+        !html404.includes(PRERENDER_ROOT_START),
+      'Unknown route returns raw HTTP 404 with Page Not Found noindex HTML and zero homepage metadata/H1 leak'
     );
 
     const rMissingAsset = await fetch(`${base}/assets/missing-chunk.js`, { redirect: 'manual' });

@@ -25,6 +25,7 @@ import {
 } from './lib/routeManifest';
 import {
   buildNoIndexHeadPayload,
+  clearPrerenderRootBlock,
   replaceSeoHeadBlock,
 } from './lib/seoHeadRenderer';
 
@@ -81,7 +82,9 @@ function safeReplaceHead(
   robots: 'noindex, follow' | 'noindex, nofollow'
 ): string {
   try {
-    return replaceSeoHeadBlock(html, buildNoIndexHeadPayload(title, description, routePath, robots));
+    return clearPrerenderRootBlock(
+      replaceSeoHeadBlock(html, buildNoIndexHeadPayload(title, description, routePath, robots))
+    );
   } catch {
     return html;
   }
